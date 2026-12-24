@@ -50,6 +50,16 @@ import {
 	analyzeDependencyViewTool,
 	openWebInterfaceTool,
 	closeWebInterfaceTool,
+	listTemplatesTool,
+	getTemplateTool,
+	applyTemplateTool,
+	saveProjectAsTemplateTool,
+	deleteTemplateTool,
+	listTaskTemplatesTool,
+	getTaskTemplateTool,
+	createTaskTemplateTool,
+	deleteTaskTemplateTool,
+	createTaskFromTemplateTool,
 } from "./tools/index.js";
 import { getAllResources, handleResourceRequest } from "./resources/index.js";
 import { getAllPrompts, getPromptByName } from "./prompts/index.js";
@@ -86,6 +96,16 @@ const allTools = [
 	analyzeDependencyViewTool,
 	openWebInterfaceTool,
 	closeWebInterfaceTool,
+	listTemplatesTool,
+	getTemplateTool,
+	applyTemplateTool,
+	saveProjectAsTemplateTool,
+	deleteTemplateTool,
+	listTaskTemplatesTool,
+	getTaskTemplateTool,
+	createTaskTemplateTool,
+	deleteTaskTemplateTool,
+	createTaskFromTemplateTool,
 ];
 
 const toolMap = new Map(allTools.map((tool) => [tool.name, tool]));

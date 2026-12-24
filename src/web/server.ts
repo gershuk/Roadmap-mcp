@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
-import { DependencyViewService, TaskService, TagService } from '../services/index.js';
+import { DependencyViewService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
 import { ProjectChangeFeed } from './change-feed.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -362,6 +362,65 @@ export function createServer(port: number = 7860): Promise<Server> {
         res.json(tasks);
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
+      }
+    });
+
+    app.get('/api/task-templates', async (_req, res) => {
+      try {
+        const result = await TaskTemplateService.list();
+        if (!result.success) {
+          res.status(500).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.post('/api/task-templates', async (req, res) => {
+      try {
+        const result = await TaskTemplateService.save(req.body);
+        if (!result.success) {
+          const statusCode = result.code === 'VALIDATION_ERROR' ? 400 : 500;
+          res.status(statusCode).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.delete('/api/task-templates/:name', async (req, res) => {
+      try {
+        const result = await TaskTemplateService.remove(req.params.name);
+        if (!result.success) {
+          const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
+          res.status(statusCode).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.post('/api/projects/:projectId/tasks/from-template', async (req, res) => {
+      try {
+        const result = await TaskTemplateService.createTask(req.params.projectId, req.body?.templateName ?? '', {
+          title: req.body?.title,
+          priority: req.body?.priority,
+          tags: req.body?.tags,
+        });
+        if (!result.success) {
+          const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
+          res.status(statusCode).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
       }
     });
 

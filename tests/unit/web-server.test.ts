@@ -833,6 +833,46 @@ describe('Web Server API', () => {
     });
   });
 
+  describe('Task templates API', () => {
+    it('should list built-in task templates', async () => {
+      const res = await fetch(api('/api/task-templates'));
+      expect(res.status).toBe(200);
+
+      const payload = await res.json() as { success: boolean; data: Array<{ name: string; source: string }> };
+      expect(payload.success).toBe(true);
+      expect(payload.data.some((template) => template.name === 'blank' && template.source === 'builtin')).toBe(true);
+    });
+
+    it('should create a task from a template', async () => {
+      const res = await fetch(api(`/api/projects/${projectId}/tasks/from-template`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateName: 'blank', title: 'Template task' }),
+      });
+      expect(res.status).toBe(200);
+
+      const payload = await res.json() as { success: boolean; data: { id: string; title: string; description: string } };
+      expect(payload.success).toBe(true);
+      expect(payload.data.title).toBe('Template task');
+      expect(payload.data.description).toBe(`${projectId}/${payload.data.id}.md`);
+    });
+
+    it('should save and delete a user task template', async () => {
+      const createRes = await fetch(api('/api/task-templates'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'web-test-template', description: '## Goal\nWeb test', priority: 'high' }),
+      });
+      expect(createRes.status).toBe(200);
+
+      const deleteRes = await fetch(api('/api/task-templates/web-test-template'), { method: 'DELETE' });
+      expect(deleteRes.status).toBe(200);
+
+      const secondDelete = await fetch(api('/api/task-templates/web-test-template'), { method: 'DELETE' });
+      expect(secondDelete.status).toBe(404);
+    });
+  });
+
   describe('GET /api/projects/:projectId/tasks/:taskId/description', () => {
     it('should return the markdown body of a task and its path', async () => {
       const createRes = await fetch(api('/api/tasks'), {

@@ -1,0 +1,6 @@
+{
+  "name": "bugfix",
+  "title": "Fix bug",
+  "priority": "high",
+  "description": "# Fix bug\n\n## Goal\nDescribe the broken behaviour and the expected result after the fix.\n\n## Context\nHow to reproduce, environment, logs or screenshots.\n\n## Scope\n\n### In scope\n- Root cause fix\n- Regression test\n\n### Out of scope\n- Related refactors\n\n## Acceptance criteria\n- [ ] Reproduction steps no longer fail\n- [ ] Regression test covers the case\n\n## Implementation notes\n- Root cause hypothesis\n- Files to touch\n\n## Risks and open questions\n- ...\n\n## Verification\n- Reproduce before and after the fix\n- Run related test suites\n"
+}

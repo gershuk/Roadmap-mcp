@@ -27,6 +27,11 @@ When the user has not clearly identified the project or candidate task subset, b
 
 Every dependency edge carries its own `description` that explains why the dependency exists. Pass it when calling `add_dependency_view_edge` and update it with `update_dependency_view_edge`.
 
+## Adding new tasks to a graph
+
+- `create_task_from_template` creates the task in the project from a reusable task template, then `add_task_to_dependency_view` places it in the view.
+- `list_task_templates` / `get_task_template` / `create_task_template` / `delete_task_template` manage the reusable task templates.
+
 ## Tool usage pattern
 
 1. Inspect project tasks.

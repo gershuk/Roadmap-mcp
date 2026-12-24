@@ -48,4 +48,14 @@ export {
   listTemplatesTool,
   getTemplateTool,
   applyTemplateTool,
+  saveProjectAsTemplateTool,
+  deleteTemplateTool,
 } from './template-tools.js';
+
+export {
+  listTaskTemplatesTool,
+  getTaskTemplateTool,
+  createTaskTemplateTool,
+  deleteTaskTemplateTool,
+  createTaskFromTemplateTool,
+} from './task-template-tools.js';

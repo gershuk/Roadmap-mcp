@@ -1,0 +1,104 @@
+import { z } from 'zod';
+import { TaskTemplateService } from '../services/index.js';
+import type { Task, TaskSummary } from '../models/index.js';
+
+const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
+
+function toTaskSummary(task: Task): TaskSummary {
+  return {
+    id: task.id,
+    title: task.title,
+    summary: task.summary,
+    status: task.status,
+    priority: task.priority,
+    dueDate: task.dueDate,
+    assignee: task.assignee,
+    tags: task.tags,
+  };
+}
+
+export const listTaskTemplatesTool = {
+  name: 'list_task_templates',
+  description: 'List reusable task templates (built-in and user defined) with their markdown bodies.',
+  inputSchema: z.object({}),
+  async execute() {
+    return TaskTemplateService.list();
+  },
+};
+
+export const getTaskTemplateTool = {
+  name: 'get_task_template',
+  description: 'Get a reusable task template by name.',
+  inputSchema: z.object({
+    name: z.string().min(1, 'Template name is required'),
+  }),
+  async execute(input: { name: string }) {
+    return TaskTemplateService.get(input.name);
+  },
+};
+
+export const createTaskTemplateTool = {
+  name: 'create_task_template',
+  description: 'Create or overwrite a user task template. The description is the markdown body of tasks created from this template; keep it atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification.',
+  inputSchema: z.object({
+    name: z.string().min(1, 'Template name is required'),
+    description: z.string().min(1, 'Template description is required'),
+    title: z.string().optional(),
+    priority: TaskPriorityEnum.optional(),
+  }),
+  async execute(input: {
+    name: string;
+    description: string;
+    title?: string;
+    priority?: 'low' | 'medium' | 'high' | 'critical';
+  }) {
+    return TaskTemplateService.save(input);
+  },
+};
+
+export const deleteTaskTemplateTool = {
+  name: 'delete_task_template',
+  description: 'Delete a user task template by name.',
+  inputSchema: z.object({
+    name: z.string().min(1, 'Template name is required'),
+  }),
+  async execute(input: { name: string }) {
+    return TaskTemplateService.remove(input.name);
+  },
+};
+
+export const createTaskFromTemplateTool = {
+  name: 'create_task_from_template',
+  description: 'Create a task in a project from a task template. The template markdown becomes the task description file; title and priority can be overridden. Returns summary by default; set verbose=true for full data.',
+  inputSchema: z.object({
+    projectId: z.string().min(1, 'Project ID is required'),
+    templateName: z.string().min(1, 'Template name is required'),
+    title: z.string().optional(),
+    priority: TaskPriorityEnum.optional(),
+    tags: z.array(z.string()).default([]),
+    verbose: z.boolean().optional(),
+  }),
+  async execute(input: {
+    projectId: string;
+    templateName: string;
+    title?: string;
+    priority?: 'low' | 'medium' | 'high' | 'critical';
+    tags: string[];
+    verbose?: boolean;
+  }) {
+    const result = await TaskTemplateService.createTask(input.projectId, input.templateName, {
+      title: input.title,
+      priority: input.priority,
+      tags: input.tags,
+    });
+
+    if (!result.success) {
+      return result;
+    }
+
+    return {
+      success: true,
+      data: input.verbose ? result.data : toTaskSummary(result.data),
+    };
+  },
+};

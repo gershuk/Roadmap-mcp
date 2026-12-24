@@ -1,0 +1,6 @@
+{
+  "name": "docs",
+  "title": "Document topic",
+  "priority": "low",
+  "description": "# Document topic\n\n## Goal\nDescribe what the reader should understand after reading the document.\n\n## Context\nWhere the reader comes from and what exists already.\n\n## Scope\n\n### In scope\n- Sections to write\n\n### Out of scope\n- ...\n\n## Acceptance criteria\n- [ ] Document answers the main questions\n- [ ] Examples are runnable\n\n## Implementation notes\n- Files to update\n\n## Risks and open questions\n- ...\n\n## Verification\n- Follow the document step by step\n"
+}

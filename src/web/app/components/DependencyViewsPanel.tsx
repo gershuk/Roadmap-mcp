@@ -27,7 +27,6 @@ import { toPng } from 'html-to-image';
 
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
-import TagSelector from './TagSelector.js';
 import TaskDescriptionModal from './TaskDescriptionModal.js';
 import EdgeDescriptionModal from './EdgeDescriptionModal.js';
 
@@ -86,6 +85,14 @@ interface TaskItem {
   tags: string[];
 }
 
+interface TaskTemplateListItem {
+  name: string;
+  title: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  source: 'builtin' | 'user';
+}
+
 type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
 type TaskPriority = TaskItem['priority'];
 
@@ -113,12 +120,6 @@ interface DependencyViewsPanelProps {
   onGraphsChange: (graphs: GraphSummary[]) => void;
   onTaskStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
   onDeleteTask: (taskId: string) => Promise<boolean>;
-  onCreateTask: (projectId: string, input: {
-    title: string;
-    description: string;
-    priority: TaskPriority;
-    tags: string[];
-  }) => Promise<TaskItem | null>;
 }
 
 type SavedGraphSelections = Record<string, string>;
@@ -895,7 +896,6 @@ export default function DependencyViewsPanel({
   onGraphsChange,
   onTaskStatusChange,
   onDeleteTask,
-  onCreateTask,
 }: DependencyViewsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
@@ -908,8 +908,26 @@ export default function DependencyViewsPanel({
   const [newGraphDesc, setNewGraphDesc] = useState('');
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [addTaskSuccessorId, setAddTaskSuccessorId] = useState<string | null>(null);
-  const [selectedAddTaskIds, setSelectedAddTaskIds] = useState<string[]>([]);
-  const [hideCompletedInAdd, setHideCompletedInAdd] = useState(true);
+  const [taskTemplates, setTaskTemplates] = useState<TaskTemplateListItem[]>([]);
+  const [isTaskTemplatesLoading, setIsTaskTemplatesLoading] = useState(false);
+  const [selectedTemplateName, setSelectedTemplateName] = useState<string | null>(null);
+  const [templateTaskTitle, setTemplateTaskTitle] = useState('');
+  const [isAddingFromTemplate, setIsAddingFromTemplate] = useState(false);
+  const [templateModalError, setTemplateModalError] = useState('');
+  const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
+  const [newTemplateForm, setNewTemplateForm] = useState<{
+    name: string;
+    title: string;
+    priority: TaskPriority;
+    description: string;
+  }>({
+    name: '',
+    title: '',
+    priority: 'medium',
+    description: '',
+  });
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [createTemplateError, setCreateTemplateError] = useState('');
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [descriptionTask, setDescriptionTask] = useState<{ id: string; title: string } | null>(null);
@@ -927,20 +945,6 @@ export default function DependencyViewsPanel({
   );
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
-  const [isQuickCreateTaskOpen, setIsQuickCreateTaskOpen] = useState(false);
-  const [isCreatingTask, setIsCreatingTask] = useState(false);
-  const [quickCreateTaskError, setQuickCreateTaskError] = useState('');
-  const [quickCreateTaskForm, setQuickCreateTaskForm] = useState<{
-    title: string;
-    description: string;
-    priority: TaskPriority;
-    tags: string[];
-  }>({
-    title: '',
-    description: '',
-    priority: 'medium',
-    tags: [],
-  });
 
   // ReactFlow state
   const [nodes, setNodes, onNodesChange] = useNodesState<TaskFlowNode>([]);
@@ -1097,12 +1101,37 @@ export default function DependencyViewsPanel({
     });
   }, [onGraphsChange]);
 
+  const loadTaskTemplates = useCallback(async () => {
+    setIsTaskTemplatesLoading(true);
+    try {
+      const res = await fetch('/api/task-templates');
+      const payload = await res.json() as { success?: boolean; data?: TaskTemplateListItem[] };
+      if (payload.success && Array.isArray(payload.data)) {
+        setTaskTemplates(payload.data);
+      }
+    } catch (error) {
+      console.error('Failed to load task templates', error);
+    } finally {
+      setIsTaskTemplatesLoading(false);
+    }
+  }, []);
+
   const resetAddTaskState = useCallback(() => {
     setIsAddTaskOpen(false);
     setAddTaskSuccessorId(null);
-    setSelectedAddTaskIds([]);
-    setHideCompletedInAdd(true);
+    setSelectedTemplateName(null);
+    setTemplateTaskTitle('');
+    setTemplateModalError('');
   }, []);
+
+  const handleOpenAddTaskModal = useCallback((successorId: string | null = null) => {
+    setAddTaskSuccessorId(successorId);
+    setSelectedTemplateName(null);
+    setTemplateTaskTitle('');
+    setTemplateModalError('');
+    setIsAddTaskOpen(true);
+    void loadTaskTemplates();
+  }, [loadTaskTemplates]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1173,42 +1202,19 @@ export default function DependencyViewsPanel({
 
   // Stable callbacks via refs
   const handleAddNext = useCallback((taskId: string) => {
-    setAddTaskSuccessorId(taskId);
-    setSelectedAddTaskIds([]);
-    setHideCompletedInAdd(true);
-    setIsAddTaskOpen(true);
-  }, []);
-
-  const resetQuickCreateTaskForm = useCallback(() => {
-    setQuickCreateTaskForm({
-      title: '',
-      description: '',
-      priority: 'medium',
-      tags: [],
-    });
-    setQuickCreateTaskError('');
-  }, []);
-
-  const handleOpenQuickCreateTask = useCallback(() => {
-    resetQuickCreateTaskForm();
-    setIsQuickCreateTaskOpen(true);
-  }, [resetQuickCreateTaskForm]);
-
-  const handleCloseQuickCreateTask = useCallback(() => {
-    setIsQuickCreateTaskOpen(false);
-    resetQuickCreateTaskForm();
-  }, [resetQuickCreateTaskForm]);
+    handleOpenAddTaskModal(taskId);
+  }, [handleOpenAddTaskModal]);
 
   useEffect(() => {
     resetAddTaskState();
-    handleCloseQuickCreateTask();
     setIsCreateGraphOpen(false);
+    setIsCreateTemplateOpen(false);
     setNewGraphName('');
     setNewGraphDesc('');
     setSelectedEdgeId(null);
     setIsUpdatingEdge(false);
     setUpdatingTaskIds(new Set());
-  }, [projectId, selectedGraphId, handleCloseQuickCreateTask, resetAddTaskState]);
+  }, [projectId, selectedGraphId, resetAddTaskState]);
 
   const handleTaskStatusChange = useCallback(async (taskId: string, status: TaskStatus) => {
     setUpdatingTaskIds((current) => {
@@ -1227,51 +1233,136 @@ export default function DependencyViewsPanel({
     }
   }, [onTaskStatusChange]);
 
-  const handleQuickCreateTask = useCallback(async () => {
-    const title = quickCreateTaskForm.title.trim();
-    if (!title) {
-      setQuickCreateTaskError('Title is required.');
-      return;
-    }
-    if (title.length < 3) {
-      setQuickCreateTaskError('Title must be at least 3 characters.');
-      return;
-    }
-    if (title.length > 120) {
-      setQuickCreateTaskError('Title must be 120 characters or fewer.');
+  const handleCreateTaskFromTemplate = useCallback(async () => {
+    const pid = projectIdRef.current;
+    const gid = selectedGraphIdRef.current;
+    const template = taskTemplates.find((item) => item.name === selectedTemplateName);
+
+    if (!pid || !gid || !template) {
+      setTemplateModalError('Select a template first.');
       return;
     }
 
-    setIsCreatingTask(true);
+    const title = templateTaskTitle.trim() || template.title || template.name;
+
+    setIsAddingFromTemplate(true);
+    setTemplateModalError('');
+
     try {
-      const targetProjectId = projectIdRef.current;
-      if (!targetProjectId) {
-        setQuickCreateTaskError('No active project is selected for this graph.');
-        return;
-      }
-
-      const createdTask = await onCreateTask(targetProjectId, {
-        title,
-        description: quickCreateTaskForm.description,
-        priority: quickCreateTaskForm.priority,
-        tags: quickCreateTaskForm.tags,
+      const createRes = await fetch(`/api/projects/${pid}/tasks/from-template`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateName: template.name, title }),
       });
+      const createPayload = await createRes.json() as {
+        success?: boolean;
+        data?: { id: string };
+        error?: string;
+      };
 
-      if (!createdTask) {
-        setQuickCreateTaskError('Failed to create task. Please try again.');
+      if (!createRes.ok || !createPayload.success || !createPayload.data) {
+        setTemplateModalError(createPayload.error ?? 'Failed to create task from template');
         return;
       }
 
-      setSelectedAddTaskIds((current) => (current.includes(createdTask.id) ? current : [...current, createdTask.id]));
-      setIsQuickCreateTaskOpen(false);
-      resetQuickCreateTaskForm();
+      const taskId = createPayload.data.id;
+      const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId }),
+      });
+      const addPayload = await addRes.json() as {
+        success: boolean;
+        data: DependencyView | DependencyViewMutationResponse;
+        error?: string;
+      };
+
+      if (!addPayload.success) {
+        setTemplateModalError(addPayload.error ?? 'Task created, but adding it to the graph failed');
+        return;
+      }
+
+      let updatedView = normalizeDependencyView(addPayload.data);
+
+      if (addTaskSuccessorId) {
+        const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fromTaskId: addTaskSuccessorId, toTaskId: taskId }),
+        });
+        const edgePayload = await edgeRes.json() as {
+          success: boolean;
+          data: DependencyView | DependencyViewMutationResponse;
+        };
+        if (edgePayload.success) {
+          updatedView = normalizeDependencyView(edgePayload.data);
+        }
+      }
+
+      if (updatedView) {
+        setCurrentView(updatedView);
+      }
+
+      setIsAddTaskOpen(false);
+      setAddTaskSuccessorId(null);
+      setSelectedTemplateName(null);
+      setTemplateTaskTitle('');
     } catch (error) {
-      console.error('Failed to create task from graph modal:', error);
-      setQuickCreateTaskError('Failed to create task. Please try again.');
+      console.error('Failed to create task from template:', error);
+      setTemplateModalError('Failed to create task from template');
     } finally {
-      setIsCreatingTask(false);
+      setIsAddingFromTemplate(false);
     }
-  }, [onCreateTask, quickCreateTaskForm, resetQuickCreateTaskForm]);
+  }, [taskTemplates, selectedTemplateName, templateTaskTitle, addTaskSuccessorId]);
+
+  const handleSaveTemplate = useCallback(async () => {
+    const name = newTemplateForm.name.trim();
+    if (!name) {
+      setCreateTemplateError('Template name is required.');
+      return;
+    }
+    if (!newTemplateForm.description.trim()) {
+      setCreateTemplateError('Template description is required.');
+      return;
+    }
+
+    setIsSavingTemplate(true);
+    setCreateTemplateError('');
+
+    try {
+      const res = await fetch('/api/task-templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          title: newTemplateForm.title.trim(),
+          priority: newTemplateForm.priority,
+          description: newTemplateForm.description,
+        }),
+      });
+      const payload = await res.json() as {
+        success?: boolean;
+        data?: TaskTemplateListItem;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.success || !payload.data) {
+        setCreateTemplateError(payload.error ?? 'Failed to save template');
+        return;
+      }
+
+      await loadTaskTemplates();
+      setSelectedTemplateName(payload.data.name);
+      setTemplateTaskTitle(payload.data.title || payload.data.name);
+      setIsCreateTemplateOpen(false);
+      setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
+    } catch (error) {
+      console.error('Failed to save task template:', error);
+      setCreateTemplateError('Failed to save template');
+    } finally {
+      setIsSavingTemplate(false);
+    }
+  }, [newTemplateForm, loadTaskTemplates]);
 
   const handleDeleteEdge = useCallback(async (edgeId: string) => {
     const pid = projectIdRef.current;
@@ -1643,58 +1734,6 @@ export default function DependencyViewsPanel({
     }
   }, [graphs, onGraphsChange, selectedGraphId]);
 
-  // Add task to graph (optionally with a successor edge)
-  // Add tasks to graph (batch; optionally all as successors of addTaskSuccessorId)
-  const handleAddTask = useCallback(async () => {
-    const pid = projectIdRef.current;
-    const gid = selectedGraphIdRef.current;
-    if (!pid || !gid || selectedAddTaskIds.length === 0) return;
-    let updatedView: DependencyView | null = null;
-    for (const taskId of selectedAddTaskIds) {
-      const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId }),
-      });
-      const addPayload = await addRes.json() as {
-        success: boolean;
-        data: DependencyView | DependencyViewMutationResponse;
-        error?: string;
-      };
-      if (!addPayload.success) { alert(addPayload.error ?? `Failed to add task ${taskId}`); continue; }
-      updatedView = normalizeDependencyView(addPayload.data);
-      if (addTaskSuccessorId) {
-        const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fromTaskId: addTaskSuccessorId, toTaskId: taskId }),
-        });
-        const edgePayload = await edgeRes.json() as {
-          success: boolean;
-          data: DependencyView | DependencyViewMutationResponse;
-        };
-        if (edgePayload.success) {
-          updatedView = normalizeDependencyView(edgePayload.data);
-        }
-      }
-    }
-    if (updatedView) setCurrentView(updatedView);
-    setIsAddTaskOpen(false);
-    setAddTaskSuccessorId(null);
-    setSelectedAddTaskIds([]);
-  }, [selectedAddTaskIds, addTaskSuccessorId]);
-
-  // Tasks not yet in the current view
-  const availableTasksForAdd = useMemo(() => {
-    if (!currentView) return tasks;
-    const inGraph = new Set(currentView.nodes.map((n) => n.taskId));
-    return tasks.filter((t) => {
-      if (inGraph.has(t.id)) return false;
-      if (hideCompletedInAdd && t.status === 'done') return false;
-      return true;
-    });
-  }, [tasks, currentView, hideCompletedInAdd]);
-
   if (!projectId) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -1825,12 +1864,7 @@ export default function DependencyViewsPanel({
              <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setAddTaskSuccessorId(null);
-                    setSelectedAddTaskIds([]);
-                    setHideCompletedInAdd(true);
-                    setIsAddTaskOpen(true);
-                  }}
+                  onClick={() => handleOpenAddTaskModal(null)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all"
                 >
                  <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
@@ -2007,190 +2041,189 @@ export default function DependencyViewsPanel({
       )}
 
       {isAddTaskOpen && createPortal(
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="border-b border-slate-100 px-6 py-5">
               <h2 className="text-lg font-bold text-slate-900">
                 {addTaskSuccessorId ? 'Add Next Task' : 'Add Task to Graph'}
               </h2>
-              <div className="flex items-center justify-between mt-2">
-                <p className="text-sm text-slate-500">
-                  {addTaskSuccessorId
-                    ? 'The selected tasks will be connected as successors'
-                    : `${availableTasksForAdd.length} task${availableTasksForAdd.length !== 1 ? 's' : ''} available`}
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleOpenQuickCreateTask}
-                    className="text-xs px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition-colors"
-                  >
-                    New Task
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHideCompletedInAdd(!hideCompletedInAdd)}
-                    className="text-xs px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium transition-colors"
-                  >
-                    {hideCompletedInAdd ? 'Show Done' : 'Hide Done'}
-                  </button>
-                </div>
-              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                Pick a task template: the task is created in the project from the template and added to the graph.
+              </p>
             </div>
-            <div className="p-6">
-              {availableTasksForAdd.length === 0 ? (
-                <div className="py-8 text-center text-slate-400">
-                  <div className="text-3xl mb-2">✨</div>
-                  <p className="font-medium text-sm text-slate-500">
-                    {tasks.length === 0 ? 'No tasks yet for this project' : 'All available tasks are already in this graph'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Create a new task here and it will appear selected in the list right away.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleOpenQuickCreateTask}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/25 transition-colors hover:bg-emerald-600"
-                  >
-                    <span className="text-base leading-none">+</span>
-                    Create New Task
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                  {availableTasksForAdd.map((task) => {
-                    const color = PRIORITY_COLORS[task.priority] ?? '#94a3b8';
-                    return (
-                      <button
-                        type="button"
-                        key={task.id}
-                        onClick={() => {
-                          const isSelected = selectedAddTaskIds.includes(task.id);
-                          setSelectedAddTaskIds(isSelected
-                            ? selectedAddTaskIds.filter((id) => id !== task.id)
-                            : [...selectedAddTaskIds, task.id]);
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-xl text-sm transition-all border-2 ${
-                          selectedAddTaskIds.includes(task.id)
-                            ? 'border-emerald-500 bg-emerald-50'
-                            : 'border-transparent hover:bg-slate-50 hover:border-slate-200'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-                          <span className="font-semibold text-slate-800 truncate">{task.title}</span>
-                          {selectedAddTaskIds.includes(task.id) && (
-                            <span className="ml-auto text-emerald-500 flex-shrink-0">✓</span>
-                          )}
-                        </div>
-                        {task.summary && (
-                          <p className="text-xs text-slate-400 mt-1.5 ml-5 line-clamp-1">{task.summary}</p>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+
+            <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-5">
+              {isTaskTemplatesLoading && taskTemplates.length === 0 && (
+                <p className="text-sm text-slate-400">Loading templates...</p>
               )}
+              {!isTaskTemplatesLoading && taskTemplates.length === 0 && (
+                <p className="text-sm text-slate-400">No templates yet. Create your own template to start.</p>
+              )}
+              {taskTemplates.map((template) => {
+                const isSelected = selectedTemplateName === template.name;
+                const preview = template.description
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .find((line) => line && !line.startsWith('#')) ?? '';
+
+                return (
+                  <button
+                    key={template.name}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplateName(template.name);
+                      setTemplateTaskTitle(template.title || template.name);
+                      setTemplateModalError('');
+                    }}
+                    className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-semibold text-slate-800">{template.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                        {template.source}
+                      </span>
+                    </div>
+                    {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
+                  </button>
+                );
+              })}
             </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+
+            {selectedTemplateName && (
+              <div className="space-y-2 border-t border-slate-100 px-6 py-4">
+                <label htmlFor="template-task-title" className="block text-xs font-bold uppercase tracking-widest text-slate-400">
+                  Task title
+                </label>
+                <input
+                  id="template-task-title"
+                  type="text"
+                  value={templateTaskTitle}
+                  onChange={(event) => setTemplateTaskTitle(event.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                />
+              </div>
+            )}
+
+            {templateModalError && (
+              <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
+            )}
+
+            <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
               <button
                 type="button"
-                onClick={handleOpenQuickCreateTask}
-                className="px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors"
+                onClick={() => {
+                  setCreateTemplateError('');
+                  setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
+                  setIsCreateTemplateOpen(true);
+                }}
+                className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
               >
-                New Task
+                New template
               </button>
               <button
                 type="button"
-                 onClick={resetAddTaskState}
-                 className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-               >Cancel</button>
-              <button
-                type="button"
-                onClick={() => void handleAddTask()}
-                disabled={selectedAddTaskIds.length === 0 || availableTasksForAdd.length === 0}
-                className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
-              >{selectedAddTaskIds.length > 0 ? `Add ${selectedAddTaskIds.length} Task${selectedAddTaskIds.length > 1 ? 's' : ''} to Graph` : 'Add to Graph'}</button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {isQuickCreateTaskOpen && createPortal(
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-slate-100 px-6 py-5">
-              <h2 className="text-lg font-bold text-slate-900">Create Task for This Graph</h2>
-              <p className="mt-1 text-sm text-slate-500">Create a new task without leaving Graph view. It will appear in the picker already selected.</p>
-            </div>
-            <div className="space-y-4 p-6">
-              <div>
-                <label htmlFor="quick-create-task-title" className="mb-1 block text-sm font-semibold text-slate-700">Title *</label>
-                <input
-                  id="quick-create-task-title"
-                  type="text"
-                  value={quickCreateTaskForm.title}
-                  onChange={(event) => setQuickCreateTaskForm({ ...quickCreateTaskForm, title: event.target.value })}
-                  placeholder="Enter task title"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label htmlFor="quick-create-task-description" className="mb-1 block text-sm font-semibold text-slate-700">Description</label>
-                <textarea
-                  id="quick-create-task-description"
-                  value={quickCreateTaskForm.description}
-                  onChange={(event) => setQuickCreateTaskForm({ ...quickCreateTaskForm, description: event.target.value })}
-                  rows={3}
-                  placeholder="Optional description"
-                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-2.5 text-sm transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              <div>
-                <label htmlFor="quick-create-task-priority" className="mb-1 block text-sm font-semibold text-slate-700">Priority</label>
-                <select
-                  id="quick-create-task-priority"
-                  value={quickCreateTaskForm.priority}
-                  onChange={(event) => setQuickCreateTaskForm({ ...quickCreateTaskForm, priority: event.target.value as TaskPriority })}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">Tags</label>
-                <TagSelector
-                  tags={tags}
-                  selectedTagIds={quickCreateTaskForm.tags}
-                  onChange={(nextTagIds) => setQuickCreateTaskForm({ ...quickCreateTaskForm, tags: nextTagIds })}
-                />
-              </div>
-              {quickCreateTaskError && (
-                <p className="text-sm font-medium text-rose-600">{quickCreateTaskError}</p>
-              )}
-            </div>
-            <div className="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
-              <button
-                type="button"
-                onClick={handleCloseQuickCreateTask}
+                onClick={resetAddTaskState}
                 className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => void handleQuickCreateTask()}
-                disabled={isCreatingTask || !quickCreateTaskForm.title.trim()}
+                onClick={() => void handleCreateTaskFromTemplate()}
+                disabled={!selectedTemplateName || isAddingFromTemplate}
                 className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
               >
-                {isCreatingTask ? 'Creating...' : 'Create Task'}
+                {isAddingFromTemplate ? 'Adding...' : addTaskSuccessorId ? 'Create & link' : 'Create & add'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {isCreateTemplateOpen && createPortal(
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="border-b border-slate-100 px-6 py-5">
+              <h2 className="text-lg font-bold text-slate-900">New Task Template</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Templates are stored next to your projects and can be reused in any project or from MCP.
+              </p>
+            </div>
+            <div className="space-y-4 p-6">
+              <div>
+                <label htmlFor="new-template-name" className="mb-1 block text-sm font-semibold text-slate-700">
+                  Name *
+                </label>
+                <input
+                  id="new-template-name"
+                  type="text"
+                  value={newTemplateForm.name}
+                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, name: event.target.value })}
+                  placeholder="e.g. bugfix, feature, release"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label htmlFor="new-template-title" className="mb-1 block text-sm font-semibold text-slate-700">
+                  Default title
+                </label>
+                <input
+                  id="new-template-title"
+                  type="text"
+                  value={newTemplateForm.title}
+                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, title: event.target.value })}
+                  placeholder="e.g. Fix bug"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="new-template-priority" className="mb-1 block text-sm font-semibold text-slate-700">
+                  Priority
+                </label>
+                <select
+                  id="new-template-priority"
+                  value={newTemplateForm.priority}
+                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, priority: event.target.value as TaskPriority })}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="new-template-description" className="mb-1 block text-sm font-semibold text-slate-700">
+                  Description (markdown) *
+                </label>
+                <textarea
+                  id="new-template-description"
+                  value={newTemplateForm.description}
+                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, description: event.target.value })}
+                  rows={8}
+                  placeholder={'# Task title\n\n## Goal\n...\n\n## Acceptance criteria\n- [ ] ...'}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 font-mono text-xs leading-relaxed focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              {createTemplateError && <p className="text-sm font-medium text-rose-600">{createTemplateError}</p>}
+            </div>
+            <div className="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setIsCreateTemplateOpen(false)}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveTemplate()}
+                disabled={isSavingTemplate}
+                className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              >
+                {isSavingTemplate ? 'Saving...' : 'Save template'}
               </button>
             </div>
           </div>

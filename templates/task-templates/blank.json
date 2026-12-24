@@ -1,0 +1,6 @@
+{
+  "name": "blank",
+  "title": "New task",
+  "priority": "medium",
+  "description": "# New task\n\n## Goal\nDescribe the single outcome this task delivers.\n\n## Context\nWhy the task exists, related decisions and links.\n\n## Scope\n\n### In scope\n- ...\n\n### Out of scope\n- ...\n\n## Acceptance criteria\n- [ ] Observable, checkable criterion\n\n## Implementation notes\n- Modules, files, API, constraints.\n\n## Risks and open questions\n- ...\n\n## Verification\n- Commands, tests or manual steps.\n"
+}

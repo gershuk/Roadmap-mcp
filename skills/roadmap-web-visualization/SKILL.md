@@ -25,6 +25,7 @@ Do not turn this skill into a planning methodology guide. Route backlog work to 
 - Clicking a node or edge selects it; double-clicking a node opens the rendered markdown task file, double-clicking an edge opens its description.
 - Delete removes the selected item: a node deletes the task, an edge removes the dependency.
 - Pan the graph canvas with the middle mouse button.
+- Add Task and the node's + Next button open the task template picker: choose a template, set the title, and the task is created from the template and added to the graph; "New template" saves a reusable markdown template.
 
 ## Recommended workflow
 

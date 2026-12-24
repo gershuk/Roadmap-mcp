@@ -841,51 +841,6 @@ const App: React.FC = () => {
     setDraggedTask(null);
   };
 
-  const handleCreateTaskFromGraph = async (projectId: string, input: {
-    title: string;
-    description: string;
-    priority: TaskPriority;
-    tags: string[];
-  }): Promise<{
-    id: string;
-    title: string;
-    status: TaskStatus;
-    priority: TaskPriority;
-    description?: string;
-    tags: string[];
-  } | null> => {
-    if (!projectId) {
-      return null;
-    }
-
-    try {
-      const createdTask = await createTaskForProject({
-        projectId,
-        title: input.title,
-        description: input.description,
-        status: 'todo',
-        priority: input.priority,
-        tags: input.tags,
-      });
-
-      if (!createdTask) {
-        return null;
-      }
-
-      return {
-        id: createdTask.id,
-        title: createdTask.title,
-        status: normalizeStatus(createdTask.status),
-        priority: createdTask.priority as TaskPriority,
-        description: createdTask.description,
-        tags: createdTask.tags || [],
-      };
-    } catch (error) {
-      console.error('Failed to create graph task:', error);
-      return null;
-    }
-  };
-
   const getTasksByStatus = (status: TaskStatus) => 
     filteredTasks
       .filter(({ task }) => normalizeStatus(task.status) === status)
@@ -1384,7 +1339,6 @@ const App: React.FC = () => {
               onGraphsChange={setGraphViews}
               onTaskStatusChange={updateTaskStatus}
               onDeleteTask={deleteTaskById}
-              onCreateTask={handleCreateTaskFromGraph}
               displayMode={cardMode}
               tags={tagsWithTaskCounts.map((tag) => ({
                 id: tag.id,

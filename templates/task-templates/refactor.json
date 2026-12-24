@@ -1,0 +1,6 @@
+{
+  "name": "refactor",
+  "title": "Refactor module",
+  "priority": "medium",
+  "description": "# Refactor module\n\n## Goal\nDescribe the structural change that makes the code easier to work with, without changing behaviour.\n\n## Context\nWhat is painful today and why it matters.\n\n## Scope\n\n### In scope\n- Code movement or extraction\n\n### Out of scope\n- Behaviour changes\n\n## Acceptance criteria\n- [ ] Behaviour stays identical\n- [ ] Existing tests pass unchanged\n\n## Implementation notes\n- Modules and boundaries\n\n## Risks and open questions\n- ...\n\n## Verification\n- Run the full test suite\n- Diff review\n"
+}

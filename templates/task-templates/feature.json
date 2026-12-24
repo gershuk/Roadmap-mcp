@@ -1,0 +1,6 @@
+{
+  "name": "feature",
+  "title": "Add feature",
+  "priority": "medium",
+  "description": "# Add feature\n\n## Goal\nDescribe the user-visible capability this task adds.\n\n## Context\nWhy it is needed, related decisions, links to specs.\n\n## Scope\n\n### In scope\n- Behaviour to add\n\n### Out of scope\n- What is intentionally not covered\n\n## Acceptance criteria\n- [ ] Scenario works end to end\n- [ ] Existing behaviour is not broken\n\n## Implementation notes\n- Affected modules and files\n- API or data changes\n\n## Risks and open questions\n- ...\n\n## Verification\n- Unit tests for the new behaviour\n- Manual check\n"
+}

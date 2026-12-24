@@ -34,6 +34,21 @@
 - `get_task` returns `description` (the file path) and `descriptionContent` (the markdown body).
 - Keep every task atomic: one responsibility, one verifiable outcome, no nested subtasks. Split larger work into separate tasks and link them with dependency edges.
 
+## Task templates
+
+Task templates are reusable markdown bodies stored in `~/.roadmap-skill/task-templates/` next to built-in templates.
+
+- `list_task_templates` and `get_task_template` to inspect available templates.
+- `create_task_template` to save or overwrite a reusable template (`name`, `description`, optional `title` and `priority`).
+- `delete_task_template` to remove a user template.
+- `create_task_from_template` to create a task in a project from a template (`projectId`, `templateName`, optional `title`, `priority`, `tags`); the template markdown becomes the task description file and the title heading is replaced by the task title.
+
+Project templates:
+
+- `list_templates`, `get_template` to inspect project templates.
+- `apply_template` creates a new project, or adds the template tags and tasks to an existing project when `projectId` is provided; tasks are created through the task service, so each one gets its markdown description file.
+- `save_project_as_template` snapshots an existing project into a user project template, `delete_template` removes it.
+
 ## Fallback logic
 
 - If prompt support exists and the request matches a curated workflow, start there.
