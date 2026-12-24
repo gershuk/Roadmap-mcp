@@ -2070,11 +2070,11 @@ export default function DependencyViewsPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overscroll-contain lg:flex-row lg:gap-4 lg:overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
 
       {/* Sidebar */}
       <aside
-        className={`flex min-h-[160px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:min-h-[300px] ${
+        className={`flex min-h-[160px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:min-h-[200px] ${
           isGraphListCollapsedEffective ? 'lg:w-20' : isCompact ? 'lg:w-48' : 'lg:w-56'
         }`}
       >
@@ -2105,7 +2105,7 @@ export default function DependencyViewsPanel({
           </div>
         </div>
 
-        <div className="min-h-[110px] max-h-[36vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[180px]">
+        <div className="min-h-[110px] max-h-[36vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[110px]">
           <div className="space-y-1.5">
             {graphs.length === 0 ? (
               <div className="py-10 text-center text-slate-400">

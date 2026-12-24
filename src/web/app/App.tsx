@@ -1368,7 +1368,7 @@ const App: React.FC = () => {
             Road<span className="text-emerald-500">map</span>
           </h1>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:flex-1 lg:flex-nowrap lg:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:flex-1 lg:justify-end">
           <span
             className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ${
               realtimeStatus === 'live'
@@ -1494,7 +1494,7 @@ const App: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
         <aside
-          className={`flex min-h-[220px] flex-shrink-0 flex-col overflow-hidden overscroll-contain rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[320px] lg:overflow-y-auto lg:rounded-[28px] ${
+          className={`flex min-h-[220px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[240px] lg:rounded-[28px] ${
             isSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
           }`}
         >
@@ -1518,7 +1518,7 @@ const App: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="min-h-[150px] max-h-[40vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[180px]">
+          <div className="min-h-[150px] max-h-[40vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[96px]">
             <div className="space-y-1.5">
               <button
                 type="button"
@@ -1584,13 +1584,13 @@ const App: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="mt-3 grid min-h-[112px] shrink-0 grid-cols-2 gap-2 border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-6 lg:min-h-[228px] lg:grid-cols-1 lg:gap-3 lg:pt-6">
+          <div className="mt-3 grid max-h-[55%] min-h-[104px] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-4 lg:min-h-[88px] lg:grid-cols-1 lg:pt-4">
             <button
               type="button"
               onClick={() => setIsTagManagerOpen(true)}
               disabled={!selectedProject}
-              className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all group disabled:opacity-40 disabled:cursor-not-allowed ${
-                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
+              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group disabled:opacity-40 disabled:cursor-not-allowed ${
+                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
               }`}
               title={isSidebarCollapsed ? 'Manage Tags' : undefined}
             >
@@ -1605,8 +1605,8 @@ const App: React.FC = () => {
                 setApplyTemplateName(null);
                 void loadProjectTemplates();
               }}
-              className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all group ${
-                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
+              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group ${
+                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
               }`}
               title={isSidebarCollapsed ? 'Project Templates' : undefined}
             >
@@ -1616,8 +1616,8 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={handleExport}
-              className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all ${
-                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
+              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 ${
+                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
               }`}
               title="Export all data as JSON"
             >
@@ -1625,8 +1625,8 @@ const App: React.FC = () => {
               {!isSidebarCollapsed && <span>Export Data</span>}
             </button>
             <label
-              className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all cursor-pointer ${
-                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
+              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 cursor-pointer ${
+                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
               }`}
               title={isSidebarCollapsed ? 'Import Data' : undefined}
             >
