@@ -376,7 +376,7 @@ const App: React.FC = () => {
 
   const realtimeStatus = useProjectEvents(selectedProject, refreshProjectData);
 
-  const filteredTasks = tasks.filter(({ task }) => {
+  const filteredTasks = useMemo(() => tasks.filter(({ task }) => {
     if (statusFilter === 'completed') {
       if (normalizeStatus(task.status) !== 'done') return false;
     }
@@ -395,7 +395,12 @@ const App: React.FC = () => {
       if (!matchTitle && !matchDescription) return false;
     }
     return true;
-  });
+  }), [tasks, statusFilter, selectedTagIds, searchKeyword]);
+
+  const visibleTaskIds = useMemo(
+    () => filteredTasks.map(({ task }) => task.id),
+    [filteredTasks]
+  );
 
   const handleTagsChange = (newTags: Tag[]) => {
     setTags(newTags);
@@ -1321,6 +1326,7 @@ const App: React.FC = () => {
               projectId={selectedProject}
               projectName={projects.find(project => project.project.id === selectedProject)?.project.name}
               refreshTick={graphRefreshTick}
+              visibleTaskIds={visibleTaskIds}
               onGraphsChange={setGraphViews}
               onTaskStatusChange={updateTaskStatus}
               onCreateTask={handleCreateTaskFromGraph}

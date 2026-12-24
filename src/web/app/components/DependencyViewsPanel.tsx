@@ -100,6 +100,7 @@ interface DependencyViewsPanelProps {
   projectId: string | null;
   projectName?: string;
   refreshTick: number;
+  visibleTaskIds: string[];
   displayMode: DisplayMode;
   tasks: TaskItem[];
   tags: TagItem[];
@@ -830,6 +831,7 @@ export default function DependencyViewsPanel({
   projectId,
   projectName,
   refreshTick,
+  visibleTaskIds,
   displayMode,
   tasks,
   tags,
@@ -893,6 +895,7 @@ export default function DependencyViewsPanel({
     () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
     [tags]
   );
+  const visibleTaskIdSet = useMemo(() => new Set(visibleTaskIds), [visibleTaskIds]);
 
   // Load graphs when projectId changes
   useEffect(() => {
@@ -1276,7 +1279,7 @@ export default function DependencyViewsPanel({
     const taskMap = new Map(tasks.map((t) => [t.id, t]));
     const layoutConfig = DISPLAY_MODE_CONFIG[displayMode];
     const rawNodes: TaskFlowNode[] = currentView.nodes
-      .filter((n) => taskMap.has(n.taskId))
+      .filter((n) => taskMap.has(n.taskId) && visibleTaskIdSet.has(n.taskId))
       .map((n) => {
         const task = taskMap.get(n.taskId) as TaskItem;
         const blockingTasks = currentView.edges
@@ -1321,7 +1324,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleRemove, handleTaskStatusChange, selectedEdgeId, displayMode, setNodes, setEdges, updatingTaskIds]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleRemove, handleTaskStatusChange, selectedEdgeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
