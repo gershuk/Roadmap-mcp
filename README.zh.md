@@ -339,7 +339,7 @@ MCP 服务器向所有客户端（Cline、Claude Code、Cursor、VS Code 等）�
 
 | 能力 | 内容 |
 | --- | --- |
-| **Tools** | 44 个工具，覆盖项目、任务、标签、依赖视图、项目模板、任务模板与 Web 工作区 |
+| **Tools** | 45 个工具，覆盖项目、任务、标签、依赖视图、项目模板、任务模板与 Web 工作区 |
 | **Resources** | 只读的 `roadmap://` 文档：`roadmap://projects`、`roadmap://project-templates`、`roadmap://task-templates`，以及按项目提供的详情、任务、进度、依赖视图列表与单个依赖视图，同时以资源模板形式提供 |
 | **Prompts** | 精选工作流：`quick-capture`、`add-task-details`、`auto-prioritize`、`suggest-tasks`、`build-planning-view`、`refine-planning-view`、`start-from-template`、`open-web-ui` |
 

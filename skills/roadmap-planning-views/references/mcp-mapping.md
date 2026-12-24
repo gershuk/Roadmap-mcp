@@ -52,6 +52,7 @@ A graph node shows its task, so the values live on the task:
 ## Adding new tasks to a graph
 
 - `create_task_from_template` creates the task in the project from a reusable task template, then `add_task_to_dependency_view` places it in the view.
+- When a node is too large, run the `split-task` prompt: it creates atomic tasks and connects them with described edges before the view is laid out.
 - `list_task_templates` / `get_task_template` / `create_task_template` / `delete_task_template` manage the reusable task templates.
 
 ## Tool usage pattern

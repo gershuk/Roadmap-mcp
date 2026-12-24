@@ -63,6 +63,7 @@ import {
 	listTaskTemplatesTool,
 	getTaskTemplateTool,
 	createTaskTemplateTool,
+	saveTaskAsTemplateTool,
 	deleteTaskTemplateTool,
 	createTaskFromTemplateTool,
 } from "./tools/index.js";
@@ -112,6 +113,7 @@ const allTools = [
 	listTaskTemplatesTool,
 	getTaskTemplateTool,
 	createTaskTemplateTool,
+	saveTaskAsTemplateTool,
 	deleteTaskTemplateTool,
 	createTaskFromTemplateTool,
 ];

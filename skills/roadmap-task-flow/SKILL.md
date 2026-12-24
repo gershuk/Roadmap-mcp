@@ -77,6 +77,7 @@ Why the task exists, related decisions, links, prior art.
 - Use `add-task-details` when a task needs a complete task file, acceptance criteria, or execution detail.
 - Use `auto-prioritize` when the user wants the backlog reordered.
 - Use `suggest-tasks` when the user asks what to do next.
+- Use `split-task` when a task is too large and needs to become several atomic tasks with dependency edges.
 
 ## References
 

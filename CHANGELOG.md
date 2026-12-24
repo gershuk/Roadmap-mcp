@@ -11,13 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP Resources**: Resources now include `roadmap://project-templates`, `roadmap://task-templates` and single-template resources for every existing template, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
 - **Resource Templates**: Registered `resources/templates/list` with URI templates for project, tasks, progress and dependency view resources, while `resources/list` now returns concrete readable URIs for existing projects and views
 - **Task Resources**: Added `roadmap://project/{projectId}/tasks-full` with every task's metadata, markdown body and dependency ID references, plus `.../tasks/{taskId}` (markdown file) and `.../tasks/{taskId}/meta` (full state with incoming and outgoing dependency edges) resource templates
+- **Task Templates**: Added `save_task_as_template`, which saves an existing task's markdown file as a reusable user task template
 - **Backup Tools**: Added `export_backup`, which writes a dated backup file and returns its path and counts, and `import_backup`, which restores from a file path or an inline payload
-- **MCP Prompts**: Added `build-planning-view`, `refine-planning-view` and `start-from-template` prompts
+- **MCP Prompts**: Added `build-planning-view`, `refine-planning-view`, `start-from-template` and `split-task` prompts
 
 ### Changed
 - **Resource Payloads**: `roadmap://project/{projectId}` now includes dependency view summaries and a `dependencyViewCount` stat
 - **Prompt Behavior**: `suggest-tasks` uses `analyze_dependency_view` when planning views exist
-- **Skills**: Added the `roadmap-templates` skill and refreshed routing, MCP mappings and web workspace notes across the existing skills
+- **Skills**: Added the `roadmap-templates` skill, refreshed routing, MCP mappings and web workspace notes across the existing skills, and covered the new skill in the Claude skill verification scenario
 - **Documentation**: Added `docs/mcp-surface.md` with the full tool, resource and prompt inventory and updated the tool standard, architecture overview, README files and `llms` docs
 
 ### Removed

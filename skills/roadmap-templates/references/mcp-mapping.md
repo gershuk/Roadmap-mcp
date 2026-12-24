@@ -23,6 +23,7 @@
 
 - `list_task_templates` / `get_task_template` — inspect built-in and user task templates
 - `create_task_template` — save or overwrite a reusable task template (`name`, `description`, optional `title`, `priority`)
+- `save_task_as_template` — save an existing task as a user task template: the task markdown file becomes the template body and title and priority default to the task values
 - `delete_task_template` — remove a user task template
 - `create_task_from_template` — create a task in a project from a template; the template markdown becomes the task description file and the `# heading` is replaced with the task title
 

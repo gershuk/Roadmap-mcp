@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by `roadmap-skill`.
 
 Scope:
 
-- public tools registered in `src/server.ts` (44 tools)
+- public tools registered in `src/server.ts` (45 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -155,7 +155,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 44 tools.
+The public MCP surface currently exposes 45 tools.
 
 ### Project Tools
 
@@ -259,6 +259,7 @@ Defined in `src/tools/task-template-tools.ts`.
 | `list_task_templates` | none | task templates with markdown bodies |
 | `get_task_template` | `name` | one task template |
 | `create_task_template` | `name`, `description`, `title?`, `priority?` | saved task template |
+| `save_task_as_template` | `projectId`, `taskId`, `templateName?`, `title?`, `priority?` | saved task template built from the task markdown file |
 | `delete_task_template` | `name` | `{ deleted: true }` |
 | `create_task_from_template` | `projectId`, `templateName`, `title?`, `priority?`, `tags?` | created task summary |
 

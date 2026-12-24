@@ -342,9 +342,9 @@ The MCP server exposes one consistent surface to every client (Cline, Claude Cod
 
 | Surface | What it gives you |
 | --- | --- |
-| **Tools** | 44 tools for projects, tasks, tags, dependency views, project templates, task templates, the web workspace and backups |
+| **Tools** | 45 tools for projects, tasks, tags, dependency views, project templates, task templates, the web workspace and backups |
 | **Resources** | Read-only `roadmap://` documents: `roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`, plus per-project resources for details, tasks, progress, dependency views and a single dependency view, also offered as resource templates |
-| **Prompts** | Curated workflows: `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `open-web-ui` |
+| **Prompts** | Curated workflows: `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui` |
 
 Full details: [`docs/mcp-surface.md`](./docs/mcp-surface.md).
 

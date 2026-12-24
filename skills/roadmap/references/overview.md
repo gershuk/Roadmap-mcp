@@ -26,6 +26,7 @@ The MCP exposes curated prompts that are useful when the client supports prompt 
 - `build-planning-view` for turning a task subset into a described dependency graph
 - `refine-planning-view` for auditing an existing planning view: edge reasons, directions, node set and layout
 - `start-from-template` for creating a project from a reusable template
+- `split-task` for turning an oversized task into atomic tasks with described dependency edges
 - `open-web-ui` for opening the browser workspace
 
 ## Read-only resources

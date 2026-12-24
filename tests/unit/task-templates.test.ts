@@ -12,6 +12,8 @@ import {
   saveUserTaskTemplate,
 } from '../../src/storage/task-templates.js';
 import { applyTemplateTool, deleteTemplateTool, listTemplatesTool, saveProjectAsTemplateTool } from '../../src/tools/template-tools.js';
+import { createTaskTool } from '../../src/tools/task-tools.js';
+import { saveTaskAsTemplateTool } from '../../src/tools/task-template-tools.js';
 
 describe('task templates', () => {
   let tempDir: string;
@@ -72,6 +74,44 @@ describe('task templates', () => {
     expect(names).toContain('feature');
     expect(result.data.find((template) => template.name === 'release')?.source).toBe('user');
     expect(result.data.find((template) => template.name === 'feature')?.source).toBe('builtin');
+  });
+
+  it('saves an existing task as a reusable task template', async () => {
+    const created = await createTaskTool.execute({
+      projectId,
+      title: 'Ship release',
+      description: '# Ship release\n\n## Goal\nShip it',
+      priority: 'high',
+      tags: [],
+    });
+    expect(created.success).toBe(true);
+    if (!created.success) return;
+
+    const saved = await saveTaskAsTemplateTool.execute({
+      projectId,
+      taskId: created.data.id,
+      templateName: 'Release ship',
+    });
+    expect(saved.success).toBe(true);
+    if (!saved.success) return;
+    expect(saved.data.template.name).toBe('release-ship');
+    expect(saved.data.template.title).toBe('Ship release');
+    expect(saved.data.template.priority).toBe('high');
+    expect(saved.data.template.description).toContain('## Goal');
+    expect(saved.data.template.source).toBe('user');
+    expect(saved.data.sourceTask.taskId).toBe(created.data.id);
+
+    const namedFromTitle = await saveTaskAsTemplateTool.execute({ projectId, taskId: created.data.id });
+    expect(namedFromTitle.success).toBe(true);
+    if (!namedFromTitle.success) return;
+    expect(namedFromTitle.data.template.name).toBe('ship-release');
+
+    const builtin = await saveTaskAsTemplateTool.execute({
+      projectId,
+      taskId: created.data.id,
+      templateName: 'feature',
+    });
+    expect(builtin.success).toBe(false);
   });
 
   it('creates a task from a template with the title applied', async () => {

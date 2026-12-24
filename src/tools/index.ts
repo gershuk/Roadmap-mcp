@@ -62,6 +62,7 @@ export {
   listTaskTemplatesTool,
   getTaskTemplateTool,
   createTaskTemplateTool,
+  saveTaskAsTemplateTool,
   deleteTaskTemplateTool,
   createTaskFromTemplateTool,
 } from './task-template-tools.js';

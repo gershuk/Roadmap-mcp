@@ -120,6 +120,22 @@ export const projectPrompts: Prompt[] = [
       },
     ],
   },
+  {
+    name: 'split-task',
+    description: 'Split one oversized task into atomic tasks: create the pieces, connect them with described dependency edges, and narrow the original task to a single outcome',
+    arguments: [
+      {
+        name: 'projectId',
+        description: 'Specific project ID (optional; if not provided, auto-detect from current context)',
+        required: false,
+      },
+      {
+        name: 'taskId',
+        description: 'Task ID to split',
+        required: true,
+      },
+    ],
+  },
 ];
 
 function formatOptionalArgument(value?: string): string {
@@ -670,6 +686,65 @@ export function getStartFromTemplatePrompt(templateName?: string, projectName?: 
 }
 
 /**
+ * Split Task
+ * Decompose an oversized task into atomic tasks connected by described dependency edges
+ */
+export function getSplitTaskPrompt(projectId?: string, taskId?: string): GetPromptResult {
+  const requestedProjectId = formatOptionalArgument(projectId);
+  const requestedTaskId = taskId && taskId.trim() ? taskId.trim() : '[not provided]';
+
+  return {
+    description: 'Atomic Task Split Assistant',
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: `Please split task ${requestedTaskId} into atomic tasks.
+
+## Provided Arguments
+- projectId: ${requestedProjectId}
+- taskId: ${requestedTaskId}
+
+## Argument Handling Rules
+- If taskId is missing or the task does not exist, tell the user clearly.
+- If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
+- If projectId is not provided, infer the most relevant project from the current working directory and conversation context.
+
+## When to split
+
+Split only when the task carries more than one responsibility, more than one verifiable outcome, or work that different people could do in parallel. If the task is already atomic, say so and change nothing.
+
+## Please perform the following steps
+
+1. **Read the task**: use get_task to read the task and its descriptionContent, and get_project for project context.
+2. **Identify outcomes**: list the independent, verifiable outcomes hidden inside the task. Each outcome becomes one atomic task with one responsibility and one reason to change.
+3. **Create the new tasks**: for each outcome call create_task with a complete task file body using the template (Goal, Context, Scope in/out, Acceptance criteria, Implementation notes, Risks and open questions, Verification). Tags must be existing tag IDs, so list_tags first and create_tag for missing ones.
+4. **Narrow the original task**: keep exactly one outcome in the original task and rewrite its description with update_task, so no work is duplicated between the original and the new tasks.
+5. **Express the order**: dependencies live in planning views. Reuse an existing view with list_dependency_views or create one with create_dependency_view, add the tasks with add_task_to_dependency_view, and connect them with add_dependency_view_edge. Every edge needs a description that explains why the dependency exists.
+6. **Arrange and analyze**: run layout_dependency_view (horizontal or vertical) and analyze_dependency_view to confirm the order and find ready versus blocked work.
+7. **Report the split**: the tasks that were created, how the original task was narrowed, and the edges with their reasons.
+
+## Output Format
+
+### Created Tasks
+- Task title (priority, tags) — outcome
+
+### Updated Original
+- Task title — narrowed outcome
+
+### Dependency Edges
+- From → To — reason
+
+### Planning View
+- Name and what is ready now`,
+        },
+      },
+    ],
+  };
+}
+
+/**
  * Get Prompt by name
  */
 export function getPromptByName(name: string, args?: Record<string, string>): GetPromptResult | null {
@@ -690,6 +765,8 @@ export function getPromptByName(name: string, args?: Record<string, string>): Ge
       return getRefinePlanningViewPrompt(args?.projectId, args?.viewId);
     case 'start-from-template':
       return getStartFromTemplatePrompt(args?.templateName, args?.projectName);
+    case 'split-task':
+      return getSplitTaskPrompt(args?.projectId, args?.taskId);
     default:
       return null;
   }

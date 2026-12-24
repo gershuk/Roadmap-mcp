@@ -301,6 +301,7 @@ describe('MCP resources and prompts surface', () => {
     expect(names).toContain('build-planning-view');
     expect(names).toContain('refine-planning-view');
     expect(names).toContain('start-from-template');
+    expect(names).toContain('split-task');
   });
 
   it('builds prompt messages with the provided arguments', () => {
@@ -323,6 +324,13 @@ describe('MCP resources and prompts surface', () => {
     expect(startText).toContain('web-app');
     expect(startText).toContain('New site');
     expect(startText).toContain('apply_template');
+
+    const split = getPromptByName('split-task', { projectId, taskId: firstTaskId });
+    expect(split).not.toBeNull();
+    const splitText = split!.messages[0].content.type === 'text' ? split!.messages[0].content.text : '';
+    expect(splitText).toContain(firstTaskId);
+    expect(splitText).toContain('create_task');
+    expect(splitText).toContain('add_dependency_view_edge');
 
     expect(getPromptByName('missing-prompt')).toBeNull();
   });

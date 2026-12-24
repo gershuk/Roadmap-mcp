@@ -22,7 +22,7 @@ const claudeCommand = process.platform === 'win32' ? 'claude.exe' : 'claude';
 const reportSchema = {
   type: 'object',
   additionalProperties: false,
-  required: ['status', 'summary', 'skillsIntended', 'project', 'tags', 'tasks', 'planning', 'backup', 'web', 'issues'],
+  required: ['status', 'summary', 'skillsIntended', 'project', 'tags', 'tasks', 'planning', 'templates', 'backup', 'web', 'issues'],
   properties: {
     status: { type: 'string', enum: ['passed', 'failed'] },
     summary: { type: 'string' },
@@ -85,6 +85,17 @@ const reportSchema = {
         edgeCount: { type: 'number' },
         readyTaskIds: { type: 'array', items: { type: 'string' } },
         blockedTaskIds: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    templates: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['listedProjectTemplates', 'listedTaskTemplates', 'taskFromTemplateId', 'savedTemplateName'],
+      properties: {
+        listedProjectTemplates: { type: 'boolean' },
+        listedTaskTemplates: { type: 'boolean' },
+        taskFromTemplateId: { type: ['string', 'null'] },
+        savedTemplateName: { type: ['string', 'null'] },
       },
     },
     backup: {
@@ -273,6 +284,7 @@ function createPrompt({ marker, projectName, viewName, port, mode }) {
   const updatedTagName = 'ui-frontend';
   const temporaryTagName = 'obsolete';
   const temporaryViewName = `${viewName} Disposable`;
+  const savedTemplateName = 'verify-task-template';
 
   const workflowLines = [
     '1. Explicitly load the `roadmap` skill, then orient yourself and start the verification workflow.',
@@ -300,23 +312,25 @@ function createPrompt({ marker, projectName, viewName, port, mode }) {
     '23. Update the main dependency view metadata.',
     '24. Add at least 2 tasks into the main dependency view, create 1 dependency edge, and analyze the view.',
     '25. Delete the disposable dependency view.',
-    '26. Explicitly load the `roadmap-web-visualization` skill before the web check.',
+    '26. Explicitly load the `roadmap-templates` skill before template work.',
+    `27. List project templates and task templates, create one task in the main project from the built-in "feature" task template, then save the "Design workflow" task as a user task template named "${savedTemplateName}".`,
+    '28. Explicitly load the `roadmap-web-visualization` skill before the web check.',
   ];
 
   if (mode === 'extended') {
     workflowLines.splice(18, 0, '19. Run get_tasks_by_tag for the updated frontend tag name and confirm it returns tagged tasks.');
-    workflowLines.push(`27. Open the local web interface on port ${port}, note the URL, then keep it running for backup testing.`);
-    workflowLines.push(`28. Using Bash, request http://localhost:${port}/api/backup, parse the JSON, and then POST the same JSON back to http://localhost:${port}/api/backup.`);
-    workflowLines.push('29. Close the local web interface.');
-    workflowLines.push('30. Return the final structured output only. If anything fails, mark status as failed and explain it in issues.');
+    workflowLines.push(`29. Open the local web interface on port ${port}, note the URL, then keep it running for backup testing.`);
+    workflowLines.push(`30. Using Bash, request http://localhost:${port}/api/backup, parse the JSON, and then POST the same JSON back to http://localhost:${port}/api/backup.`);
+    workflowLines.push('31. Close the local web interface.');
+    workflowLines.push('32. Return the final structured output only. If anything fails, mark status as failed and explain it in issues.');
   } else {
-    workflowLines.push(`27. Open the local web interface on port ${port}, note the URL, then close it.`);
-    workflowLines.push('28. Return the final structured output only. If anything fails, mark status as failed and explain it in issues.');
+    workflowLines.push(`29. Open the local web interface on port ${port}, note the URL, then close it.`);
+    workflowLines.push('30. Return the final structured output only. If anything fails, mark status as failed and explain it in issues.');
   }
 
   return [
     'You are validating the project-installed roadmap skills and the configured roadmap MCP server in an isolated workspace.',
-    'You must explicitly load these project skills during the run because the verification checks for real skill invocations: roadmap, roadmap-task-flow, roadmap-planning-views, roadmap-web-visualization.',
+    'You must explicitly load these project skills during the run because the verification checks for real skill invocations: roadmap, roadmap-task-flow, roadmap-planning-views, roadmap-templates, roadmap-web-visualization.',
     'Complete the whole workflow without asking follow-up questions.',
     `Verification mode: ${mode}. In core mode, skip advanced tag-query and backup checks. In extended mode, include them.`,
     'Use the configured roadmap MCP server for roadmap operations.',
@@ -332,6 +346,8 @@ function createPrompt({ marker, projectName, viewName, port, mode }) {
     '- tags.names must contain the real created tag names.',
     '- tags.updatedName must be the final updated tag name.',
     '- planning.viewId must be the real dependency view ID.',
+    '- templates.taskFromTemplateId must be the real ID of the task created from the "feature" task template.',
+    '- templates.savedTemplateName must be the name of the user task template saved from the "Design workflow" task.',
     '- In extended mode only: backup.projectCount must equal the number of projects in the exported backup JSON.',
     '- In extended mode only: backup.importedCount and backup.errorCount must come from the import response.',
     '- web.url must be the actual URL returned by open_web_interface or null if it failed.',
@@ -382,7 +398,7 @@ function extractStructuredOutput(events) {
 async function loadProjectStorage(tempStorageHome) {
   const storageDir = path.join(tempStorageHome, '.roadmap-skill', 'projects');
   if (!await exists(storageDir)) {
-    return { storageDir, projects: [] };
+    return { storageDir, projects: [], taskTemplateNames: [] };
   }
 
   const fileNames = (await readdir(storageDir)).filter((name) => name.endsWith('.json'));
@@ -394,7 +410,15 @@ async function loadProjectStorage(tempStorageHome) {
     projects.push({ filePath, data: JSON.parse(raw) });
   }
 
-  return { storageDir, projects };
+  const taskTemplatesDir = path.join(path.dirname(storageDir), 'task-templates');
+  let taskTemplateNames = [];
+  if (await exists(taskTemplatesDir)) {
+    taskTemplateNames = (await readdir(taskTemplatesDir))
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => name.replace(/\.json$/, ''));
+  }
+
+  return { storageDir, projects, taskTemplateNames };
 }
 
 function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSkillsDir, promptPort, marker, mode }) {
@@ -404,7 +428,7 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     .filter((toolUse) => toolUse.name === 'Skill')
     .map((toolUse) => JSON.stringify(toolUse.input ?? {}));
 
-  const expectedSkills = ['roadmap', 'roadmap-task-flow', 'roadmap-planning-views', 'roadmap-web-visualization'];
+  const expectedSkills = ['roadmap', 'roadmap-task-flow', 'roadmap-planning-views', 'roadmap-templates', 'roadmap-web-visualization'];
   for (const skillName of expectedSkills) {
     const matched = skillUseInputs.some((input) => input.includes(skillName));
     if (!matched) {
@@ -435,6 +459,10 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     'mcp__roadmap__add_task_to_dependency_view',
     'mcp__roadmap__add_dependency_view_edge',
     'mcp__roadmap__analyze_dependency_view',
+    'mcp__roadmap__list_templates',
+    'mcp__roadmap__list_task_templates',
+    'mcp__roadmap__create_task_from_template',
+    'mcp__roadmap__save_task_as_template',
     'mcp__roadmap__open_web_interface',
     'mcp__roadmap__close_web_interface',
   ];
@@ -452,8 +480,8 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     failures.push('Claude debug log did not show the isolated project skills directory.');
   }
 
-  if (!/project:\s*4/.test(debugLog)) {
-    failures.push('Claude debug log did not report 4 project skills loaded.');
+  if (!/project:\s*5/.test(debugLog)) {
+    failures.push('Claude debug log did not report 5 project skills loaded.');
   }
 
   if (!debugLog.includes('MCP server "roadmap": Connection established')) {
@@ -517,6 +545,27 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     if (projectData.dependencyViews.some((view) => view.id !== report.planning.viewId && view.name.includes('Disposable'))) {
       failures.push('Stored project still contains the disposable dependency view.');
     }
+
+    if (!report.templates.taskFromTemplateId || !projectData.tasks.some((task) => task.id === report.templates.taskFromTemplateId)) {
+      failures.push('Stored project does not contain the task created from the feature task template.');
+    }
+  }
+
+  if (!report.templates.listedProjectTemplates || !report.templates.listedTaskTemplates) {
+    failures.push('Claude report did not confirm listing project and task templates.');
+  }
+
+  if (report.templates.savedTemplateName) {
+    const savedName = report.templates.savedTemplateName
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[\\/:*?"<>|]+/g, '');
+    if (!storageSnapshot.taskTemplateNames.includes(savedName)) {
+      failures.push(`Stored task templates do not contain the saved template: ${report.templates.savedTemplateName}`);
+    }
+  } else {
+    failures.push('Claude report did not include the saved task template name.');
   }
 
   if (report.status !== 'passed') {

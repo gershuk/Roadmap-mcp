@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { TaskTemplateService } from '../services/index.js';
+import { TaskService, TaskTemplateService } from '../services/index.js';
+import { storage } from '../storage/index.js';
+import { normalizeTaskTemplateName } from '../storage/task-templates.js';
 import type { Task, TaskSummary } from '../models/index.js';
 
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
@@ -53,6 +55,69 @@ export const createTaskTemplateTool = {
     priority?: 'low' | 'medium' | 'high' | 'critical';
   }) {
     return TaskTemplateService.save(input);
+  },
+};
+
+export const saveTaskAsTemplateTool = {
+  name: 'save_task_as_template',
+  description: 'Save an existing task as a reusable user task template. The task markdown description file becomes the template body and title and priority default to the task values; pass templateName to control the template name. Built-in template names are reserved and cannot be overwritten.',
+  inputSchema: z.object({
+    projectId: z.string().min(1, 'Project ID is required'),
+    taskId: z.string().min(1, 'Task ID is required'),
+    templateName: z.string().min(1).optional(),
+    title: z.string().min(1).optional(),
+    priority: TaskPriorityEnum.optional(),
+  }),
+  async execute(input: {
+    projectId: string;
+    taskId: string;
+    templateName?: string;
+    title?: string;
+    priority?: 'low' | 'medium' | 'high' | 'critical';
+  }) {
+    const taskResult = await TaskService.get(input.projectId, input.taskId);
+    if (!taskResult.success) {
+      return taskResult;
+    }
+
+    const description = await storage.readTaskDescription(input.projectId, input.taskId);
+    const body = description?.content?.trim();
+    if (!body) {
+      return {
+        success: false,
+        error: 'Task has no description content to save as a template',
+        code: 'VALIDATION_ERROR',
+      };
+    }
+
+    const task = taskResult.data;
+    const templateName = input.templateName?.trim() || normalizeTaskTemplateName(task.title);
+    if (!templateName) {
+      return {
+        success: false,
+        error: 'Unable to derive a template name from the task title; pass templateName explicitly',
+        code: 'VALIDATION_ERROR',
+      };
+    }
+
+    const result = await TaskTemplateService.save({
+      name: templateName,
+      description: body,
+      title: input.title ?? task.title,
+      priority: input.priority ?? task.priority,
+    });
+
+    if (!result.success) {
+      return result;
+    }
+
+    return {
+      success: true,
+      data: {
+        template: result.data,
+        sourceTask: { projectId: input.projectId, taskId: input.taskId, title: task.title },
+      },
+    };
   },
 };
 

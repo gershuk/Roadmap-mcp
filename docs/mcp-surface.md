@@ -9,7 +9,7 @@ Implementation:
 - resources: `src/resources/project-resources.ts`
 - prompts: `src/prompts/project-prompts.ts`
 
-## Tools (44)
+## Tools (45)
 
 Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
 
@@ -20,7 +20,7 @@ Tools are the write and read API for agents. Full input and output conventions l
 | Tag | 5 | `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag` |
 | Dependency view | 14 | `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`, `add_task_to_dependency_view`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task_from_dependency_view`, `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_dependency_view_edge`, `layout_dependency_view`, `analyze_dependency_view` |
 | Project template | 5 | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
-| Task template | 5 | `list_task_templates`, `get_task_template`, `create_task_template`, `delete_task_template`, `create_task_from_template` |
+| Task template | 6 | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template` |
 | Web workspace | 2 | `open_web_interface`, `close_web_interface` |
 | Backup | 2 | `export_backup`, `import_backup` |
 
@@ -28,7 +28,7 @@ Notes:
 
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
-- Built-in templates are read-only: `create_task_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
+- Built-in templates are read-only: `create_task_template`, `save_task_as_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
 - `export_backup` writes the backup file (default: `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory) and returns its path and counts instead of the payload; `import_backup` accepts either `path` or the parsed `data` and overwrites projects by id.
 
 ## Resources
@@ -90,6 +90,7 @@ Prompts return a single user message with workflow instructions and an output fo
 | `build-planning-view` | `projectId?`, `focus?` | Build a focused planning view: nodes, described edges, layout and readiness analysis |
 | `refine-planning-view` | `projectId?`, `viewId?` | Audit an existing view: edge reasons, edge directions, node set, node fields and layout |
 | `start-from-template` | `templateName?`, `projectName?` | Create a project from a project template, review and adapt the created tasks |
+| `split-task` | `taskId` (required), `projectId?` | Split an oversized task into atomic tasks, connect them with described edges and narrow the original task |
 | `open-web-ui` | `port?` | Open the local web workspace |
 
 ## Typical client flow

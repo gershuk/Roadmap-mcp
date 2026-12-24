@@ -11,6 +11,7 @@ The current flow is not just a smoke test. It exercises a broad CRUD-oriented sc
   - `roadmap`
   - `roadmap-task-flow`
   - `roadmap-planning-views`
+  - `roadmap-templates`
   - `roadmap-web-visualization`
 - Claude calls the local roadmap MCP tools for CRUD-oriented coverage:
   - projects: create, list, get, update, delete
@@ -19,6 +20,7 @@ The current flow is not just a smoke test. It exercises a broad CRUD-oriented sc
   - tag queries: `get_tasks_by_tag`
   - dependency views: create, list, get, update, delete
   - planning actions: add nodes, add edge, analyze dependency view
+  - templates: list project and task templates, create a task from a task template, save a task as a user task template
   - web tools: open and close the local web interface
 - Claude also uses the local web API for backup verification:
   - `GET /api/backup`

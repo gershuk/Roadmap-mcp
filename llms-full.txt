@@ -246,6 +246,7 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `list_task_templates`
 - `get_task_template`
 - `create_task_template`
+- `save_task_as_template`
 - `delete_task_template`
 - `create_task_from_template`
 
@@ -268,6 +269,7 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `build-planning-view`
 - `refine-planning-view`
 - `start-from-template`
+- `split-task`
 - `open-web-ui`
 
 ## MCP Resources

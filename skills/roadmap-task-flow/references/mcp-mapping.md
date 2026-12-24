@@ -7,6 +7,7 @@
 - `auto-prioritize`
 - `suggest-tasks`
 - `start-from-template` when the user wants to start from a reusable template instead of an empty project
+- `split-task` when one task hides several independent outcomes and should become atomic tasks with dependency edges
 
 ## Useful read-only resources
 
@@ -44,6 +45,7 @@ Task templates are reusable markdown bodies stored in `~/.roadmap-skill/task-tem
 
 - `list_task_templates` and `get_task_template` to inspect available templates.
 - `create_task_template` to save or overwrite a reusable template (`name`, `description`, optional `title` and `priority`).
+- `save_task_as_template` to save an existing task's markdown file as a reusable template without retyping the body.
 - `delete_task_template` to remove a user template.
 - `create_task_from_template` to create a task in a project from a template (`projectId`, `templateName`, optional `title`, `priority`, `tags`); the template markdown becomes the task description file and the title heading is replaced by the task title.
 
