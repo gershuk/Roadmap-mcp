@@ -189,11 +189,11 @@ export function getRecommendNextTasksPrompt(projectId?: string, limit?: string):
 
 ## Please perform the following steps:
 
-1. **List all pending tasks** (status = todo or in-progress)
-2. **Filter high-priority tasks**: critical and high
-3. **Check due dates**: Identify tasks due soon or overdue
-4. **Analyze blocking relationships**: Identify tasks blocking others. If the project has planning views, use list_dependency_views and analyze_dependency_view to get exact ready and blocked tasks instead of guessing from task descriptions
-5. **Generate recommendation list**: Provide the requested number of tasks to prioritize with reasons
+1. **Resolve the project**: call list_projects when the project is not clear yet; ask one short question only when several projects are equally plausible.
+2. **Start from ready work**: call get_next_tasks for the project. It skips blocked tasks and ranks the ready ones by priority and due date. Use list_tasks with readyOnly=true as a fallback, or list_tasks without filters when you need the full backlog.
+3. **Never recommend a blocked task**: a task is blocked when an unfinished task points to it in a dependency view. Every listed task carries ready and blockedBy. When the project has planning views, analyze_dependency_view returns the execution layers and confirms ready versus blocked work.
+4. **Check due dates**: Identify tasks due soon or overdue among the ready tasks.
+5. **Generate recommendation list**: Provide the requested number of ready tasks to prioritize with reasons, and list blocked tasks separately with what blocks them.
 
 ## Output Format:
 

@@ -63,6 +63,13 @@ Why the task exists, related decisions, links, prior art.
 - If a task needs two unrelated changes, it is two tasks.
 - Prefer a complete task file over a vague one: Goal, Scope, Acceptance criteria and Verification must be filled in.
 
+## Choosing the next task
+
+- Dependencies live in dependency views, not in the task list: never start a task that has an unfinished blocker.
+- Call `get_next_tasks` for ready work ranked by priority and due date, or `list_tasks` with `readyOnly: true`. Every task returned by `list_tasks` already carries `ready` and `blockedBy`.
+- When the project has planning views, `analyze_dependency_view` gives the execution layers plus ready and blocked tasks; use it when the user asks about order.
+- If the ready work is not the highest-priority item, say so explicitly: explain which task blocks the higher-priority one.
+
 ## Recommended workflow
 
 1. Identify the target project from the conversation or current context.

@@ -16,6 +16,10 @@ export {
 } from './task-tools.js';
 
 export {
+  getNextTasksTool,
+} from './next-task-tools.js';
+
+export {
   createTagTool,
   listTagsTool,
   updateTagTool,

@@ -59,6 +59,7 @@ The MCP includes tools for:
 - project management
 - task and tag management
 - planning view creation and graph updates (nodes, described edges, layouts, analysis)
+- readiness-aware next-task selection
 - project templates and task templates
 - web interface open/close actions
 - backup export and import

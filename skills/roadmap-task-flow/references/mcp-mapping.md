@@ -24,7 +24,8 @@
 - `list_projects`
 - `get_project`
 - `create_task`
-- `list_tasks`
+- `list_tasks` (supports `readyOnly`; summaries include `ready` and `blockedBy`)
+- `get_next_tasks` (ready tasks ranked by priority and due date, with the blockers of the others)
 - `get_task`
 - `update_task`
 - `batch_update_tasks`
@@ -32,6 +33,12 @@
 - `list_tags`
 - `update_tag`
 - `get_tasks_by_tag`
+
+## Choosing the next task
+
+- Use `get_next_tasks` first: it skips tasks blocked by unfinished work in the project dependency views and ranks ready tasks by priority, then due date.
+- `list_tasks` summaries carry `ready` and `blockedBy` (IDs of unfinished blockers); pass `readyOnly: true` to filter blocked work out.
+- When the user asks about order or sequencing, run `analyze_dependency_view` on the relevant view for execution layers, roots, leaves and isolated tasks.
 
 ## Task description files
 

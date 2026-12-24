@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by `roadmap-skill`.
 
 Scope:
 
-- public tools registered in `src/server.ts` (45 tools)
+- public tools registered in `src/server.ts` (46 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -155,7 +155,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 45 tools.
+The public MCP surface currently exposes 46 tools.
 
 ### Project Tools
 
@@ -176,7 +176,8 @@ Defined in `src/tools/task-tools.ts`.
 | Tool | Key Input | Default Output |
 | --- | --- | --- |
 | `create_task` | `projectId`, `title`, `description`, `priority`, `tags` | task summary |
-| `list_tasks` | optional project/status/priority/tag filters | task summaries |
+| `list_tasks` | optional project/status/priority/tag filters, `readyOnly?` | task summaries with `ready` and `blockedBy` |
+| `get_next_tasks` | `projectId?`, `limit?`, `includeBlocked?`, `assignee?` | ranked ready tasks with blocker details |
 | `get_task` | `projectId`, `taskId` | full task |
 | `update_task` | `projectId`, `taskId` plus changed fields | task summary |
 | `delete_task` | `projectId`, `taskId` | `{ deleted: true }` |
@@ -184,7 +185,9 @@ Defined in `src/tools/task-tools.ts`.
 
 Notes:
 
-- `list_tasks` excludes `done` tasks by default unless `includeCompleted: true` is passed.
+- `list_tasks` excludes `done` tasks by default unless `includeCompleted: true` is passed; without `projectId` it returns tasks of all projects.
+- `list_tasks` marks each task with `ready` (not done and nothing blocks it) and `blockedBy` (IDs of unfinished blockers computed from the project dependency views); `readyOnly: true` keeps only ready tasks.
+- `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, and ranks by priority, then due date.
 - `dueDate` uses `YYYY-MM-DD`.
 - `assignee` and `dueDate` may be set to `null` in updates.
 

@@ -9,14 +9,14 @@ Implementation:
 - resources: `src/resources/project-resources.ts`
 - prompts: `src/prompts/project-prompts.ts`
 
-## Tools (45)
+## Tools (46)
 
 Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
 
 | Category | Count | Tools |
 | --- | --- | --- |
 | Project | 5 | `create_project`, `list_projects`, `get_project`, `update_project`, `delete_project` |
-| Task | 6 | `create_task`, `list_tasks`, `get_task`, `update_task`, `delete_task`, `batch_update_tasks` |
+| Task | 7 | `create_task`, `list_tasks`, `get_next_tasks`, `get_task`, `update_task`, `delete_task`, `batch_update_tasks` |
 | Tag | 5 | `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag` |
 | Dependency view | 14 | `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`, `add_task_to_dependency_view`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task_from_dependency_view`, `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_dependency_view_edge`, `layout_dependency_view`, `analyze_dependency_view` |
 | Project template | 5 | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
@@ -26,6 +26,8 @@ Tools are the write and read API for agents. Full input and output conventions l
 
 Notes:
 
+- `list_tasks` marks every task with `ready` and `blockedBy` (IDs of unfinished blockers from the project dependency views) and supports `readyOnly: true`.
+- `get_next_tasks` recommends ready work ranked by priority and due date, with the blockers of the skipped tasks.
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
 - Built-in templates are read-only: `create_task_template`, `save_task_as_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
@@ -86,7 +88,7 @@ Prompts return a single user message with workflow instructions and an output fo
 | `quick-capture` | `idea` (required), `projectId?` | Turn a free-form idea into an atomic task file with tags and priority |
 | `add-task-details` | `taskId` (required) | Expand a task into a complete task file: goal, scope, acceptance criteria, verification |
 | `auto-prioritize` | `projectId?` | Re-evaluate priorities against due dates, dependencies and project health, then batch update |
-| `suggest-tasks` | `projectId?`, `limit?` | Recommend the next tasks, using dependency views when they exist |
+| `suggest-tasks` | `projectId?`, `limit?` | Recommend the next ready tasks, skipping blocked work and explaining blockers |
 | `build-planning-view` | `projectId?`, `focus?` | Build a focused planning view: nodes, described edges, layout and readiness analysis |
 | `refine-planning-view` | `projectId?`, `viewId?` | Audit an existing view: edge reasons, edge directions, node set, node fields and layout |
 | `start-from-template` | `templateName?`, `projectName?` | Create a project from a project template, review and adapt the created tasks |

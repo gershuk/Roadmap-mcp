@@ -64,6 +64,10 @@ A graph node shows its task, so the values live on the task:
 5. Run `analyze_dependency_view` when the user needs execution insight.
 6. Refine notes or layout only when it improves readability.
 
+## Next task selection
+
+`analyze_dependency_view` computes ready and blocked tasks from the graph, and `get_next_tasks` exposes the same readiness as a ranked recommendation list for the project (or for all active projects). Use them together when the user asks what to do next rather than only which layer comes first.
+
 ## Boundary reminder
 
 If the user is still only cleaning up backlog items, task metadata, or general priorities, route back to `roadmap-task-flow`.
