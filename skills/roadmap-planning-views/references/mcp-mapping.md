@@ -70,7 +70,7 @@ A graph node shows its task, so the values live on the task:
 
 ## Next task selection
 
-`analyze_dependency_view` computes ready and blocked tasks from the graph, and `get_next_tasks` exposes the same readiness as a ranked recommendation list for the project (or for all active projects). Use them together when the user asks what to do next rather than only which layer comes first.
+`analyze_dependency_view` computes ready and blocked tasks from the graph, and `get_next_tasks` exposes the same readiness as a ranked recommendation list for the project (or for all active projects). Calling `get_next_tasks` is mandatory whenever the user asks what to do next rather than only which layer comes first; use both together and pass the resolved `projectId`.
 
 ## Boundary reminder
 
