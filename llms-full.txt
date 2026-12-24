@@ -230,12 +230,56 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `add_dependency_view_edge`
 - `update_dependency_view_edge`
 - `remove_dependency_view_edge`
+- `layout_dependency_view`
 - `analyze_dependency_view`
+
+### Project Template Tools
+
+- `list_templates`
+- `get_template`
+- `apply_template`
+- `save_project_as_template`
+- `delete_template`
+
+### Task Template Tools
+
+- `list_task_templates`
+- `get_task_template`
+- `create_task_template`
+- `delete_task_template`
+- `create_task_from_template`
 
 ### Web Workspace Tools
 
 - `open_web_interface`
 - `close_web_interface`
+
+## MCP Prompts
+
+- `quick-capture`
+- `add-task-details`
+- `auto-prioritize`
+- `suggest-tasks`
+- `build-planning-view`
+- `refine-planning-view`
+- `start-from-template`
+- `open-web-ui`
+
+## MCP Resources
+
+Static resources:
+
+- `roadmap://projects`
+- `roadmap://project-templates`
+- `roadmap://task-templates`
+
+Resource templates (also listed per existing project and dependency view):
+
+- `roadmap://project/{projectId}`
+- `roadmap://project/{projectId}/tasks`
+- `roadmap://project/{projectId}/progress`
+- `roadmap://project/{projectId}/dependency-views`
+- `roadmap://project/{projectId}/dependency-views/{viewId}`
 
 ## Tool Invocation Standard
 

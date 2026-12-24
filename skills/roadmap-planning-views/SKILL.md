@@ -14,7 +14,8 @@ This skill handles:
 - creating a planning view for a selected subset of tasks
 - adding or removing tasks from that view
 - arranging node layout and notes for a focused workspace
-- creating, updating, or removing dependency edges
+- creating, updating, or removing dependency edges, each with a description that explains why the dependency exists
+- arranging the graph with the automatic layout, in horizontal or vertical layers
 - analyzing graph structure to find ready, blocked, root, leaf, or isolated work
 
 Keep the unit of work as a chosen subset of tasks inside a named graph workspace.
@@ -28,6 +29,11 @@ Keep the unit of work as a chosen subset of tasks inside a named graph workspace
 5. Run analysis when the user needs execution order or blocking insight.
 6. Update node notes or layout only to improve clarity of the planning workspace.
 7. Use more than one planning view when the user wants separate slices such as near-term work versus future work.
+
+## Prompt-first defaults
+
+- Use `build-planning-view` when the user wants a new focused graph from a subset of tasks.
+- Use `refine-planning-view` when the user wants an existing graph audited: described edges, corrected directions, cleaned node set and a fresh layout.
 
 ## Atomic nodes
 

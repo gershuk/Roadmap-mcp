@@ -1,13 +1,15 @@
 import type {
   Resource,
+  ResourceTemplate,
   TextResourceContents,
 } from '@modelcontextprotocol/sdk/types.js';
+import { ProjectTemplateService, TaskTemplateService } from '../services/index.js';
 import { storage } from '../storage/index.js';
 
 /**
- * Resource definitions for roadmap projects
+ * Static resources that can be read without any arguments
  */
-export const projectResources: Resource[] = [
+export const staticResources: Resource[] = [
   {
     uri: 'roadmap://projects',
     name: 'Project List',
@@ -15,22 +17,53 @@ export const projectResources: Resource[] = [
     description: 'Returns a list of all projects with basic metadata',
   },
   {
-    uri: 'roadmap://project/{projectId}',
+    uri: 'roadmap://project-templates',
+    name: 'Project Templates',
+    mimeType: 'application/json',
+    description: 'Returns built-in and user project templates with task and tag counts',
+  },
+  {
+    uri: 'roadmap://task-templates',
+    name: 'Task Templates',
+    mimeType: 'application/json',
+    description: 'Returns built-in and user task templates including their markdown bodies',
+  },
+];
+
+/**
+ * Resource templates for roadmap projects. Clients that support resource
+ * templates substitute the placeholders to read a concrete resource.
+ */
+export const projectResourceTemplates: ResourceTemplate[] = [
+  {
+    uriTemplate: 'roadmap://project/{projectId}',
     name: 'Project Details',
     mimeType: 'application/json',
-    description: 'Returns detailed information about a specific project including tasks, milestones, and tags',
+    description: 'Returns detailed information about a specific project including tasks, milestones, tags and dependency view summaries',
   },
   {
-    uri: 'roadmap://project/{projectId}/tasks',
+    uriTemplate: 'roadmap://project/{projectId}/tasks',
     name: 'Project Tasks',
     mimeType: 'application/json',
-    description: 'Returns all tasks for a specific project',
+    description: 'Returns all tasks for a specific project, grouped by status',
   },
   {
-    uri: 'roadmap://project/{projectId}/progress',
+    uriTemplate: 'roadmap://project/{projectId}/progress',
     name: 'Project Progress',
     mimeType: 'application/json',
     description: 'Returns progress statistics for a specific project',
+  },
+  {
+    uriTemplate: 'roadmap://project/{projectId}/dependency-views',
+    name: 'Project Dependency Views',
+    mimeType: 'application/json',
+    description: 'Returns the dependency views (planning graphs) of a project with node and edge counts',
+  },
+  {
+    uriTemplate: 'roadmap://project/{projectId}/dependency-views/{viewId}',
+    name: 'Dependency View Details',
+    mimeType: 'application/json',
+    description: 'Returns a single dependency view with its nodes, edges and edge descriptions',
   },
 ];
 
@@ -39,9 +72,13 @@ export const projectResources: Resource[] = [
  */
 const RESOURCE_PATTERNS = {
   projectList: /^roadmap:\/\/projects$/,
+  projectTemplates: /^roadmap:\/\/project-templates$/,
+  taskTemplates: /^roadmap:\/\/task-templates$/,
   projectDetails: /^roadmap:\/\/project\/([^/]+)$/,
   projectTasks: /^roadmap:\/\/project\/([^/]+)\/tasks$/,
   projectProgress: /^roadmap:\/\/project\/([^/]+)\/progress$/,
+  projectDependencyViews: /^roadmap:\/\/project\/([^/]+)\/dependency-views$/,
+  projectDependencyView: /^roadmap:\/\/project\/([^/]+)\/dependency-views\/([^/]+)$/,
 };
 
 /**
@@ -57,9 +94,33 @@ export async function handleResourceRequest(
     return await getProjectListResource(uri);
   }
 
+  // Project Templates: roadmap://project-templates
+  if (RESOURCE_PATTERNS.projectTemplates.test(uri)) {
+    return await getProjectTemplatesResource(uri);
+  }
+
+  // Task Templates: roadmap://task-templates
+  if (RESOURCE_PATTERNS.taskTemplates.test(uri)) {
+    return await getTaskTemplatesResource(uri);
+  }
+
+  // Dependency View Details: roadmap://project/{projectId}/dependency-views/{viewId}
+  const dependencyViewMatch = uri.match(RESOURCE_PATTERNS.projectDependencyView);
+  if (dependencyViewMatch) {
+    const [, projectId, viewId] = dependencyViewMatch;
+    return await getDependencyViewResource(uri, projectId, viewId);
+  }
+
+  // Project Dependency Views: roadmap://project/{projectId}/dependency-views
+  const dependencyViewsMatch = uri.match(RESOURCE_PATTERNS.projectDependencyViews);
+  if (dependencyViewsMatch) {
+    const projectId = dependencyViewsMatch[1];
+    return await getDependencyViewsResource(uri, projectId);
+  }
+
   // Project Details: roadmap://project/{projectId}
   const projectDetailsMatch = uri.match(RESOURCE_PATTERNS.projectDetails);
-  if (projectDetailsMatch && !uri.includes('/tasks') && !uri.includes('/progress')) {
+  if (projectDetailsMatch) {
     const projectId = projectDetailsMatch[1];
     return await getProjectDetailsResource(uri, projectId);
   }
@@ -121,15 +182,27 @@ async function getProjectDetailsResource(
     return null;
   }
 
+  const dependencyViews = Array.isArray(projectData.dependencyViews) ? projectData.dependencyViews : [];
+
   const data = {
     project: projectData.project,
     milestones: projectData.milestones,
     tasks: projectData.tasks,
     tags: projectData.tags,
+    dependencyViews: dependencyViews.map(view => ({
+      id: view.id,
+      name: view.name,
+      description: view.description,
+      dimension: view.dimension,
+      nodeCount: view.nodes.length,
+      edgeCount: view.edges.length,
+      updatedAt: view.updatedAt,
+    })),
     stats: {
       taskCount: projectData.tasks.length,
       milestoneCount: projectData.milestones.length,
       tagCount: projectData.tags.length,
+      dependencyViewCount: dependencyViews.length,
       completedTasks: projectData.tasks.filter(t => t.status === 'done').length,
       inProgressTasks: projectData.tasks.filter(t => t.status === 'in-progress').length,
     },
@@ -279,8 +352,207 @@ function calculateDaysRemaining(targetDate: string): number | null {
 }
 
 /**
- * Get all available resources
+ * Get project templates resource
  */
-export function getAllResources(): Resource[] {
-  return projectResources;
+async function getProjectTemplatesResource(uri: string): Promise<TextResourceContents> {
+  const result = await ProjectTemplateService.list();
+  const templates = result.success ? result.data : [];
+
+  const data = {
+    templates,
+    totalCount: templates.length,
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Get task templates resource
+ */
+async function getTaskTemplatesResource(uri: string): Promise<TextResourceContents> {
+  const result = await TaskTemplateService.list();
+  const templates = result.success ? result.data : [];
+
+  const data = {
+    templates: templates.map(template => ({
+      name: template.name,
+      title: template.title,
+      priority: template.priority,
+      source: template.source,
+      description: template.description,
+    })),
+    totalCount: templates.length,
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Get dependency views list resource
+ */
+async function getDependencyViewsResource(
+  uri: string,
+  projectId: string
+): Promise<TextResourceContents | null> {
+  const projectData = await storage.readProject(projectId);
+
+  if (!projectData) {
+    return null;
+  }
+
+  const views = Array.isArray(projectData.dependencyViews) ? projectData.dependencyViews : [];
+
+  const data = {
+    projectId,
+    projectName: projectData.project.name,
+    views: views.map(view => ({
+      id: view.id,
+      name: view.name,
+      description: view.description,
+      dimension: view.dimension,
+      revision: view.revision,
+      nodeCount: view.nodes.length,
+      edgeCount: view.edges.length,
+      edgesWithDescription: view.edges.filter(edge => Boolean(edge.description?.trim())).length,
+      updatedAt: view.updatedAt,
+    })),
+    totalCount: views.length,
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Get a single dependency view resource with node positions and edge descriptions
+ */
+async function getDependencyViewResource(
+  uri: string,
+  projectId: string,
+  viewId: string
+): Promise<TextResourceContents | null> {
+  const projectData = await storage.readProject(projectId);
+
+  if (!projectData) {
+    return null;
+  }
+
+  const view = (projectData.dependencyViews ?? []).find(item => item.id === viewId);
+
+  if (!view) {
+    return null;
+  }
+
+  const titleByTaskId = new Map(projectData.tasks.map(task => [task.id, task.title]));
+
+  const data = {
+    projectId,
+    projectName: projectData.project.name,
+    view: {
+      id: view.id,
+      name: view.name,
+      description: view.description,
+      dimension: view.dimension,
+      revision: view.revision,
+      createdAt: view.createdAt,
+      updatedAt: view.updatedAt,
+    },
+    nodes: view.nodes.map(node => ({
+      taskId: node.taskId,
+      title: titleByTaskId.get(node.taskId) ?? node.taskId,
+      x: node.x,
+      y: node.y,
+      collapsed: node.collapsed,
+      note: node.note,
+    })),
+    edges: view.edges.map(edge => ({
+      id: edge.id,
+      fromTaskId: edge.fromTaskId,
+      fromTitle: titleByTaskId.get(edge.fromTaskId) ?? edge.fromTaskId,
+      toTaskId: edge.toTaskId,
+      toTitle: titleByTaskId.get(edge.toTaskId) ?? edge.toTaskId,
+      description: edge.description ?? null,
+    })),
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Get all readable resources: static ones plus concrete per-project and per-view resources
+ */
+export async function getAllResources(): Promise<Resource[]> {
+  const resources: Resource[] = [...staticResources];
+
+  let projects: Awaited<ReturnType<typeof storage.listProjects>> = [];
+  try {
+    projects = await storage.listProjects();
+  } catch {
+    projects = [];
+  }
+
+  for (const entry of projects) {
+    const { id, name } = entry.project;
+
+    resources.push(
+      {
+        uri: `roadmap://project/${id}`,
+        name: `Project Details: ${name}`,
+        mimeType: 'application/json',
+        description: `Project details, tasks, tags and dependency view summaries for "${name}"`,
+      },
+      {
+        uri: `roadmap://project/${id}/tasks`,
+        name: `Project Tasks: ${name}`,
+        mimeType: 'application/json',
+        description: `All tasks of "${name}" grouped by status`,
+      },
+      {
+        uri: `roadmap://project/${id}/progress`,
+        name: `Project Progress: ${name}`,
+        mimeType: 'application/json',
+        description: `Progress, overdue work and priority breakdown for "${name}"`,
+      },
+      {
+        uri: `roadmap://project/${id}/dependency-views`,
+        name: `Dependency Views: ${name}`,
+        mimeType: 'application/json',
+        description: `Dependency views (planning graphs) of "${name}"`,
+      }
+    );
+
+    const projectData = await storage.readProject(id);
+    for (const view of projectData?.dependencyViews ?? []) {
+      resources.push({
+        uri: `roadmap://project/${id}/dependency-views/${view.id}`,
+        name: `Dependency View: ${name} / ${view.name}`,
+        mimeType: 'application/json',
+        description: `Nodes, edges and edge descriptions of the dependency view "${view.name}"`,
+      });
+    }
+  }
+
+  return resources;
+}
+
+/**
+ * Get all available resource templates
+ */
+export function getAllResourceTemplates(): ResourceTemplate[] {
+  return projectResourceTemplates;
 }

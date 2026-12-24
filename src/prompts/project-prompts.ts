@@ -72,6 +72,54 @@ export const projectPrompts: Prompt[] = [
       },
     ],
   },
+  {
+    name: 'build-planning-view',
+    description: 'Build a focused planning view (dependency graph) from a subset of tasks, with described edges, an automatic layout and an execution analysis',
+    arguments: [
+      {
+        name: 'projectId',
+        description: 'Specific project ID (optional; if not provided, auto-detect from current context or analyze all projects)',
+        required: false,
+      },
+      {
+        name: 'focus',
+        description: 'Slice of work to visualize, for example "release 1.0" or "near-term work" (optional)',
+        required: false,
+      },
+    ],
+  },
+  {
+    name: 'refine-planning-view',
+    description: 'Audit an existing planning view: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph',
+    arguments: [
+      {
+        name: 'projectId',
+        description: 'Specific project ID (optional; if not provided, auto-detect from current context)',
+        required: false,
+      },
+      {
+        name: 'viewId',
+        description: 'Specific dependency view ID (optional; if not provided, pick the most relevant view of the project)',
+        required: false,
+      },
+    ],
+  },
+  {
+    name: 'start-from-template',
+    description: 'Start a new project from a reusable project template, review the created tasks and dates, and report the result',
+    arguments: [
+      {
+        name: 'templateName',
+        description: 'Project template name (optional; if not provided, list templates and choose the best match)',
+        required: false,
+      },
+      {
+        name: 'projectName',
+        description: 'Name of the new project (optional; derived from the template or conversation when omitted)',
+        required: false,
+      },
+    ],
+  },
 ];
 
 function formatOptionalArgument(value?: string): string {
@@ -128,7 +176,7 @@ export function getRecommendNextTasksPrompt(projectId?: string, limit?: string):
 1. **List all pending tasks** (status = todo or in-progress)
 2. **Filter high-priority tasks**: critical and high
 3. **Check due dates**: Identify tasks due soon or overdue
-4. **Analyze blocking relationships**: Identify tasks blocking others
+4. **Analyze blocking relationships**: Identify tasks blocking others. If the project has planning views, use list_dependency_views and analyze_dependency_view to get exact ready and blocked tasks instead of guessing from task descriptions
 5. **Generate recommendation list**: Provide the requested number of tasks to prioritize with reasons
 
 ## Output Format:
@@ -452,6 +500,176 @@ Launch the roadmap-skill web visualization interface now.`,
 }
 
 /**
+ * Build Planning View
+ * Turn a subset of tasks into a focused dependency graph with described edges
+ */
+export function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetPromptResult {
+  const requestedProjectId = formatOptionalArgument(projectId);
+  const requestedFocus = formatOptionalArgument(focus);
+
+  return {
+    description: 'Planning View Builder',
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: `Please build a focused planning view (dependency graph) from a subset of tasks.
+
+## Provided Arguments
+- projectId: ${requestedProjectId}
+- focus: ${requestedFocus}
+
+## Argument Handling Rules
+- If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
+- If projectId is not provided, infer the most relevant project from the current working directory and conversation context; if no clear match exists, list the active projects and pick the best fit.
+- If focus is provided, use it as the slice to visualize (for example "release 1.0", "auth work", "near-term work").
+- If focus is not provided, derive the slice from the conversation; if it is still unclear, ask one short question before creating the view.
+
+## Please perform the following steps
+
+1. **Read the project state**: use get_project and list_tasks (set includeCompleted when finished work belongs to the slice).
+2. **Pick the task subset**: include only tasks that need dependency clarity together. Keep every node atomic; if a task is too large, split it with create_task first and connect the pieces with edges instead of nesting subtasks.
+3. **Create the view**: use create_dependency_view with a clear name and a description that explains the purpose of this slice (optional dimension).
+4. **Add nodes**: add the selected tasks with add_task_to_dependency_view, or batch_update_dependency_view_nodes when several nodes need coordinates, collapsed or note values.
+5. **Describe relationships**: add edges with add_dependency_view_edge only where the order really matters and always pass a description that explains why the dependency exists. Never add an edge without a reason.
+6. **Arrange and analyze**: run layout_dependency_view (choose the direction that reads better: horizontal or vertical), then analyze_dependency_view to see topological layers, ready, blocked, root, leaf and isolated tasks.
+7. **Report the result**: view name and purpose, included tasks, edges with their reasons, and what is ready versus blocked right now.
+
+## Output Format
+
+### Planning View
+- Name:
+- Purpose / slice:
+
+### Nodes
+- Task title (status, priority)
+
+### Edges
+- From → To — reason
+
+### Execution Readiness
+- Ready now:
+- Blocked by:
+
+## Important Reminder
+
+Planning views are focused workspaces, not full project dumps. When the user later wants a different horizon or theme, create a separate view instead of growing this one.`,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Refine Planning View
+ * Audit an existing planning view: descriptions, directions, node set and layout
+ */
+export function getRefinePlanningViewPrompt(projectId?: string, viewId?: string): GetPromptResult {
+  const requestedProjectId = formatOptionalArgument(projectId);
+  const requestedViewId = formatOptionalArgument(viewId);
+
+  return {
+    description: 'Planning View Review Assistant',
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: `Please review and improve an existing planning view.
+
+## Provided Arguments
+- projectId: ${requestedProjectId}
+- viewId: ${requestedViewId}
+
+## Argument Handling Rules
+- If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
+- If projectId is not provided, infer the most relevant project from the current working directory and conversation context.
+- If viewId is provided, use that view if it exists; if it does not exist, tell the user clearly.
+- If viewId is not provided, list the project views with list_dependency_views and pick the most relevant one. If the project has no views yet, say so and suggest creating one.
+
+## Please perform the following steps
+
+1. **Read the view**: use get_dependency_view (add verbose=true when raw node coordinates or edge internals are needed).
+2. **Analyze structure**: run analyze_dependency_view to get topological layers plus ready, blocked, root, leaf and isolated tasks.
+3. **Audit edge descriptions**: every edge must explain why the dependency exists. Fill missing or vague descriptions with update_dependency_view_edge.
+4. **Fix relationships**: add missing implied dependencies with add_dependency_view_edge, reverse edges that contradict the real order with update_dependency_view_edge, and remove obsolete or duplicated edges with remove_dependency_view_edge.
+5. **Check the node set**: remove tasks that do not belong in this slice with remove_task_from_dependency_view and add missing tasks with add_task_to_dependency_view.
+6. **Check node fields**: priority and tags live on the task, so update them through update_dependency_view_node (or update_task) when the plan changed.
+7. **Re-layout**: run layout_dependency_view when the structure changed so the graph stays readable.
+8. **Report the result**: what changed and what is ready versus blocked now.
+
+## Output Format
+
+### Changes
+- Added edges:
+- Updated edges:
+- Removed edges:
+- Added or removed nodes:
+
+### Readiness
+- Ready now:
+- Blocked by:`,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Start From Template
+ * Create a project from a reusable project template and review the result
+ */
+export function getStartFromTemplatePrompt(templateName?: string, projectName?: string): GetPromptResult {
+  const requestedTemplate = formatOptionalArgument(templateName);
+  const requestedProjectName = formatOptionalArgument(projectName);
+
+  return {
+    description: 'Project Template Starter',
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: `Please start a new project from a reusable project template.
+
+## Provided Arguments
+- templateName: ${requestedTemplate}
+- projectName: ${requestedProjectName}
+
+## Argument Handling Rules
+- If templateName is provided, use it if it exists; if it does not exist, tell the user clearly and show the available templates.
+- If templateName is not provided, list the project templates with list_templates and choose the best match for the conversation; if several templates fit, ask one short question.
+- If projectName is provided, use it; otherwise derive a sensible name from the template or the conversation.
+- Dates use YYYY-MM-DD. Use today's date as startDate when it is not specified and pick a targetDate that matches the template scope.
+
+## Please perform the following steps
+
+1. **Inspect templates**: call list_templates, then get_template for the chosen template to see its tasks, tags and estimated hours.
+2. **Create the project**: call apply_template with templateName, projectName, description, startDate and targetDate.
+3. **Review the result**: use get_project to confirm the created tasks and tags.
+4. **Adapt to the user**: adjust task titles, priorities, statuses, due dates and assignees with update_task when the conversation implies different values.
+5. **Sequence the work**: when execution order matters, create a planning view from the template tasks (see the build-planning-view workflow) and connect the tasks with described dependency edges.
+6. **Report the result**: project id and name, number of tasks, tags, and the date range.
+
+## Output Format
+
+### Project
+- Name:
+- Dates:
+
+### Tasks
+- Title (priority, tags)
+
+### Next Steps
+- What to do first and how to continue`,
+        },
+      },
+    ],
+  };
+}
+
+/**
  * Get Prompt by name
  */
 export function getPromptByName(name: string, args?: Record<string, string>): GetPromptResult | null {
@@ -466,6 +684,12 @@ export function getPromptByName(name: string, args?: Record<string, string>): Ge
       return getQuickCapturePrompt(args?.idea || '', args?.projectId);
     case 'open-web-ui':
       return getOpenWebUIPrompt(args?.port);
+    case 'build-planning-view':
+      return getBuildPlanningViewPrompt(args?.projectId, args?.focus);
+    case 'refine-planning-view':
+      return getRefinePlanningViewPrompt(args?.projectId, args?.viewId);
+    case 'start-from-template':
+      return getStartFromTemplatePrompt(args?.templateName, args?.projectName);
     default:
       return null;
   }

@@ -4,13 +4,11 @@ This document describes the public MCP tool contract exposed by `roadmap-skill`.
 
 Scope:
 
-- public tools registered in `src/server.ts`
+- public tools registered in `src/server.ts` (42 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
-This document does not treat `src/tools/template-tools.ts` as public, because those utilities are not currently registered in the server's `allTools` list.
-
-`roadmap-skill` also exposes MCP resources and prompts through `src/server.ts`, but this document focuses on the public tool surface only.
+`roadmap-skill` also exposes MCP resources and prompts through `src/server.ts`. Those surfaces are documented in [`mcp-surface.md`](./mcp-surface.md); this document focuses on the public tool surface only.
 
 ## Invocation Model
 
@@ -157,7 +155,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 30 tools.
+The public MCP surface currently exposes 42 tools.
 
 ### Project Tools
 
@@ -235,6 +233,40 @@ Important behavior:
 - `verbose: true` returns raw dependency view structures with node layout and edge internals.
 - mutation tools return a compact summary with `changes` unless `verbose: true` is requested.
 
+### Project Template Tools
+
+Defined in `src/tools/template-tools.ts`.
+
+| Tool | Key Input | Default Output |
+| --- | --- | --- |
+| `list_templates` | none | built-in and user templates with task and tag counts |
+| `get_template` | `templateName` | template tasks, tags, priorities and estimated hours |
+| `apply_template` | `templateName`, `projectName?`, `projectId?`, `description?`, `startDate?`, `targetDate?` | created or updated project with created tasks and tags |
+| `save_project_as_template` | `projectId`, `templateName?`, `description?` | saved user template |
+| `delete_template` | `templateName` | `{ deleted: true }` |
+
+Notes:
+
+- `apply_template` creates a new project when `projectId` is omitted, and adds the template tags and tasks to an existing project when `projectId` is provided.
+- Built-in template names are reserved: they cannot be overwritten or deleted.
+
+### Task Template Tools
+
+Defined in `src/tools/task-template-tools.ts`.
+
+| Tool | Key Input | Default Output |
+| --- | --- | --- |
+| `list_task_templates` | none | task templates with markdown bodies |
+| `get_task_template` | `name` | one task template |
+| `create_task_template` | `name`, `description`, `title?`, `priority?` | saved task template |
+| `delete_task_template` | `name` | `{ deleted: true }` |
+| `create_task_from_template` | `projectId`, `templateName`, `title?`, `priority?`, `tags?` | created task summary |
+
+Notes:
+
+- Task template markdown becomes the task description file; its `# heading` is replaced with the task title.
+- Built-in task templates are read-only.
+
 ### Web Workspace Tools
 
 Defined in `src/tools/web-tools.ts`.
@@ -252,11 +284,12 @@ Use these tools when a human or agent wants to inspect the local workspace visua
 - use summary mode by default to reduce context size
 - switch to `verbose: true` only when raw fields are necessary
 - use IDs returned by earlier calls instead of reconstructing them manually
-- do not assume template tools are publicly callable unless they are added to `src/server.ts`
+- read project context through resources (`roadmap://...`) before mutating state
 
 ## Canonical References
 
 - public registration: `src/server.ts`
 - tool exports: `src/tools/index.ts`
+- MCP resources, resource templates and prompts: `docs/mcp-surface.md`
 - data model: `src/models/index.ts`
 - architecture overview: `docs/architecture.md`

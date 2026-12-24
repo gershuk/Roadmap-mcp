@@ -28,7 +28,7 @@
   <a href="https://insiders.vscode.dev/redirect/mcp/install?name=roadmap&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22roadmap-skill%22%5D%7D&quality=insiders"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install%20MCP%20Server-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a>
 </p>
 
-Agent 友好文档：[`llms.txt`](./llms.txt) · [`llms-full.txt`](./llms-full.txt) · [`Architecture`](./docs/architecture.md) · [`Tool Interface Standard`](./docs/tool-interface-standard.md)
+Agent 友好文档：[`llms.txt`](./llms.txt) · [`llms-full.txt`](./llms-full.txt) · [`Architecture`](./docs/architecture.md) · [`Tool Interface Standard`](./docs/tool-interface-standard.md) · [`MCP Surface`](./docs/mcp-surface.md)
 
 ---
 
@@ -319,6 +319,7 @@ AI 会立即为你创建项目和任务，并自动写入本地存储。你可�
 - `skills/roadmap/` - 轻量背景介绍与路由入口
 - `skills/roadmap-task-flow/` - 记录、补全、整理和重排任务列表
 - `skills/roadmap-planning-views/` - 从任务子集构建聚焦的规划视图与图工作区
+- `skills/roadmap-templates/` - 从模板启动项目，管理项目模板与任务模板
 - `skills/roadmap-web-visualization/` - 打开并使用本地 roadmap Web 工作区
 
 对于支持 Skill 安装的工具，推荐这样安装：
@@ -329,6 +330,20 @@ npx skills add shiquda/roadmap-skill
 ```
 
 这些 Skills 目前仍是测试版本；如果你在使用中遇到问题，或者有任何建议，欢迎反馈。
+
+---
+
+## MCP 能力面
+
+MCP 服务器向所有客户端（Cline、Claude Code、Cursor、VS Code 等）提供同一套能力，工具、资源与提示词共享同一份项目状态：
+
+| 能力 | 内容 |
+| --- | --- |
+| **Tools** | 42 个工具，覆盖项目、任务、标签、依赖视图、项目模板、任务模板与 Web 工作区 |
+| **Resources** | 只读的 `roadmap://` 文档：`roadmap://projects`、`roadmap://project-templates`、`roadmap://task-templates`，以及按项目提供的详情、任务、进度、依赖视图列表与单个依赖视图，同时以资源模板形式提供 |
+| **Prompts** | 精选工作流：`quick-capture`、`add-task-details`、`auto-prioritize`、`suggest-tasks`、`build-planning-view`、`refine-planning-view`、`start-from-template`、`open-web-ui` |
+
+详见 [`docs/mcp-surface.md`](./docs/mcp-surface.md)。
 
 ---
 

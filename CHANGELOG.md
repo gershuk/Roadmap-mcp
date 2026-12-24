@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **MCP Resources**: Resources now include `roadmap://project-templates` and `roadmap://task-templates`, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
+- **Resource Templates**: Registered `resources/templates/list` with URI templates for project, tasks, progress and dependency view resources, while `resources/list` now returns concrete readable URIs for existing projects and views
+- **MCP Prompts**: Added `build-planning-view`, `refine-planning-view` and `start-from-template` prompts
+
+### Changed
+- **Resource Payloads**: `roadmap://project/{projectId}` now includes dependency view summaries and a `dependencyViewCount` stat
+- **Prompt Behavior**: `suggest-tasks` uses `analyze_dependency_view` when planning views exist
+- **Skills**: Added the `roadmap-templates` skill and refreshed routing, MCP mappings and web workspace notes across the existing skills
+- **Documentation**: Added `docs/mcp-surface.md` with the full tool, resource and prompt inventory and updated the tool standard, architecture overview, README files and `llms` docs
+
+### Fixed
+- **Skill Docs**: Removed stale statements that project template tools are not registered
+
 ## [0.3.0] - 2026-03-14
 
 ### Added

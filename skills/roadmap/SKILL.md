@@ -15,12 +15,13 @@ Use this skill as the lightweight entry point for roadmap-skill.
 
 - Use `roadmap-task-flow` for capturing tasks, enriching task details, tagging work, or reprioritizing a backlog.
 - Use `roadmap-planning-views` when the user wants to build a focused graph from a subset of tasks, reason about dependencies, or organize near-term versus later work in a planning workspace.
+- Use `roadmap-templates` when the user wants to scaffold a project from a template, save a project or task as a template, or manage the template library.
 - Use `roadmap-web-visualization` when the user wants to open or close the local web workspace, or review roadmap state visually in a browser.
 
 ## Default approach
 
 1. Keep the introduction brief.
-2. Identify whether the user is asking for backlog flow, planning views, or the web workspace.
+2. Identify whether the user is asking for backlog flow, planning views, templates, or the web workspace.
 3. Read the corresponding reference file only when needed.
 4. Let the MCP's own prompt, resource, and tool descriptions carry the implementation detail.
 5. Avoid duplicating detailed MCP docs inside this skill.

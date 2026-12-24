@@ -31,9 +31,9 @@ Because the MCP server and the web workspace share the same local data model, a 
 
 The MCP server registers the public tool list in `src/server.ts` and exposes:
 
-- tools for project, task, tag, dependency view, and web workspace operations
-- resources for reading structured roadmap data
-- prompts for common roadmap workflows
+- tools for project, task, tag, dependency view, project template, task template, and web workspace operations
+- resources for reading structured roadmap data (static, per-project and per-dependency-view, plus URI templates)
+- prompts for common roadmap workflows (task flow, planning views, templates, web workspace)
 
 The server converts each tool schema into MCP-compatible JSON schema and serializes each tool result as JSON text in the MCP response.
 
@@ -47,9 +47,11 @@ Current public categories are:
 - task tools
 - tag tools
 - dependency view tools
+- project template tools
+- task template tools
 - web workspace tools
 
-Important note: `src/tools/template-tools.ts` exists in the codebase, but those template utilities are not currently registered in `src/server.ts`. They should be treated as internal utilities unless the server registration changes.
+The full tool, resource and prompt inventory is listed in `docs/mcp-surface.md`.
 
 ### Service Layer
 
@@ -105,7 +107,7 @@ Internal implementation details include:
 
 - storage internals under `src/storage/`
 - domain logic under `src/services/`
-- unregistered utilities such as `src/tools/template-tools.ts`
+- internal helper modules that are not exported through `src/server.ts`
 
 Agents and external integrators should treat the public surface as the stable contract, and the internal modules as implementation details that may evolve.
 
@@ -141,7 +143,7 @@ This is why the project is described as a shared workspace for humans and agents
 
 ## Tool Contract Reference
 
-For concrete tool input and output rules, see `docs/tool-interface-standard.md`.
+For concrete tool input and output rules, see `docs/tool-interface-standard.md`. For the complete list of tools, resources, resource templates and prompts, see `docs/mcp-surface.md`.
 
 ## Canonical Entry Points
 
@@ -151,4 +153,5 @@ Agents should prioritize these files when grounding on the repository:
 - `llms.txt`
 - `docs/architecture.md`
 - `docs/tool-interface-standard.md`
+- `docs/mcp-surface.md`
 - `AGENTS.md`

@@ -28,7 +28,7 @@
   <a href="https://insiders.vscode.dev/redirect/mcp/install?name=roadmap&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22roadmap-skill%22%5D%7D&quality=insiders"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install%20MCP%20Server-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a>
 </p>
 
-AI-readable docs: [`llms.txt`](./llms.txt) · [`llms-full.txt`](./llms-full.txt) · [`Architecture`](./docs/architecture.md) · [`Tool Interface Standard`](./docs/tool-interface-standard.md)
+AI-readable docs: [`llms.txt`](./llms.txt) · [`llms-full.txt`](./llms-full.txt) · [`Architecture`](./docs/architecture.md) · [`Tool Interface Standard`](./docs/tool-interface-standard.md) · [`MCP Surface`](./docs/mcp-surface.md)
 
 ---
 
@@ -322,6 +322,7 @@ Available skills:
 - `skills/roadmap/` - lightweight background and routing for roadmap-skill
 - `skills/roadmap-task-flow/` - capture, enrich, tag, and prioritize roadmap tasks
 - `skills/roadmap-planning-views/` - build focused planning graphs from task subsets
+- `skills/roadmap-templates/` - start projects from templates and manage project and task templates
 - `skills/roadmap-web-visualization/` - open and use the local roadmap web workspace
 
 Recommended installation pattern for skill-aware tools:
@@ -332,6 +333,20 @@ npx skills add shiquda/roadmap-skill
 ```
 
 These skills are still in beta. If you run into issues or have suggestions, feedback is very welcome.
+
+---
+
+## MCP Surface
+
+The MCP server exposes one consistent surface to every client (Cline, Claude Code, Cursor, VS Code and others), so the same project state is available through tools, resources and prompts:
+
+| Surface | What it gives you |
+| --- | --- |
+| **Tools** | 42 tools for projects, tasks, tags, dependency views, project templates, task templates and the web workspace |
+| **Resources** | Read-only `roadmap://` documents: `roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`, plus per-project resources for details, tasks, progress, dependency views and a single dependency view, also offered as resource templates |
+| **Prompts** | Curated workflows: `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `open-web-ui` |
+
+Full details: [`docs/mcp-surface.md`](./docs/mcp-surface.md).
 
 ---
 

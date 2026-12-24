@@ -1,5 +1,10 @@
 # MCP Mapping For Planning Views
 
+## Prompts
+
+- `build-planning-view` — creates or refreshes a focused planning view from a task subset: adds nodes, connects them with described edges, lays the graph out and analyzes readiness.
+- `refine-planning-view` — audits an existing view: fills missing edge descriptions, fixes directions, removes stale nodes and re-layouts the graph.
+
 ## Start with context
 
 When the user has not clearly identified the project or candidate task subset, begin with:
@@ -7,6 +12,11 @@ When the user has not clearly identified the project or candidate task subset, b
 - `roadmap://projects`
 - `roadmap://project/{projectId}`
 - `roadmap://project/{projectId}/tasks`
+
+When a graph already exists, read it before changing anything:
+
+- `roadmap://project/{projectId}/dependency-views` — view list with node, edge and described-edge counts
+- `roadmap://project/{projectId}/dependency-views/{viewId}` — nodes with task titles plus edges with their descriptions
 
 ## Primary tools
 
@@ -26,7 +36,11 @@ When the user has not clearly identified the project or candidate task subset, b
 
 ## Edge descriptions
 
-Every dependency edge carries its own `description` that explains why the dependency exists. Pass it when calling `add_dependency_view_edge` and update it with `update_dependency_view_edge`.
+Every dependency edge carries its own `description` that explains why the dependency exists. Pass it when calling `add_dependency_view_edge` and update it with `update_dependency_view_edge`. Never add an edge without a reason: the web workspace shows this text as a label on the edge.
+
+## Layout direction
+
+`layout_dependency_view` accepts `direction`: `horizontal` (layers left to right, default) or `vertical` (layers top to bottom). Pick the direction that reads better for the shape of the graph; the web workspace offers the same choice in its Auto layout control.
 
 ## Node priority and tags
 

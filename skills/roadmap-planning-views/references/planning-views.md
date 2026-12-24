@@ -8,10 +8,10 @@ Each view can have:
 
 - a name and description
 - an optional `dimension`
-- node positions
+- node positions, usually produced by the automatic layout (horizontal or vertical layers)
 - collapsed node state
 - per-node notes
-- directed edges between tasks
+- directed edges between tasks, each with a description that explains why the dependency exists
 
 ## What this means in practice
 

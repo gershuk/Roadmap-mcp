@@ -3,12 +3,14 @@ import {
 	CallToolRequestSchema,
 	ListToolsRequestSchema,
 	ListResourcesRequestSchema,
+	ListResourceTemplatesRequestSchema,
 	ReadResourceRequestSchema,
 	ListPromptsRequestSchema,
 	GetPromptRequestSchema,
 	type CallToolRequest,
 	type ListToolsRequest,
 	type ListResourcesRequest,
+	type ListResourceTemplatesRequest,
 	type ReadResourceRequest,
 	type ListPromptsRequest,
 	type GetPromptRequest,
@@ -62,7 +64,7 @@ import {
 	deleteTaskTemplateTool,
 	createTaskFromTemplateTool,
 } from "./tools/index.js";
-import { getAllResources, handleResourceRequest } from "./resources/index.js";
+import { getAllResources, getAllResourceTemplates, handleResourceRequest } from "./resources/index.js";
 import { getAllPrompts, getPromptByName } from "./prompts/index.js";
 
 const allTools = [
@@ -196,8 +198,16 @@ export function createServer(): Server {
 	server.setRequestHandler(
 		ListResourcesRequestSchema,
 		async (_request: ListResourcesRequest) => {
-			const resources = getAllResources();
+			const resources = await getAllResources();
 			return { resources };
+		},
+	);
+
+	server.setRequestHandler(
+		ListResourceTemplatesRequestSchema,
+		async (_request: ListResourceTemplatesRequest) => {
+			const resourceTemplates = getAllResourceTemplates();
+			return { resourceTemplates };
 		},
 	);
 

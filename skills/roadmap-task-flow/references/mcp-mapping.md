@@ -6,13 +6,15 @@
 - `add-task-details`
 - `auto-prioritize`
 - `suggest-tasks`
+- `start-from-template` when the user wants to start from a reusable template instead of an empty project
 
 ## Useful read-only resources
 
 - `roadmap://projects` to identify candidate projects
-- `roadmap://project/{projectId}` to inspect project context
+- `roadmap://project/{projectId}` to inspect project context (tasks, tags, dependency view summaries)
 - `roadmap://project/{projectId}/tasks` to understand current backlog state
 - `roadmap://project/{projectId}/progress` to check progress and overdue work
+- `roadmap://project-templates` and `roadmap://task-templates` to see reusable starting points
 
 ## Primary tools
 
@@ -48,6 +50,10 @@ Project templates:
 - `list_templates`, `get_template` to inspect project templates.
 - `apply_template` creates a new project, or adds the template tags and tasks to an existing project when `projectId` is provided; tasks are created through the task service, so each one gets its markdown description file.
 - `save_project_as_template` snapshots an existing project into a user project template, `delete_template` removes it.
+
+## Template boundaries
+
+Template management (applying, saving, deleting project templates and CRUD for task templates) belongs to `roadmap-templates`; use it when the request is about templates themselves rather than about one backlog task.
 
 ## Fallback logic
 

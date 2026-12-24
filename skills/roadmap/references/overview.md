@@ -23,18 +23,30 @@ The MCP exposes curated prompts that are useful when the client supports prompt 
 - `add-task-details` for expanding a task into fuller execution detail
 - `auto-prioritize` for backlog reprioritization
 - `suggest-tasks` for recommending next work
+- `build-planning-view` for turning a task subset into a described dependency graph
+- `refine-planning-view` for auditing an existing planning view: edge reasons, directions, node set and layout
+- `start-from-template` for creating a project from a reusable template
 - `open-web-ui` for opening the browser workspace
 
 ## Read-only resources
 
-The MCP also exposes read-only resources that are useful before making changes:
+The MCP exposes read-only resources that are useful before making changes.
+
+Static resources (no arguments):
 
 - `roadmap://projects`
+- `roadmap://project-templates`
+- `roadmap://task-templates`
+
+Per-project resources (also available as resource templates):
+
 - `roadmap://project/{projectId}`
 - `roadmap://project/{projectId}/tasks`
 - `roadmap://project/{projectId}/progress`
+- `roadmap://project/{projectId}/dependency-views`
+- `roadmap://project/{projectId}/dependency-views/{viewId}`
 
-Use these when the task benefits from understanding existing state before mutating it.
+Resource listings return concrete URIs for the projects and dependency views that already exist, so a client can read them directly. Use resources when the task benefits from understanding existing state before mutating it.
 
 ## Core execution tools
 
@@ -42,8 +54,8 @@ The MCP includes tools for:
 
 - project management
 - task and tag management
-- planning view creation and graph updates
+- planning view creation and graph updates (nodes, described edges, layouts, analysis)
+- project templates and task templates
 - web interface open/close actions
-- template discovery and application
 
 This skill should not restate every tool signature. It should only route the agent to the right workflow and let the MCP definitions provide the detailed contract.

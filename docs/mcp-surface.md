@@ -1,0 +1,88 @@
+# MCP Surface
+
+This document lists everything the `roadmap-skill` MCP server exposes to a client such as Cline, Claude Code, Cursor or VS Code: tools, resources, resource templates and prompts.
+
+Implementation:
+
+- server wiring and capability registration: `src/server.ts`
+- tool definitions: `src/tools/*.ts`
+- resources: `src/resources/project-resources.ts`
+- prompts: `src/prompts/project-prompts.ts`
+
+## Tools (42)
+
+Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
+
+| Category | Count | Tools |
+| --- | --- | --- |
+| Project | 5 | `create_project`, `list_projects`, `get_project`, `update_project`, `delete_project` |
+| Task | 6 | `create_task`, `list_tasks`, `get_task`, `update_task`, `delete_task`, `batch_update_tasks` |
+| Tag | 5 | `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag` |
+| Dependency view | 14 | `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`, `add_task_to_dependency_view`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task_from_dependency_view`, `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_dependency_view_edge`, `layout_dependency_view`, `analyze_dependency_view` |
+| Project template | 5 | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
+| Task template | 5 | `list_task_templates`, `get_task_template`, `create_task_template`, `delete_task_template`, `create_task_from_template` |
+| Web workspace | 2 | `open_web_interface`, `close_web_interface` |
+
+Notes:
+
+- `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
+- Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
+- Built-in templates are read-only: `create_task_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
+
+## Resources
+
+Resources are read-only JSON documents (`mimeType: application/json`). `resources/list` returns concrete URIs that can be read directly.
+
+### Static resources
+
+| URI | Returns |
+| --- | --- |
+| `roadmap://projects` | All projects with id, name, status, type, task and milestone counts |
+| `roadmap://project-templates` | Built-in and user project templates with task and tag counts |
+| `roadmap://task-templates` | Built-in and user task templates including markdown bodies |
+
+### Per-project resources
+
+`resources/list` returns these for every existing project, and `resources/templates/list` exposes the same shapes as URI templates.
+
+| URI | Returns |
+| --- | --- |
+| `roadmap://project/{projectId}` | Project, milestones, tasks, tags, dependency view summaries and stats |
+| `roadmap://project/{projectId}/tasks` | Tasks grouped by status with a status summary |
+| `roadmap://project/{projectId}/progress` | Completion, milestone progress, overdue tasks and priority breakdown |
+| `roadmap://project/{projectId}/dependency-views` | Dependency views with node, edge and described-edge counts |
+| `roadmap://project/{projectId}/dependency-views/{viewId}` | One view: nodes with task titles and coordinates, edges with titles and descriptions |
+
+### Resource templates
+
+| URI template | Description |
+| --- | --- |
+| `roadmap://project/{projectId}` | Project details |
+| `roadmap://project/{projectId}/tasks` | Project tasks |
+| `roadmap://project/{projectId}/progress` | Project progress |
+| `roadmap://project/{projectId}/dependency-views` | Project dependency views |
+| `roadmap://project/{projectId}/dependency-views/{viewId}` | Single dependency view |
+
+## Prompts
+
+Prompts return a single user message with workflow instructions and an output format. Arguments are optional unless stated; missing values are described as `[not provided]` so the agent can infer them from context.
+
+| Prompt | Arguments | Purpose |
+| --- | --- | --- |
+| `quick-capture` | `idea` (required), `projectId?` | Turn a free-form idea into an atomic task file with tags and priority |
+| `add-task-details` | `taskId` (required) | Expand a task into a complete task file: goal, scope, acceptance criteria, verification |
+| `auto-prioritize` | `projectId?` | Re-evaluate priorities against due dates, dependencies and project health, then batch update |
+| `suggest-tasks` | `projectId?`, `limit?` | Recommend the next tasks, using dependency views when they exist |
+| `build-planning-view` | `projectId?`, `focus?` | Build a focused planning view: nodes, described edges, layout and readiness analysis |
+| `refine-planning-view` | `projectId?`, `viewId?` | Audit an existing view: edge reasons, edge directions, node set, node fields and layout |
+| `start-from-template` | `templateName?`, `projectName?` | Create a project from a project template, review and adapt the created tasks |
+| `open-web-ui` | `port?` | Open the local web workspace |
+
+## Typical client flow
+
+1. `tools/list`, `resources/list` / `resources/templates/list`, `prompts/list` — the client discovers the surface (this is what the Cline MCP panel shows as Tools, Resources and Prompts).
+2. `resources/read` — the client or agent reads project, view or template context.
+3. `prompts/get` — the user or agent starts a curated workflow.
+4. `tools/call` — the agent performs precise state changes.
+
+Everything is local: resources and prompt text are produced from the files in the roadmap-skill storage directory, and no network access is required.

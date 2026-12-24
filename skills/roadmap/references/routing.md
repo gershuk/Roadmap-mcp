@@ -14,6 +14,13 @@
 - the user wants to organize near-term versus later work in separate graphs
 - the user wants to identify ready, blocked, root, leaf, or isolated work inside a planning graph
 
+## Use roadmap-templates when
+
+- the user wants to start a new project from a template
+- the user wants to save an existing project as a reusable template
+- the user wants to create, inspect or remove a task template
+- the user wants to add a template's tasks and tags to an existing project
+
 ## Use roadmap-web-visualization when
 
 - the user explicitly wants the browser workspace opened or closed
