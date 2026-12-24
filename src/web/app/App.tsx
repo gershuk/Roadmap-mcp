@@ -1494,11 +1494,11 @@ const App: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
         <aside
-          className={`flex min-h-[220px] flex-shrink-0 flex-col rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[320px] lg:rounded-[28px] ${
+          className={`flex min-h-[220px] flex-shrink-0 flex-col overflow-hidden overscroll-contain rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[320px] lg:overflow-y-auto lg:rounded-[28px] ${
             isSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
           }`}
         >
-          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 lg:mb-6">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2 sm:mb-4 lg:mb-6">
             {!isSidebarCollapsed && <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Projects</h2>}
             <div className="flex items-center gap-2 ml-auto">
               <button
@@ -1584,7 +1584,7 @@ const App: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-6 lg:grid-cols-1 lg:gap-3 lg:pt-6">
+          <div className="mt-3 grid min-h-[112px] shrink-0 grid-cols-2 gap-2 border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-6 lg:min-h-[228px] lg:grid-cols-1 lg:gap-3 lg:pt-6">
             <button
               type="button"
               onClick={() => setIsTagManagerOpen(true)}
@@ -1684,7 +1684,7 @@ const App: React.FC = () => {
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 
-              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
+              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
                 {KANBAN_COLUMNS.map(column => {
                   const columnTasks = getTasksByStatus(column);
                   const statusConfig = STATUS_CONFIG[column];

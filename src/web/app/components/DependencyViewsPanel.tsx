@@ -2070,7 +2070,7 @@ export default function DependencyViewsPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overscroll-contain lg:flex-row lg:gap-4 lg:overflow-y-auto">
 
       {/* Sidebar */}
       <aside
