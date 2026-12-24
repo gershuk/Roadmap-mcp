@@ -110,11 +110,13 @@ export interface BatchUpdateDependencyViewNodesData {
 export interface AddDependencyViewEdgeData {
   fromTaskId: string;
   toTaskId: string;
+  description?: string | null;
 }
 
 export interface UpdateDependencyViewEdgeData {
   fromTaskId?: string;
   toTaskId?: string;
+  description?: string | null;
 }
 
 export interface DependencyViewMutationChanges {

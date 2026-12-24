@@ -5,6 +5,7 @@ import {
   Background,
   Controls,
   Handle,
+  NodeToolbar,
   Position,
   MarkerType,
   useNodesState,
@@ -28,6 +29,7 @@ import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js'
 import TagBadge from './TagBadge.js';
 import TagSelector from './TagSelector.js';
 import TaskDescriptionModal from './TaskDescriptionModal.js';
+import EdgeDescriptionModal from './EdgeDescriptionModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -53,6 +55,7 @@ interface ViewEdge {
   fromTaskId: string;
   toTaskId: string;
   kind: 'hard';
+  description?: string | null;
   createdAt: string;
 }
 
@@ -109,6 +112,7 @@ interface DependencyViewsPanelProps {
   tags: TagItem[];
   onGraphsChange: (graphs: GraphSummary[]) => void;
   onTaskStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
+  onDeleteTask: (taskId: string) => Promise<boolean>;
   onCreateTask: (projectId: string, input: {
     title: string;
     description: string;
@@ -174,6 +178,8 @@ interface TaskNodeData extends Record<string, unknown> {
   displayMode: DisplayMode;
   onAddNext: (taskId: string) => void;
   onRemove: (taskId: string) => void;
+  onDeleteTask: (taskId: string) => void;
+  onClearSelection: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
   isStatusUpdating: boolean;
 }
@@ -441,6 +447,7 @@ async function computeAutoLayout(
       source: originalEdge?.fromTaskId ?? '',
       target: originalEdge?.toTaskId ?? '',
       type: 'layoutedEdge',
+      selected: selectedEdgeId === edge.id,
       markerEnd: { type: MarkerType.ArrowClosed, color: palette.stroke },
       animated: palette.animated,
       style: {
@@ -527,9 +534,11 @@ function LayoutedEdgeComponent({ id, data, markerEnd, style, interactionWidth }:
 
 // ─── Task Node Component (defined outside main to prevent re-creation)
 
-function TaskNodeComponent({ data }: NodeProps<TaskFlowNode>) {
+function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const task = data.task as TaskItem;
   const tagMap = data.tagMap as Record<string, TagItem>;
+  const onDeleteTask = data.onDeleteTask as (taskId: string) => void;
+  const onClearSelection = data.onClearSelection as () => void;
   const isDone = data.isDone as boolean;
   const isReady = data.isReady as boolean;
   const blockedByTitles = data.blockedByTitles as string[];
@@ -685,8 +694,40 @@ function TaskNodeComponent({ data }: NodeProps<TaskFlowNode>) {
 
   return (
     <>
+      {selected && (
+        <NodeToolbar
+          isVisible
+          position={Position.Top}
+          offset={10}
+          className="nodrag nopan flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+        >
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClearSelection();
+            }}
+            title="Clear selection"
+            aria-label="Clear selection"
+            className="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-100"
+          >
+            ✕
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDeleteTask(task.id);
+            }}
+            title="Delete task"
+            className="rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-rose-600"
+          >
+            Delete
+          </button>
+        </NodeToolbar>
+      )}
       <div
-      className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''}`}
+      className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''} ${selected ? 'ring-2 ring-emerald-400 ring-offset-2' : ''}`}
       style={surfaceStyle}
     >
       <Handle
@@ -846,6 +887,7 @@ export default function DependencyViewsPanel({
   tags,
   onGraphsChange,
   onTaskStatusChange,
+  onDeleteTask,
   onCreateTask,
 }: DependencyViewsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
@@ -862,7 +904,14 @@ export default function DependencyViewsPanel({
   const [selectedAddTaskIds, setSelectedAddTaskIds] = useState<string[]>([]);
   const [hideCompletedInAdd, setHideCompletedInAdd] = useState(true);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [descriptionTask, setDescriptionTask] = useState<{ id: string; title: string } | null>(null);
+  const [edgeDescription, setEdgeDescription] = useState<{
+    id: string;
+    from: string;
+    to: string;
+    description: string;
+  } | null>(null);
   const [isUpdatingEdge, setIsUpdatingEdge] = useState(false);
   const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
   const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
@@ -1278,6 +1327,27 @@ export default function DependencyViewsPanel({
     syncGraphSummary(currentView);
   }, [currentView, syncGraphSummary]);
 
+  const handleClearSelection = useCallback(() => {
+    setSelectedNodeId(null);
+    setSelectedEdgeId(null);
+  }, []);
+
+  const handleDeleteTaskRequest = useCallback((taskId: string) => {
+    const task = tasks.find((item) => item.id === taskId);
+    const title = task?.title ?? taskId;
+
+    if (!window.confirm(`Delete task "${title}"? Its description file and graph nodes will be removed.`)) {
+      return;
+    }
+
+    void (async () => {
+      const deleted = await onDeleteTask(taskId);
+      if (deleted) {
+        setSelectedNodeId(null);
+      }
+    })();
+  }, [tasks, onDeleteTask]);
+
   // Rebuild ReactFlow graph whenever the view or task list changes
   useEffect(() => {
     if (!currentView) {
@@ -1302,6 +1372,7 @@ export default function DependencyViewsPanel({
           id: n.taskId,
           type: 'taskNode' as const,
           position: { x: 0, y: 0 },
+          selected: n.taskId === selectedNodeId,
           data: {
             task,
             tagMap,
@@ -1311,6 +1382,8 @@ export default function DependencyViewsPanel({
             displayMode,
             onAddNext: handleAddNext,
             onRemove: handleRemove,
+            onDeleteTask: handleDeleteTaskRequest,
+            onClearSelection: handleClearSelection,
             onStatusChange: handleTaskStatusChange,
             isStatusUpdating: updatingTaskIds.has(n.taskId),
           } as unknown as TaskNodeData,
@@ -1334,7 +1407,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleRemove, handleTaskStatusChange, selectedEdgeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleRemove, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -1403,12 +1476,64 @@ export default function DependencyViewsPanel({
   }, [selectedEdge, tasks]);
   const handleEdgeClick: EdgeMouseHandler = useCallback((_event, edge) => {
     setSelectedEdgeId(edge.id);
+    setSelectedNodeId(null);
   }, []);
 
   const handleNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    setSelectedNodeId(node.id);
+    setSelectedEdgeId(null);
+  }, []);
+
+  const handleNodeDoubleClick: NodeMouseHandler = useCallback((_event, node) => {
     const task = (node.data as unknown as TaskNodeData | undefined)?.task;
     setDescriptionTask({ id: node.id, title: task?.title ?? node.id });
   }, []);
+
+  const handleEdgeDoubleClick: EdgeMouseHandler = useCallback((_event, edge) => {
+    const viewEdge = currentView?.edges.find((item) => item.id === edge.id);
+    if (!viewEdge) {
+      return;
+    }
+
+    const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
+    setEdgeDescription({
+      id: viewEdge.id,
+      from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
+      to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
+      description: viewEdge.description ?? '',
+    });
+  }, [currentView, tasks]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete' && event.key !== 'Backspace') {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+
+      if (descriptionTask || edgeDescription) {
+        return;
+      }
+
+      if (selectedNodeId) {
+        event.preventDefault();
+        handleDeleteTaskRequest(selectedNodeId);
+        return;
+      }
+
+      if (selectedEdgeId) {
+        event.preventDefault();
+        void handleDeleteEdge(selectedEdgeId);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedNodeId, selectedEdgeId, descriptionTask, edgeDescription, handleDeleteTaskRequest, handleDeleteEdge]);
 
   const handleExportImage = useCallback(async () => {
     const viewport = reactFlowWrapperRef.current?.querySelector('.react-flow__viewport');
@@ -1730,7 +1855,7 @@ export default function DependencyViewsPanel({
                     {selectedEdgeLabel.to}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Click another edge to switch selection, or use the actions below.
+                    Double-click the edge to edit its description, Delete removes it.
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <button
@@ -1749,13 +1874,22 @@ export default function DependencyViewsPanel({
                     >
                       Delete
                     </button>
+                    <button
+                      type="button"
+                      onClick={handleClearSelection}
+                      title="Clear selection"
+                      aria-label="Clear selection"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-50"
+                    >
+                      ✕
+                    </button>
                   </div>
                 </>
               ) : (
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">
                   {isCompact
-                    ? 'Select an edge to delete or reverse it.'
-                    : 'Click an edge to select it. You can then delete it directly or reverse the dependency direction.'}
+                    ? 'Click a node or edge to select it. Double-click opens its description.'
+                    : 'Click a node or edge to select it, double-click to open its description, Delete removes the selected item. Pan the canvas with the middle mouse button.'}
                 </p>
               )}
             </div>
@@ -1769,18 +1903,22 @@ export default function DependencyViewsPanel({
               onEdgesDelete={handleEdgesDelete}
               onEdgeClick={handleEdgeClick}
               onNodeClick={handleNodeClick}
-              onPaneClick={() => setSelectedEdgeId(null)}
+              onNodeDoubleClick={handleNodeDoubleClick}
+              onEdgeDoubleClick={handleEdgeDoubleClick}
+              onPaneClick={handleClearSelection}
               onInit={(instance) => {
                 reactFlowInstanceRef.current = instance;
               }}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               nodesDraggable={false}
+              panOnDrag={[1]}
+              selectionOnDrag={false}
               fitView
               fitViewOptions={{ padding: 0.2 }}
               minZoom={0.2}
               maxZoom={2}
-              deleteKeyCode="Delete"
+              deleteKeyCode={null}
             >
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
@@ -2052,6 +2190,22 @@ export default function DependencyViewsPanel({
           taskId={descriptionTask.id}
           title={descriptionTask.title}
           onClose={() => setDescriptionTask(null)}
+        />
+      )}
+
+      {edgeDescription && selectedGraphId && (
+        <EdgeDescriptionModal
+          projectId={projectId}
+          viewId={selectedGraphId}
+          edgeId={edgeDescription.id}
+          fromTitle={edgeDescription.from}
+          toTitle={edgeDescription.to}
+          initialDescription={edgeDescription.description}
+          onClose={() => setEdgeDescription(null)}
+          onSaved={(payload) => {
+            setCurrentView(normalizeDependencyView(payload as DependencyView | DependencyViewMutationResponse | null));
+            setEdgeDescription(null);
+          }}
         />
       )}
 

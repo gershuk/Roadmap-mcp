@@ -23,12 +23,16 @@ When the user has not clearly identified the project or candidate task subset, b
 - `remove_dependency_view_edge`
 - `analyze_dependency_view`
 
+## Edge descriptions
+
+Every dependency edge carries its own `description` that explains why the dependency exists. Pass it when calling `add_dependency_view_edge` and update it with `update_dependency_view_edge`.
+
 ## Tool usage pattern
 
 1. Inspect project tasks.
 2. Create or select the right planning view.
 3. Add only the tasks that belong in the focused workspace.
-4. Create edges for meaningful ordering or blocking relationships.
+4. Create edges for meaningful ordering or blocking relationships and describe each edge.
 5. Run `analyze_dependency_view` when the user needs execution insight.
 6. Refine notes or layout only when it improves readability.
 

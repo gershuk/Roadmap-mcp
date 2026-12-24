@@ -333,6 +333,19 @@ export const TaskService = {
 
         const now = new Date().toISOString();
         projectData.tasks.splice(taskIndex, 1);
+
+        for (const view of projectData.dependencyViews ?? []) {
+          const nextNodes = view.nodes.filter((node) => node.taskId !== taskId);
+          const nextEdges = view.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
+
+          if (nextNodes.length !== view.nodes.length || nextEdges.length !== view.edges.length) {
+            view.nodes = nextNodes;
+            view.edges = nextEdges;
+            view.updatedAt = now;
+            view.revision += 1;
+          }
+        }
+
         projectData.project.updatedAt = now;
 
         return {

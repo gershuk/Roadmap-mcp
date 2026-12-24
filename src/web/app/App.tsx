@@ -524,6 +524,34 @@ const App: React.FC = () => {
     }
   };
 
+  const deleteTaskById = useCallback(async (taskId: string): Promise<boolean> => {
+    const target = tasks.find((item) => item.task.id === taskId);
+    if (!target) {
+      return false;
+    }
+
+    try {
+      const response = await fetch(`/api/tasks?projectId=${target.project.id}&taskId=${taskId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        return false;
+      }
+
+      setTasks((prev) => prev.filter((item) => item.task.id !== taskId));
+      setProjects((prev) => prev.map((project) =>
+        project.project.id === target.project.id
+          ? { ...project, taskCount: project.taskCount - 1 }
+          : project
+      ));
+      return true;
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      return false;
+    }
+  }, [tasks]);
+
   const handleDeleteProject = async (projectId: string) => {
     if (!confirm('Are you sure you want to delete this project? All tasks will be deleted.')) return;
 
@@ -1355,6 +1383,7 @@ const App: React.FC = () => {
               visibleTaskIds={visibleTaskIds}
               onGraphsChange={setGraphViews}
               onTaskStatusChange={updateTaskStatus}
+              onDeleteTask={deleteTaskById}
               onCreateTask={handleCreateTaskFromGraph}
               displayMode={cardMode}
               tags={tagsWithTaskCounts.map((tag) => ({

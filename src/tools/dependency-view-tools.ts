@@ -405,12 +405,13 @@ export const removeTaskFromDependencyViewTool = {
 
 export const addDependencyViewEdgeTool = {
   name: 'add_dependency_view_edge',
-  description: 'Create a dependency edge between two tasks already present in a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Create a dependency edge between two tasks already present in a dependency planning view. The description explains why the dependency exists. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
     fromTaskId: z.string().min(1, 'Source task ID is required'),
     toTaskId: z.string().min(1, 'Target task ID is required'),
+    description: z.string().optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: {
@@ -418,6 +419,7 @@ export const addDependencyViewEdgeTool = {
     viewId: string;
     fromTaskId: string;
     toTaskId: string;
+    description?: string;
     verbose?: boolean;
   }) {
     const { projectId, viewId, verbose, ...edgeData } = input;
@@ -457,13 +459,14 @@ export const removeDependencyViewEdgeTool = {
 
 export const updateDependencyViewEdgeTool = {
   name: 'update_dependency_view_edge',
-  description: 'Update the direction of a dependency edge inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Update the direction or the description of a dependency edge inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
     edgeId: z.string().min(1, 'Edge ID is required'),
     fromTaskId: z.string().min(1).optional(),
     toTaskId: z.string().min(1).optional(),
+    description: z.string().nullable().optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: {
@@ -472,6 +475,7 @@ export const updateDependencyViewEdgeTool = {
     edgeId: string;
     fromTaskId?: string;
     toTaskId?: string;
+    description?: string | null;
     verbose?: boolean;
   }) {
     const { projectId, viewId, edgeId, verbose, ...edgeData } = input;

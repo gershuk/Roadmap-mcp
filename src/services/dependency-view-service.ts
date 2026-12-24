@@ -809,6 +809,7 @@ export class DependencyViewService {
           fromTaskId: data.fromTaskId,
           toTaskId: data.toTaskId,
           kind: 'hard',
+          description: data.description ?? null,
           createdAt: now,
         };
 
@@ -949,6 +950,9 @@ export class DependencyViewService {
 
         edge.fromTaskId = nextFromTaskId;
         edge.toTaskId = nextToTaskId;
+        if (data.description !== undefined) {
+          edge.description = data.description;
+        }
 
         const now = new Date().toISOString();
         view.updatedAt = now;

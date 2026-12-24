@@ -49,6 +49,7 @@ export interface DependencyViewEdge {
   fromTaskId: string;
   toTaskId: string;
   kind: 'hard';
+  description?: string | null;
   createdAt: string; // ISO 8601 datetime string
 }
 

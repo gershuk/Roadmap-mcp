@@ -22,7 +22,9 @@ Do not turn this skill into a planning methodology guide. Route backlog work to 
 ## What the workspace shows
 
 - Kanban cards and graph nodes display the task Goal of the task description file.
-- Clicking a node in a planning graph opens the full task description rendered from markdown.
+- Clicking a node or edge selects it; double-clicking a node opens the rendered markdown task file, double-clicking an edge opens its description.
+- Delete removes the selected item: a node deletes the task, an edge removes the dependency.
+- Pan the graph canvas with the middle mouse button.
 
 ## Recommended workflow
 
