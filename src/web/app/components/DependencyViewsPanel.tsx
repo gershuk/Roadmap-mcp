@@ -469,16 +469,59 @@ function LayoutedEdgeComponent({
   const onEditDescription = data?.onEditDescription;
   const onReverse = data?.onReverse;
   const onDelete = data?.onDelete;
+
+  const [isHovered, setIsHovered] = useState(false);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleLabelPointerEnter = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setIsHovered(true);
+  }, []);
+
+  const handleLabelPointerLeave = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      setIsHovered(false);
+    }, 140);
+  }, []);
+
+  const hasDescription = description.length > 0;
+  const screenLength = Math.hypot(targetX - sourceX, targetY - sourceY) * zoom;
+  const isZoomedOut = zoom < 0.45;
+  const isExpanded = isHovered || Boolean(selected);
+  const showChip = hasDescription && (isExpanded || (!isZoomedOut && screenLength >= 110));
+  const showBadge = hasDescription && !showChip;
+  const chipWidth = Math.min(
+    Math.max(screenLength * (isExpanded ? 0.6 : 0.4), isExpanded ? 72 : 52),
+    isExpanded ? 200 : 130
+  );
+  const showToolbar = Boolean(selected) && !isLocked;
   const labelX = (sourceX + targetX) / 2;
   const labelY = (sourceY + targetY) / 2;
-  const showToolbar = Boolean(selected) && !isLocked;
-  const showChip = Boolean(description) && (zoom >= 0.45 || Boolean(selected));
   const labelScale = zoom > 0 ? 1 / zoom : 1;
   const labelTransform = `translate(-50%, -50%) translate(${labelX}px, ${labelY}px) scale(${labelScale})`;
+  const labelZIndex = 1001;
 
   return (
     <>
-      <g>
+      <g
+        onMouseEnter={handleLabelPointerEnter}
+        onMouseLeave={handleLabelPointerLeave}
+      >
         <path
           d={path}
           fill="none"
@@ -521,9 +564,9 @@ function LayoutedEdgeComponent({
           strokeLinejoin="round"
         />
       </g>
-      {(showChip || showToolbar) && (
+      {(showChip || showBadge || showToolbar) && (
         <EdgeLabelRenderer>
-          {showChip && description && (
+          {showChip && (
             <button
               type="button"
               onClick={(event) => {
@@ -531,20 +574,46 @@ function LayoutedEdgeComponent({
                 onEditDescription?.(id);
               }}
               onDoubleClick={(event) => event.stopPropagation()}
+              onMouseEnter={handleLabelPointerEnter}
+              onMouseLeave={handleLabelPointerLeave}
               title={description}
               aria-label={`Description: ${description}`}
-              className="nodrag nopan pointer-events-auto absolute max-w-[min(160px,30vw)] truncate rounded-lg border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
-              style={{ transform: labelTransform }}
+              className="nodrag nopan pointer-events-auto absolute truncate rounded-lg border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
+              style={{
+                transform: labelTransform,
+                zIndex: labelZIndex,
+                maxWidth: `min(${Math.round(chipWidth)}px, 30vw)`,
+              }}
             >
               {description}
+            </button>
+          )}
+          {showBadge && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditDescription?.(id);
+              }}
+              onDoubleClick={(event) => event.stopPropagation()}
+              onMouseEnter={handleLabelPointerEnter}
+              onMouseLeave={handleLabelPointerLeave}
+              title={description}
+              aria-label={`Description: ${description}`}
+              className="nodrag nopan pointer-events-auto absolute flex h-[18px] w-[18px] items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-[9px] leading-none text-slate-500 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
+              style={{ transform: labelTransform, zIndex: labelZIndex }}
+            >
+              💬
             </button>
           )}
           {showToolbar && (
             <div
               onClick={(event) => event.stopPropagation()}
               onDoubleClick={(event) => event.stopPropagation()}
+              onMouseEnter={handleLabelPointerEnter}
+              onMouseLeave={handleLabelPointerLeave}
               className="nodrag nopan pointer-events-auto absolute flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-              style={{ transform: `${labelTransform} translateY(-30px)` }}
+              style={{ transform: `${labelTransform} translateY(-30px)`, zIndex: labelZIndex }}
             >
               <button
                 type="button"
