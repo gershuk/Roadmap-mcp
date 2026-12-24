@@ -71,6 +71,7 @@ Why the task exists, related decisions, links, prior art.
 
 - Dependencies live in dependency views, not in the task list: never start a task that has an unfinished blocker.
 - Call `get_next_tasks` for ready work ranked by priority and due date, or `list_tasks` with `readyOnly: true`. Every task returned by `list_tasks` already carries `ready` and `blockedBy`.
+- Scope both tools with `projectId`: pass the project resolved from the workspace marker to stay inside one project. Without `projectId` `get_next_tasks` analyzes all active projects and `list_tasks` returns tasks of all projects, so omit it only when the user really asks across projects. Dependencies never cross projects, so blocking is always computed per project.
 - When the project has planning views, `analyze_dependency_view` gives the execution layers plus ready and blocked tasks; use it when the user asks about order.
 - If the ready work is not the highest-priority item, say so explicitly: explain which task blocks the higher-priority one.
 

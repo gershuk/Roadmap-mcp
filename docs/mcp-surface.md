@@ -28,7 +28,7 @@ Tools are the write and read API for agents. Full input and output conventions l
 Notes:
 
 - `list_tasks` marks every task with `ready` and `blockedBy` (IDs of unfinished blockers from the project dependency views) and supports `readyOnly: true`.
-- `get_next_tasks` recommends ready work ranked by priority and due date, with the blockers of the skipped tasks.
+- `get_next_tasks` recommends ready work ranked by priority and due date, with the blockers of the skipped tasks; pass `projectId` for one project, omit it to analyze all active projects.
 - `resolve_project` walks up from a folder to the nearest `.roadmap-skill.json` marker (`{ "projectId": "proj_…" }`), so a marker in a nested subfolder wins over the parent folder; `link_workspace` writes or replaces that marker.
 - A folder without a marker is not linked: agents should not use roadmap-skill there at all (no tools, prompts or resources), except when the user explicitly asks to create or link a project for that folder.
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).

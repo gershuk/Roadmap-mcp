@@ -187,7 +187,7 @@ Notes:
 
 - `list_tasks` excludes `done` tasks by default unless `includeCompleted: true` is passed; without `projectId` it returns tasks of all projects.
 - `list_tasks` marks each task with `ready` (not done and nothing blocks it) and `blockedBy` (IDs of unfinished blockers computed from the project dependency views); `readyOnly: true` keeps only ready tasks.
-- `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, and ranks by priority, then due date.
+- `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, ranks by priority, then due date, and analyzes all active projects when `projectId` is omitted.
 - `dueDate` uses `YYYY-MM-DD`.
 - `assignee` and `dueDate` may be set to `null` in updates.
 
