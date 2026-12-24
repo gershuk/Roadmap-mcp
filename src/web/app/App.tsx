@@ -1363,10 +1363,23 @@ const App: React.FC = () => {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-emerald-50/50 p-3 sm:p-6 lg:h-[100dvh] lg:overflow-hidden">
       <header className="mb-3 flex flex-col gap-3 sm:mb-5 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="shrink-0 leading-none">
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Road<span className="text-emerald-500">map</span>
-          </h1>
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="leading-none">
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              Road<span className="text-emerald-500">map</span>
+            </h1>
+          </div>
+          {isSidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setIsProjectSidebarCollapsed(false)}
+              className="hidden h-8 w-8 items-center justify-center rounded-xl border border-white/70 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md lg:flex"
+              title="Show projects"
+              aria-label="Show projects"
+            >
+              ☰
+            </button>
+          )}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:flex-1 lg:justify-end">
           <span
@@ -1492,22 +1505,25 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-0">
         <aside
           className={`flex min-h-[220px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[240px] lg:rounded-[28px] ${
-            isSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
+            isSidebarCollapsed
+              ? 'lg:mr-0 lg:w-0 lg:border-0 lg:p-0 lg:opacity-0 lg:pointer-events-none'
+              : 'lg:mr-6 lg:w-60'
           }`}
         >
           <div className="mb-3 flex shrink-0 items-center justify-between gap-2 sm:mb-4 lg:mb-6">
-            {!isSidebarCollapsed && <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Projects</h2>}
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Projects</h2>
             <div className="flex items-center gap-2 ml-auto">
               <button
                 type="button"
-                onClick={() => setIsProjectSidebarCollapsed((value) => !value)}
+                onClick={() => setIsProjectSidebarCollapsed(true)}
                 className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
-                title={isSidebarCollapsed ? 'Expand project list' : 'Collapse project list'}
+                title="Collapse project list"
+                aria-label="Collapse project list"
               >
-                {isSidebarCollapsed ? '→' : '←'}
+                ←
               </button>
               <button
                 onClick={() => setIsCreateProjectOpen(true)}
@@ -1523,13 +1539,10 @@ const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                className={`w-full rounded-xl transition-all duration-300 ${!selectedProject ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} ${
-                  isSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
-                }`}
-                title={isSidebarCollapsed ? 'All Projects' : undefined}
+                className={`w-full rounded-xl transition-all duration-300 ${!selectedProject ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} text-left px-4 py-3`}
               >
-                <div className={`flex items-center ${isSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
-                  <span className={`${isSidebarCollapsed ? 'text-[11px] uppercase tracking-widest' : ''}`}>All Projects</span>
+                <div className="flex items-center justify-between">
+                  <span>All Projects</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${!selectedProject ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
                     {projects.reduce((sum, p) => sum + p.taskCount, 0)}
                   </span>
@@ -1540,22 +1553,18 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedProject(p.project.id)}
-                    className={`w-full rounded-xl transition-all duration-300 ${selectedProject === p.project.id ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} ${
-                      isSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
-                    }`}
-                    title={isSidebarCollapsed ? p.project.name : undefined}
+                    className={`w-full rounded-xl transition-all duration-300 ${selectedProject === p.project.id ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} text-left px-4 py-3`}
                   >
-                    <div className={`flex items-center ${isSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
-                      <span className={`${isSidebarCollapsed ? 'text-[11px] font-black uppercase tracking-widest' : 'truncate pr-6'}`}>
-                        {isSidebarCollapsed ? p.project.name.slice(0, 2) : p.project.name}
+                    <div className="flex items-center justify-between">
+                      <span className="truncate pr-12">
+                        {p.project.name}
                       </span>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold transition-opacity group-hover:opacity-0 ${selectedProject === p.project.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
                         {p.taskCount}
                       </span>
                     </div>
                   </button>
-                  {!isSidebarCollapsed && (
-                    <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+                  <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1579,7 +1588,6 @@ const App: React.FC = () => {
                         ✕
                       </button>
                     </div>
-                  )}
                 </div>
               ))}
             </div>
@@ -1589,13 +1597,10 @@ const App: React.FC = () => {
               type="button"
               onClick={() => setIsTagManagerOpen(true)}
               disabled={!selectedProject}
-              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group disabled:opacity-40 disabled:cursor-not-allowed ${
-                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
-              }`}
-              title={isSidebarCollapsed ? 'Manage Tags' : undefined}
+              className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span className="text-lg group-hover:scale-125 transition-transform">🏷️</span>
-              {!isSidebarCollapsed && <span>Manage Tags</span>}
+              <span>Manage Tags</span>
             </button>
             <button
               type="button"
@@ -1605,33 +1610,25 @@ const App: React.FC = () => {
                 setApplyTemplateName(null);
                 void loadProjectTemplates();
               }}
-              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group ${
-                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
-              }`}
-              title={isSidebarCollapsed ? 'Project Templates' : undefined}
+              className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 group"
             >
               <span className="text-lg group-hover:scale-125 transition-transform">📦</span>
-              {!isSidebarCollapsed && <span>Project Templates</span>}
+              <span>Project Templates</span>
             </button>
             <button
               type="button"
               onClick={handleExport}
-              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 ${
-                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
-              }`}
+              className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300"
               title="Export all data as JSON"
             >
               <span className="text-lg">📥</span>
-              {!isSidebarCollapsed && <span>Export Data</span>}
+              <span>Export Data</span>
             </button>
             <label
-              className={`w-full flex items-center text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 cursor-pointer ${
-                isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'
-              }`}
-              title={isSidebarCollapsed ? 'Import Data' : undefined}
+              className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 cursor-pointer"
             >
               <span className="text-lg">📤</span>
-              {!isSidebarCollapsed && <span>Import Data</span>}
+              <span>Import Data</span>
               <input
                 type="file"
                 accept=".json,application/json"

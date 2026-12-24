@@ -2070,31 +2070,32 @@ export default function DependencyViewsPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-0">
 
       {/* Sidebar */}
       <aside
         className={`flex min-h-[160px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:min-h-[200px] ${
-          isGraphListCollapsedEffective ? 'lg:w-20' : isCompact ? 'lg:w-48' : 'lg:w-56'
+          isGraphListCollapsedEffective
+            ? 'lg:mr-0 lg:w-0 lg:border-0 lg:p-0 lg:opacity-0 lg:pointer-events-none'
+            : `lg:mr-4 ${isCompact ? 'lg:w-48' : 'lg:w-56'}`
         }`}
       >
-        <div className="flex items-center justify-between mb-4">
-          {!isGraphListCollapsedEffective && (
-            <div className="min-w-0">
-              <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Graphs</h2>
-              {projectName && (
-                <p className="text-xs text-slate-600 font-semibold truncate mt-0.5">{projectName}</p>
-              )}
-            </div>
-          )}
+        <div className="mb-4 flex shrink-0 items-center justify-between">
+          <div className="min-w-0">
+            <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Graphs</h2>
+            {projectName && (
+              <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{projectName}</p>
+            )}
+          </div>
           <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
-              onClick={() => setIsGraphListCollapsed((value) => !value)}
+              onClick={() => setIsGraphListCollapsed(true)}
               className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
-              title={isGraphListCollapsedEffective ? 'Expand graph list' : 'Collapse graph list'}
+              title="Collapse graph list"
+              aria-label="Collapse graph list"
             >
-              {isGraphListCollapsedEffective ? '→' : '←'}
+              ←
             </button>
             <button
               type="button"
@@ -2110,12 +2111,8 @@ export default function DependencyViewsPanel({
             {graphs.length === 0 ? (
               <div className="py-10 text-center text-slate-400">
                 <div className="text-3xl mb-2">📊</div>
-                {!isGraphListCollapsedEffective && (
-                  <>
-                    <p className="text-xs font-medium">No graphs yet</p>
-                    <p className="text-xs text-slate-300">Click + to create one</p>
-                  </>
-                )}
+                <p className="text-xs font-medium">No graphs yet</p>
+                <p className="text-xs text-slate-300">Click + to create one</p>
               </div>
             ) : graphs.map((graph) => (
               <div key={graph.id} className="group relative">
@@ -2126,27 +2123,14 @@ export default function DependencyViewsPanel({
                     selectedGraphId === graph.id
                       ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold'
                       : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-                  } ${isGraphListCollapsedEffective ? 'px-2 py-3 text-center' : 'text-left px-3 py-2.5 text-sm'}`}
-                  title={isGraphListCollapsedEffective ? graph.name : undefined}
+                  } text-left px-3 py-2.5 text-sm`}
                 >
-                  {isGraphListCollapsedEffective ? (
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="text-[11px] font-black uppercase tracking-widest">{graph.name.slice(0, 2)}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                        {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount}n
-                      </span>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="truncate pr-5">{graph.name}</div>
-                      <div className={`text-[10px] mt-0.5 font-bold px-2 py-0.5 rounded-full inline-block ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                        {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount} nodes
-                      </div>
-                    </>
-                  )}
+                  <div className="truncate pr-12">{graph.name}</div>
+                  <div className={`text-[10px] mt-0.5 font-bold px-2 py-0.5 rounded-full inline-block ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                    {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount} nodes
+                  </div>
                 </button>
-                {!isGraphListCollapsedEffective && (
-                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -2171,7 +2155,6 @@ export default function DependencyViewsPanel({
                       </svg>
                     </button>
                   </div>
-                )}
               </div>
             ))}
           </div>
@@ -2180,6 +2163,17 @@ export default function DependencyViewsPanel({
 
       {/* Main Canvas */}
       <div ref={reactFlowWrapperRef} className={`roadmap-graph relative min-h-[60vh] flex-1 overflow-hidden bg-slate-50 lg:min-h-0 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+        {isGraphListCollapsedEffective && (
+          <button
+            type="button"
+            onClick={() => setIsGraphListCollapsed(false)}
+            className="absolute left-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
+            title="Show graphs"
+            aria-label="Show graphs"
+          >
+            ☰
+          </button>
+        )}
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">
@@ -2199,7 +2193,7 @@ export default function DependencyViewsPanel({
         ) : (
           <>
             {/* Toolbar overlay */}
-             <div className="absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto">
+             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${isGraphListCollapsedEffective ? 'lg:left-14' : ''}`}>
                 <button
                   type="button"
                   onClick={() => handleOpenAddTaskModal(null)}
