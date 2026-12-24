@@ -920,6 +920,7 @@ export default function DependencyViewsPanel({
     description: string;
   } | null>(null);
   const [isUpdatingEdge, setIsUpdatingEdge] = useState(false);
+  const [viewReloadTick, setViewReloadTick] = useState(0);
   const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
   const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
     () => getItem<boolean>(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED) ?? false
@@ -951,6 +952,7 @@ export default function DependencyViewsPanel({
   const selectedEdgeIdRef = useRef<string | null>(selectedEdgeId);
   const graphListRequestIdRef = useRef(0);
   const graphViewRequestIdRef = useRef(0);
+  const selectedGraphProjectRef = useRef<string | null>(null);
   const loadedViewKeyRef = useRef<string | null>(null);
   const reactFlowWrapperRef = useRef<HTMLDivElement | null>(null);
   const reactFlowInstanceRef = useRef<ReactFlowInstance<TaskFlowNode, Edge> | null>(null);
@@ -968,6 +970,7 @@ export default function DependencyViewsPanel({
     if (!projectId) {
       graphListRequestIdRef.current += 1;
       graphViewRequestIdRef.current += 1;
+      selectedGraphProjectRef.current = null;
       setGraphs([]);
       setSelectedGraphId(null);
       setCurrentView(null);
@@ -985,25 +988,33 @@ export default function DependencyViewsPanel({
         return;
       }
 
-      if (payload.success) {
-        const nextGraphs = payload.data.map((graph) => ({
-          ...graph,
-          nodeCount: graph.nodes.length,
-        }));
-        setGraphs(nextGraphs);
-        onGraphsChange(nextGraphs);
-        setSelectedGraphId((current) => {
-          if (current && nextGraphs.some((graph) => graph.id === current)) {
-            return current;
-          }
-          const savedSelections = getItem<SavedGraphSelections>(STORAGE_KEYS.SELECTED_GRAPH_BY_PROJECT);
-          const savedGraphId = projectId ? savedSelections?.[projectId] : null;
-          if (savedGraphId && nextGraphs.some((graph) => graph.id === savedGraphId)) {
-            return savedGraphId;
-          }
-          return nextGraphs[0]?.id ?? null;
-        });
+      if (!payload.success) {
+        selectedGraphProjectRef.current = projectId;
+        setGraphs([]);
+        setSelectedGraphId(null);
+        setCurrentView(null);
+        return;
       }
+
+      const nextGraphs = payload.data.map((graph) => ({
+        ...graph,
+        nodeCount: graph.nodes.length,
+      }));
+      const currentSelection = selectedGraphIdRef.current;
+      const savedSelections = getItem<SavedGraphSelections>(STORAGE_KEYS.SELECTED_GRAPH_BY_PROJECT);
+      const savedGraphId = savedSelections?.[projectId] ?? null;
+
+      let nextGraphId = nextGraphs[0]?.id ?? null;
+      if (currentSelection && selectedGraphProjectRef.current === projectId && nextGraphs.some((graph) => graph.id === currentSelection)) {
+        nextGraphId = currentSelection;
+      } else if (savedGraphId && nextGraphs.some((graph) => graph.id === savedGraphId)) {
+        nextGraphId = savedGraphId;
+      }
+
+      selectedGraphProjectRef.current = projectId;
+      setGraphs(nextGraphs);
+      onGraphsChange(nextGraphs);
+      setSelectedGraphId(nextGraphId);
     })();
   }, [projectId, onGraphsChange, refreshTick]);
 
@@ -1123,6 +1134,10 @@ export default function DependencyViewsPanel({
       return;
     }
 
+    if (selectedGraphProjectRef.current !== projectId) {
+      return;
+    }
+
     const viewKey = `${projectId}:${selectedGraphId}`;
     const isRefresh = loadedViewKeyRef.current === viewKey;
     graphViewRequestIdRef.current += 1;
@@ -1142,15 +1157,19 @@ export default function DependencyViewsPanel({
         return;
       }
 
-      loadedViewKeyRef.current = viewKey;
       if (payload.success) {
+        loadedViewKeyRef.current = viewKey;
         setCurrentView(normalizeDependencyView(payload.data));
+      } else if (!res.ok) {
+        graphListRequestIdRef.current += 1;
+        setSelectedGraphId(null);
+        setCurrentView(null);
       } else {
         setCurrentView(null);
       }
       setIsLoading(false);
     })();
-  }, [projectId, selectedGraphId, refreshTick]);
+  }, [projectId, selectedGraphId, refreshTick, viewReloadTick]);
 
   // Stable callbacks via refs
   const handleAddNext = useCallback((taskId: string) => {
@@ -1845,8 +1864,11 @@ export default function DependencyViewsPanel({
                     <span className="mx-2 text-slate-300">→</span>
                     {selectedEdgeLabel.to}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Double-click the edge to edit its description, Delete removes it.
+                  <p
+                    className="mt-1 truncate text-xs text-slate-600"
+                    title={selectedEdge.description?.trim() || undefined}
+                  >
+                    {selectedEdge.description?.trim() || 'No description — double-click the edge to add one.'}
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <button
@@ -2195,8 +2217,13 @@ export default function DependencyViewsPanel({
           initialDescription={edgeDescription.description}
           onClose={() => setEdgeDescription(null)}
           onSaved={(payload) => {
-            setCurrentView(normalizeDependencyView(payload as DependencyView | DependencyViewMutationResponse | null));
+            const nextView = normalizeDependencyView(payload as DependencyView | DependencyViewMutationResponse | null);
             setEdgeDescription(null);
+            if (nextView) {
+              setCurrentView(nextView);
+              return;
+            }
+            setViewReloadTick((tick) => tick + 1);
           }}
         />
       )}
