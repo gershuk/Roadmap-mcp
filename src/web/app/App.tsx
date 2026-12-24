@@ -43,6 +43,7 @@ interface Task {
   status: string;
   priority: string;
   description?: string;
+  summary?: string;
   dueDate?: string;
   assignee?: string;
   tags: string[];
@@ -391,8 +392,8 @@ const App: React.FC = () => {
     if (searchKeyword.trim()) {
       const keyword = searchKeyword.toLowerCase();
       const matchTitle = task.title.toLowerCase().includes(keyword);
-      const matchDescription = task.description?.toLowerCase().includes(keyword) ?? false;
-      if (!matchTitle && !matchDescription) return false;
+      const matchSummary = task.summary?.toLowerCase().includes(keyword) ?? false;
+      if (!matchTitle && !matchSummary) return false;
     }
     return true;
   }), [tasks, statusFilter, selectedTagIds, searchKeyword]);
@@ -439,8 +440,23 @@ const App: React.FC = () => {
     }
   };
 
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
+  const handleEditTask = async (task: Task) => {
+    const projectId = tasks.find((item) => item.task.id === task.id)?.project.id ?? selectedProject;
+    let descriptionContent = task.description ?? '';
+
+    if (projectId) {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/description`);
+        const payload = await res.json() as { success?: boolean; data?: { content: string } };
+        if (payload.success && payload.data) {
+          descriptionContent = payload.data.content;
+        }
+      } catch (error) {
+        console.error('Failed to load task description', error);
+      }
+    }
+
+    setEditingTask({ ...task, description: descriptionContent });
     setIsEditModalOpen(true);
   };
 
@@ -464,9 +480,19 @@ const App: React.FC = () => {
       });
 
       if (response.ok) {
-        setTasks(prev => prev.map(t => 
+        const payload = await response.json() as { success?: boolean; data?: Task };
+        const savedTask = payload.success && payload.data ? payload.data : null;
+
+        setTasks(prev => prev.map(t =>
           t.task.id === editingTask.id
-            ? { ...t, task: { ...editingTask, status: normalizeStatus(editingTask.status) } }
+            ? {
+                ...t,
+                task: {
+                  ...editingTask,
+                  ...(savedTask ?? {}),
+                  status: normalizeStatus((savedTask ?? editingTask).status),
+                },
+              }
             : t
         ));
         setIsEditModalOpen(false);
@@ -900,7 +926,7 @@ const App: React.FC = () => {
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                handleEditTask(task);
+                void handleEditTask(task);
               }}
               className={`text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 rounded transition-all ${cardMode === 'compact' ? 'p-1' : 'p-1.5'}`}
               title="Edit"
@@ -920,7 +946,7 @@ const App: React.FC = () => {
           </div>
         </div>
         <h3
-          onClick={() => handleEditTask(task)}
+          onClick={() => void handleEditTask(task)}
           className={`text-slate-800 font-bold cursor-pointer leading-tight hover:text-emerald-500 transition-colors line-clamp-2 ${cardMode === 'compact' ? 'text-sm' : 'text-base'}`}
         >
           {task.title}
@@ -953,9 +979,9 @@ const App: React.FC = () => {
           )}
         </div>
 
-        {cardMode === 'detailed' && task.description && (
+        {cardMode === 'detailed' && task.summary && (
           <p className="text-xs text-slate-500 line-clamp-2 mt-3 leading-relaxed bg-slate-50/50 p-2 rounded-lg border border-slate-100/50">
-            {task.description}
+            {task.summary}
           </p>
         )}
       </div>
@@ -1344,6 +1370,7 @@ const App: React.FC = () => {
                   status: normalizeStatus(item.task.status),
                   priority: item.task.priority as 'low' | 'medium' | 'high' | 'critical',
                   description: item.task.description,
+                  summary: item.task.summary,
                   tags: item.task.tags || [],
                 }))}
             />

@@ -15,6 +15,7 @@ import {
   type EdgeTypes,
   type NodeTypes,
   type NodeProps,
+  type NodeMouseHandler,
   type OnConnect,
   type OnEdgesDelete,
   type EdgeMouseHandler,
@@ -26,6 +27,7 @@ import { toPng } from 'html-to-image';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
 import TagSelector from './TagSelector.js';
+import TaskDescriptionModal from './TaskDescriptionModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -77,6 +79,7 @@ interface TaskItem {
   status: string;
   priority: 'low' | 'medium' | 'high' | 'critical';
   description?: string;
+  summary?: string;
   tags: string[];
 }
 
@@ -726,11 +729,11 @@ function TaskNodeComponent({ data }: NodeProps<TaskFlowNode>) {
           </div>
         </div>
       </div>
-      {/* Title + description */}
+      {/* Title + goal */}
       <div className="px-4 pt-2.5 pb-1">
         <p className={`font-bold text-slate-800 leading-snug line-clamp-2 ${isCompact ? 'text-[13px]' : 'text-sm'}`}>{task.title}</p>
-        {!isCompact && task.description && (
-          <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">{task.description}</p>
+        {task.summary && (
+          <p className={`text-xs text-slate-400 mt-1 leading-relaxed ${isCompact ? 'line-clamp-1' : 'line-clamp-3'}`}>{task.summary}</p>
         )}
         {!isCompact && task.tags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
@@ -758,7 +761,10 @@ function TaskNodeComponent({ data }: NodeProps<TaskFlowNode>) {
         <button
           type="button"
           className={`nodrag flex items-center gap-1 font-bold text-emerald-600 hover:text-white hover:bg-emerald-500 rounded-lg transition-all ${isCompact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1'}`}
-          onClick={() => onAddNext(task.id)}
+          onClick={(event) => {
+            event.stopPropagation();
+            onAddNext(task.id);
+          }}
         >
           <span className="text-sm leading-none">+</span>
           <span>Next</span>
@@ -768,7 +774,10 @@ function TaskNodeComponent({ data }: NodeProps<TaskFlowNode>) {
           className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
           title="Remove from graph"
           aria-label="Remove from graph"
-          onClick={() => onRemove(task.id)}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove(task.id);
+          }}
         >
           <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -853,6 +862,7 @@ export default function DependencyViewsPanel({
   const [selectedAddTaskIds, setSelectedAddTaskIds] = useState<string[]>([]);
   const [hideCompletedInAdd, setHideCompletedInAdd] = useState(true);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [descriptionTask, setDescriptionTask] = useState<{ id: string; title: string } | null>(null);
   const [isUpdatingEdge, setIsUpdatingEdge] = useState(false);
   const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
   const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
@@ -1395,6 +1405,11 @@ export default function DependencyViewsPanel({
     setSelectedEdgeId(edge.id);
   }, []);
 
+  const handleNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    const task = (node.data as unknown as TaskNodeData | undefined)?.task;
+    setDescriptionTask({ id: node.id, title: task?.title ?? node.id });
+  }, []);
+
   const handleExportImage = useCallback(async () => {
     const viewport = reactFlowWrapperRef.current?.querySelector('.react-flow__viewport');
     if (!(viewport instanceof HTMLElement)) {
@@ -1753,6 +1768,7 @@ export default function DependencyViewsPanel({
               onConnect={handleConnect}
               onEdgesDelete={handleEdgesDelete}
               onEdgeClick={handleEdgeClick}
+              onNodeClick={handleNodeClick}
               onPaneClick={() => setSelectedEdgeId(null)}
               onInit={(instance) => {
                 reactFlowInstanceRef.current = instance;
@@ -1917,8 +1933,8 @@ export default function DependencyViewsPanel({
                             <span className="ml-auto text-emerald-500 flex-shrink-0">✓</span>
                           )}
                         </div>
-                        {task.description && (
-                          <p className="text-xs text-slate-400 mt-1.5 ml-5 line-clamp-1">{task.description}</p>
+                        {task.summary && (
+                          <p className="text-xs text-slate-400 mt-1.5 ml-5 line-clamp-1">{task.summary}</p>
                         )}
                       </button>
                     );
@@ -2028,6 +2044,15 @@ export default function DependencyViewsPanel({
           </div>
         </div>,
         document.body
+      )}
+
+      {descriptionTask && (
+        <TaskDescriptionModal
+          projectId={projectId}
+          taskId={descriptionTask.id}
+          title={descriptionTask.title}
+          onClose={() => setDescriptionTask(null)}
+        />
       )}
 
     </div>

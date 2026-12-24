@@ -10,6 +10,7 @@ function toTaskSummary(task: Task): TaskSummary {
   return {
     id: task.id,
     title: task.title,
+    summary: task.summary,
     status: task.status,
     priority: task.priority,
     dueDate: task.dueDate,
@@ -19,7 +20,7 @@ function toTaskSummary(task: Task): TaskSummary {
 }
 export const createTaskTool = {
   name: 'create_task',
-  description: 'Create a new task in a project. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
+  description: 'Create a new task in a project. The description is the markdown body of the task file that is written to the project task folder; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     title: z.string().min(1, 'Task title is required'),
@@ -108,20 +109,31 @@ export const listTasksTool = {
 
 export const getTaskTool = {
   name: 'get_task',
-  description: 'Get a specific task by project ID and task ID',
+  description: 'Get a specific task by project ID and task ID, including the markdown content of its description file.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
   }),
   async execute(input: { projectId: string; taskId: string }) {
     const result = await TaskService.get(input.projectId, input.taskId);
-    return result;
+    if (!result.success) {
+      return result;
+    }
+
+    const description = await storage.readTaskDescription(input.projectId, input.taskId);
+    return {
+      success: true,
+      data: {
+        ...result.data,
+        descriptionContent: description ? description.content : null,
+      },
+    };
   },
 };
 
 export const updateTaskTool = {
   name: 'update_task',
-  description: 'Update an existing task. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
+  description: 'Update an existing task. The description is the full markdown body of the task file and replaces the file content; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),

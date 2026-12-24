@@ -25,6 +25,7 @@ export interface Task {
   projectId: string;
   title: string;
   description: string;
+  summary?: string;
   status: TaskStatus;
   priority: TaskPriority;
   tags: string[]; // Array of tag IDs
@@ -212,6 +213,7 @@ export interface CreateMilestoneInput {
 export interface TaskSummary {
   id: string;
   title: string;
+  summary?: string;
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;

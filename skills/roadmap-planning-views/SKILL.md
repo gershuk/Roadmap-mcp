@@ -29,6 +29,12 @@ Keep the unit of work as a chosen subset of tasks inside a named graph workspace
 6. Update node notes or layout only to improve clarity of the planning workspace.
 7. Use more than one planning view when the user wants separate slices such as near-term work versus future work.
 
+## Atomic nodes
+
+Every node in a planning view is an atomic task: one responsibility, one verifiable outcome, one task file with Goal, Scope, Acceptance criteria and Verification.
+
+Decompose through the graph, not inside a description: when a node is too large, create separate atomic tasks and connect them with dependency edges instead of nesting subtasks in one task file.
+
 ## Important framing
 
 Treat a planning view as a focused workspace built from a task subset. It supports dependency reasoning, but it is broader than a dependency analyzer.

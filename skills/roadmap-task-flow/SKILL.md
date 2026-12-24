@@ -20,6 +20,49 @@ Keep the unit of work as tasks in a list or backlog.
 
 This skill does not handle planning graphs or focused task-subset workspaces. Route those requests to `roadmap-planning-views`.
 
+## Task description files
+
+Every task description is a markdown file, not a one-line string. The MCP writes the file when a task is created or updated; `get_task` returns its content in `descriptionContent`.
+
+Use this template for every task file:
+
+```markdown
+# <Task title>
+
+## Goal
+One or two sentences describing the outcome this task delivers.
+
+## Context
+Why the task exists, related decisions, links, prior art.
+
+## Scope
+### In scope
+- ...
+
+### Out of scope
+- ...
+
+## Acceptance criteria
+- [ ] Observable, checkable criterion
+
+## Implementation notes
+- Modules, files, API, data shapes, constraints, order of work.
+
+## Risks and open questions
+- ...
+
+## Verification
+- Commands, tests or manual steps that prove the task is done.
+```
+
+## Atomic tasks and single responsibility
+
+- One task is one unit of work with one responsibility (single responsibility principle) and one reason to change.
+- One task delivers one verifiable outcome and carries its own acceptance criteria.
+- Never nest subtasks inside a task file. If the work has several independent outcomes, create separate atomic tasks, connect them with dependency edges, and keep one outcome per task.
+- If a task needs two unrelated changes, it is two tasks.
+- Prefer a complete task file over a vague one: Goal, Scope, Acceptance criteria and Verification must be filled in.
+
 ## Recommended workflow
 
 1. Identify the target project from the conversation or current context.
@@ -31,7 +74,7 @@ This skill does not handle planning graphs or focused task-subset workspaces. Ro
 ## Prompt-first defaults
 
 - Use `quick-capture` for fast idea-to-task capture.
-- Use `add-task-details` when a task needs richer description, acceptance criteria, or execution detail.
+- Use `add-task-details` when a task needs a complete task file, acceptance criteria, or execution detail.
 - Use `auto-prioritize` when the user wants the backlog reordered.
 - Use `suggest-tasks` when the user asks what to do next.
 

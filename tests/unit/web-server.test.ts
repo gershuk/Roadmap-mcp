@@ -738,4 +738,35 @@ describe('Web Server API', () => {
       await closePromise;
     });
   });
+
+  describe('GET /api/projects/:projectId/tasks/:taskId/description', () => {
+    it('should return the markdown body of a task and its path', async () => {
+      const createRes = await fetch(api('/api/tasks'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId,
+          title: 'Documented task',
+          description: '## Goal\nShip the endpoint.',
+          priority: 'medium',
+          tags: [],
+        }),
+      });
+      const created = await createRes.json() as { data: { id: string; description: string } };
+      expect(created.data.description).toBe(`${projectId}/${created.data.id}.md`);
+
+      const res = await fetch(api(`/api/projects/${projectId}/tasks/${created.data.id}/description`));
+      expect(res.status).toBe(200);
+
+      const payload = await res.json() as { success: boolean; data: { path: string; content: string } };
+      expect(payload.success).toBe(true);
+      expect(payload.data.path).toBe(`${projectId}/${created.data.id}.md`);
+      expect(payload.data.content).toContain('Ship the endpoint.');
+    });
+
+    it('should return 404 for an unknown task', async () => {
+      const res = await fetch(api(`/api/projects/${projectId}/tasks/missing/description`));
+      expect(res.status).toBe(404);
+    });
+  });
 });

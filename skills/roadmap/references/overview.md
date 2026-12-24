@@ -9,6 +9,12 @@ roadmap-skill is an MCP server for local roadmap management. Its capabilities ar
 - tools for precise state changes
 - a local web workspace for visual review
 
+## Task description files
+
+Each task carries a markdown description file written by the MCP. Projects keep them next to the project JSON, one file per task. `create_task` and `update_task` take the markdown body, `get_task` returns it as `descriptionContent`.
+
+Tasks are atomic: one responsibility, one verifiable outcome, no nested subtasks. Larger work is split into separate tasks connected by dependency edges.
+
 ## Prompt-first workflows
 
 The MCP exposes curated prompts that are useful when the client supports prompt execution:

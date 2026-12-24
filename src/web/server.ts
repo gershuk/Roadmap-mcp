@@ -365,6 +365,19 @@ export function createServer(port: number = 7860): Promise<Server> {
       }
     });
 
+    app.get('/api/projects/:projectId/tasks/:taskId/description', async (req, res) => {
+      try {
+        const description = await storage.readTaskDescription(req.params.projectId, req.params.taskId);
+        if (!description) {
+          res.status(404).json({ success: false, error: 'Task not found' });
+          return;
+        }
+        res.json({ success: true, data: description });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
     app.post('/api/projects', async (req, res) => {
       try {
         const project = await storage.createProject(req.body);
@@ -548,6 +561,9 @@ export function createServer(port: number = 7860): Promise<Server> {
 
     server.once('listening', () => {
       changeFeed.start();
+      void storage.migrateTaskDescriptions().catch((error) => {
+        console.error('[roadmap-skill] Failed to migrate task descriptions:', error);
+      });
       console.error(`Web interface server running at http://localhost:${port}`);
       resolve(server);
     });

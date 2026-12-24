@@ -7,6 +7,7 @@
 - listing or filtering backlog tasks
 - updating status, priority, tags, due dates, or assignee fields
 - reprioritizing one or more tasks after analysis
+- keeping tasks atomic: one responsibility, one verifiable outcome, no nested subtasks
 
 ## This skill is not responsible for
 

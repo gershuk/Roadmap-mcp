@@ -19,6 +19,11 @@ Keep this skill lightweight and UI-oriented.
 
 Do not turn this skill into a planning methodology guide. Route backlog work to `roadmap-task-flow` and graph organization work to `roadmap-planning-views`.
 
+## What the workspace shows
+
+- Kanban cards and graph nodes display the task Goal of the task description file.
+- Clicking a node in a planning graph opens the full task description rendered from markdown.
+
 ## Recommended workflow
 
 1. Open the web workspace when the user wants visual inspection or interactive review.

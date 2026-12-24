@@ -259,71 +259,49 @@ export function getEnhanceTaskDetailsPrompt(taskId: string): GetPromptResult {
         role: 'user',
         content: {
           type: 'text',
-          text: `Please help me enhance the details for task ${taskId}.
+          text: `Please turn task ${taskId} into a complete, atomic task file.
 
-## Enhancement Content:
+## Rules
 
-### 1. Detailed Description
-- Specific content and background of the task
-- Why this task needs to be done
-- Expected business or technical value
+1. One task = one responsibility (single responsibility principle) and one verifiable outcome. A task is a single unit of work with one reason to change.
+2. Never put subtasks inside the task file. If the work has several independent outcomes, split it into separate tasks with create_task and link them with dependency edges, then keep only one outcome in this task.
+3. The task description lives in a markdown file that the MCP writes. create_task and update_task write the file, get_task returns its current content in descriptionContent.
+4. Use the task file template with these sections in this order:
 
-### 2. Acceptance Criteria (Definition of Done)
-List clear completion standards, for example:
-- [ ] Feature implemented and locally tested
-- [ ] Code passes Code Review
-- [ ] Related documentation updated
-- [ ] Unit test coverage > 80%
+# <Task title>
 
-### 3. Technical/Implementation Details
-- Tech stack or modules involved
-- Files that may need modification
-- Potential challenges or considerations
+## Goal
+One or two sentences describing the outcome this task delivers.
 
-### 4. Related Resources
-- Related documentation links
-- Reference implementations or example code
-- People to consult
+## Context
+Why the task exists, related decisions, links, prior art.
 
-### 5. Subtask Suggestions (if needed)
-If the task is complex, suggest breaking it down:
-- Subtask 1: ...
-- Subtask 2: ...
-- Subtask 3: ...
+## Scope
+### In scope
+- ...
+### Out of scope
+- ...
+
+## Acceptance criteria
+- [ ] Observable, checkable criterion
+- [ ] ...
+
+## Implementation notes
+- Modules, files, API, data shapes, constraints, order of work.
+
+## Risks and open questions
+- ...
+
+## Verification
+- Commands, tests or manual steps that prove the task is done.
 
 ## Please perform the following steps:
 
-1. **Get task info**: Use get_task to view current task details
-2. **Get project context**: Use get_project to understand project background
-3. **Analyze task type**:
-   - If development task: Add technical details, code locations
-   - If design task: Add design specs, review criteria
-   - If documentation task: Add doc structure, references
-   - If testing task: Add test scenarios, coverage scope
-4. **Apply enhancement**: Use update_task to update task description immediately — no confirmation needed
-
-## Updated task should include:
-
-\`\`\`
-## Background
-[Task background and purpose]
-
-## Acceptance Criteria
-- [ ] [Standard 1]
-- [ ] [Standard 2]
-- [ ] [Standard 3]
-
-## Technical Details
-- Modules: [module name]
-- Key files: [file path]
-- Notes: [important reminders]
-
-## Related Resources
-- Documentation: [link]
-- References: [link]
-\`\`\`
-
-Please fetch task info and immediately use update_task to apply the enhanced details — no confirmation needed.`,
+1. **Get task info**: use get_task to read the task and its descriptionContent.
+2. **Get project context**: use get_project for background and conventions.
+3. **Check atomicity**: if the work needs more than one deliverable, or two unrelated changes, split it into atomic tasks, connect them with dependency edges, and leave a single outcome here.
+4. **Fill the template**: write every section for the task type (development: files, API, tests; design: specs, review criteria; docs: outline, references; testing: scenarios, coverage).
+5. **Apply enhancement**: call update_task with the full markdown body in description — no confirmation needed.`,
         },
       },
     ],
@@ -360,9 +338,37 @@ export function getQuickCapturePrompt(idea: string, projectId?: string): GetProm
 ### 1. Task Information Extraction
 Extract from description:
 - **Task Title**: Concise and clear title (start with verb)
-- **Task Description**: Add context and details
 - **Task Type**: bug / feature / refactor / docs / chore
 - **Estimated Priority**: critical / high / medium / low (based on urgency in description)
+- **Atomicity check**: keep exactly one responsibility (single responsibility principle) and one verifiable outcome in this task. If the idea contains several independent outcomes, create several atomic tasks and link them with dependency edges instead of one large task.
+
+The description is a markdown file written by the MCP. Fill the task file template:
+
+# <Task title>
+
+## Goal
+One or two sentences describing the outcome this task delivers.
+
+## Context
+Why the task exists, related decisions, links, prior art.
+
+## Scope
+### In scope
+- ...
+### Out of scope
+- ...
+
+## Acceptance criteria
+- [ ] Observable, checkable criterion
+
+## Implementation notes
+- Modules, files, API, constraints.
+
+## Risks and open questions
+- ...
+
+## Verification
+- Commands, tests or manual steps that prove the task is done.
 
 ### 2. Project Selection (if no project specified)
 - List all active projects
@@ -381,7 +387,7 @@ Tag consistency rules:
 - create_task.tags must contain tag IDs only (not tag names)
 
 ### 4. Create Task
-Use create_task to create the task immediately — no confirmation needed.
+Use create_task to create the task immediately — no confirmation needed. The description argument is the markdown body of the task file and must follow the template from step 1.
 Before create_task:
 1. Call list_tags(projectId)
 2. Match suggested tags to existing tags by name (case-insensitive)
@@ -397,12 +403,13 @@ After creating, if work starts immediately, use update_task to set status to in-
 
 **Output**:
 - Title: Fix login page mobile responsiveness issue
-- Description: User reported the login page displays abnormally on mobile devices, need to check responsive layout.
+- Description: markdown file body with Goal, Context, Scope, Acceptance criteria, Implementation notes, Risks and open questions, Verification
 - Type: Bug
 - Priority: High (affects user experience)
 - Suggested Tags: bug, frontend, mobile
 - create_task.tags: [existing_or_new_tag_ids]
 - Recommended Project: [Recommend if there's a web project]
+- If the report also mentions a broken password reset link, create a second atomic task for it and link both with a dependency edge.
 
 ## Current Idea:
 

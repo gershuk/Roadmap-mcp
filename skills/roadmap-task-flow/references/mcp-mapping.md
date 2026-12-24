@@ -28,6 +28,12 @@
 - `update_tag`
 - `get_tasks_by_tag`
 
+## Task description files
+
+- `create_task.description` and `update_task.description` are the full markdown body of the task file; the MCP writes it to disk.
+- `get_task` returns `description` (the file path) and `descriptionContent` (the markdown body).
+- Keep every task atomic: one responsibility, one verifiable outcome, no nested subtasks. Split larger work into separate tasks and link them with dependency edges.
+
 ## Fallback logic
 
 - If prompt support exists and the request matches a curated workflow, start there.

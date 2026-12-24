@@ -5,6 +5,12 @@
 
 import type { ProjectData, Task, TaskStatus } from '../models/index.js';
 import { storage } from '../storage/index.js';
+import {
+  deleteTaskFile,
+  normalizeTaskDescription,
+  summarizeTaskDescription,
+  writeTaskFile,
+} from '../storage/task-files.js';
 import type {
   ServiceResult,
   CreateTaskData,
@@ -68,6 +74,8 @@ export const TaskService = {
    * @returns The created task or error
    */
   async create(projectId: string, data: CreateTaskData): Promise<ServiceResult<Task>> {
+    let createdTaskId: string | null = null;
+
     try {
       const result = await storage.mutateProject<ServiceResult<Task>>(projectId, async (projectData) => {
         const incomingTagIds = data.tags ?? [];
@@ -84,11 +92,22 @@ export const TaskService = {
         }
 
         const now = new Date().toISOString();
+        const taskId = generateTaskId();
+        const descriptionContent = normalizeTaskDescription(data.title, data.description);
+        const descriptionPath = await writeTaskFile(
+          storage.getStorageDir(),
+          projectId,
+          taskId,
+          descriptionContent
+        );
+        createdTaskId = taskId;
+
         const task: Task = {
-          id: generateTaskId(),
+          id: taskId,
           projectId,
           title: data.title,
-          description: data.description,
+          description: descriptionPath,
+          summary: summarizeTaskDescription(descriptionContent),
           status: 'todo',
           priority: data.priority ?? 'medium',
           tags: incomingTagIds,
@@ -117,6 +136,10 @@ export const TaskService = {
           error: `Project with ID '${projectId}' not found`,
           code: 'NOT_FOUND',
         };
+      }
+
+      if (!result.success && createdTaskId) {
+        await deleteTaskFile(storage.getStorageDir(), projectId, createdTaskId);
       }
 
       return result;
@@ -223,6 +246,7 @@ export const TaskService = {
 
         const now = new Date().toISOString();
         const existingTask = projectData.tasks[taskIndex];
+        const { description: descriptionContent, ...restData } = data;
         const completedAt = calculateCompletedAt(
           existingTask.status,
           data.status,
@@ -230,9 +254,25 @@ export const TaskService = {
           now
         );
 
+        let descriptionPath = existingTask.description;
+        let summary = existingTask.summary;
+
+        if (descriptionContent !== undefined) {
+          const content = normalizeTaskDescription(existingTask.title, descriptionContent);
+          descriptionPath = await writeTaskFile(
+            storage.getStorageDir(),
+            projectId,
+            taskId,
+            content
+          );
+          summary = summarizeTaskDescription(content);
+        }
+
         const updatedTask: Task = {
           ...existingTask,
-          ...data,
+          ...restData,
+          description: descriptionPath,
+          summary,
           id: existingTask.id,
           projectId: existingTask.projectId,
           createdAt: existingTask.createdAt,
@@ -310,6 +350,10 @@ export const TaskService = {
           error: `Project with ID '${projectId}' not found`,
           code: 'NOT_FOUND',
         };
+      }
+
+      if (result.success) {
+        await deleteTaskFile(storage.getStorageDir(), projectId, taskId);
       }
 
       return result;

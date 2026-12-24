@@ -16,6 +16,8 @@ import {
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { zodToJsonSchema } from "zod-to-json-schema";
 
+import { storage } from "./storage/index.js";
+
 import {
 	createProjectTool,
 	listProjectsTool,
@@ -228,6 +230,7 @@ export async function startServer(): Promise<void> {
 	console.error("Roadmap Skill MCP Server starting...");
 
 	try {
+		await storage.migrateTaskDescriptions();
 		await server.connect(transport);
 		console.error("Roadmap Skill MCP Server connected and ready");
 	} catch (error) {
