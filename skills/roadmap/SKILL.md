@@ -18,6 +18,14 @@ Use this skill as the lightweight entry point for roadmap-skill.
 - Use `roadmap-templates` when the user wants to scaffold a project from a template, save a project or task as a template, or manage the template library.
 - Use `roadmap-web-visualization` when the user wants to open or close the local web workspace, or review roadmap state visually in a browser.
 
+## Resolving the project
+
+The roadmap project for a workspace folder is stored in a `.roadmap-skill.json` marker: `{ "projectId": "proj_…" }`. It can live in the repo root or in a subfolder; resolution walks up from the working directory and the nearest marker wins, so a subfolder marker overrides a parent one.
+
+- Call `resolve_project` with the working directory before guessing from names.
+- Use `link_workspace` to create or replace a marker for a folder.
+- If no marker exists, fall back to `list_projects` and ask the user when several projects are plausible.
+
 ## Default approach
 
 1. Keep the introduction brief.

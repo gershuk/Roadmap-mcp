@@ -9,7 +9,7 @@ Implementation:
 - resources: `src/resources/project-resources.ts`
 - prompts: `src/prompts/project-prompts.ts`
 
-## Tools (46)
+## Tools (48)
 
 Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
 
@@ -23,11 +23,13 @@ Tools are the write and read API for agents. Full input and output conventions l
 | Task template | 6 | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template` |
 | Web workspace | 2 | `open_web_interface`, `close_web_interface` |
 | Backup | 2 | `export_backup`, `import_backup` |
+| Workspace | 2 | `resolve_project`, `link_workspace` |
 
 Notes:
 
 - `list_tasks` marks every task with `ready` and `blockedBy` (IDs of unfinished blockers from the project dependency views) and supports `readyOnly: true`.
 - `get_next_tasks` recommends ready work ranked by priority and due date, with the blockers of the skipped tasks.
+- `resolve_project` walks up from a folder to the nearest `.roadmap-skill.json` marker (`{ "projectId": "proj_…" }`), so a marker in a nested subfolder wins over the parent folder; `link_workspace` writes or replaces that marker.
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
 - Built-in templates are read-only: `create_task_template`, `save_task_as_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.

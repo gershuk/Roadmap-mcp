@@ -52,6 +52,10 @@ Per-project resources (also available as resource templates):
 
 Resource listings return concrete URIs for the projects and dependency views that already exist, so a client can read them directly. Use resources when the task benefits from understanding existing state before mutating it.
 
+## Workspace markers
+
+A repository or folder can carry a `.roadmap-skill.json` marker with the project id. `resolve_project` walks up from a folder to the nearest marker (nested markers win over parent folders) and returns the project, while `link_workspace` writes or replaces a marker. Use it before guessing a project from folder or repo names.
+
 ## Core execution tools
 
 The MCP includes tools for:

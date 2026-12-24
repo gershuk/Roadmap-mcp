@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by `roadmap-skill`.
 
 Scope:
 
-- public tools registered in `src/server.ts` (46 tools)
+- public tools registered in `src/server.ts` (48 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -155,7 +155,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 46 tools.
+The public MCP surface currently exposes 48 tools.
 
 ### Project Tools
 
@@ -284,6 +284,21 @@ Notes:
 
 - `export_backup` writes the full backup (all projects plus task description files) to a JSON file instead of returning the payload, which keeps responses small; the default location is `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory.
 - `import_backup` writes projects by project id, so existing projects with the same id are overwritten and other projects stay untouched. Pass either a file path or the parsed backup payload.
+
+### Workspace Tools
+
+Defined in `src/tools/workspace-tools.ts`.
+
+| Tool | Key Input | Default Output |
+| --- | --- | --- |
+| `resolve_project` | `path?` (default: the MCP server working directory) | `{ projectId, markerPath, project, taskCount, dependencyViewCount }` |
+| `link_workspace` | `projectId`, `path?` | `{ projectId, projectName, markerPath, replaced }` |
+
+Notes:
+
+- The marker file is `.roadmap-skill.json` with `{ "projectId": "proj_…" }` and lives in the user's workspace folder, not in the roadmap-skill storage.
+- Resolution walks up from the given path (a file path is resolved to its folder) and the nearest marker wins, so a marker in a nested subfolder overrides a marker in a parent folder.
+- `resolve_project` fails with `NOT_FOUND` when no marker exists or the referenced project is missing, and with `VALIDATION_ERROR` when the marker JSON is invalid.
 
 ### Web Workspace Tools
 

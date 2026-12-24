@@ -9,6 +9,11 @@
 - `start-from-template` when the user wants to start from a reusable template instead of an empty project
 - `split-task` when one task hides several independent outcomes and should become atomic tasks with dependency edges
 
+## Resolving the project
+
+- `resolve_project` with the working directory reads the nearest `.roadmap-skill.json` marker and returns the project; use it before `list_projects` guessing.
+- `link_workspace` writes or replaces that marker for a folder.
+
 ## Useful read-only resources
 
 - `roadmap://projects` to identify candidate projects

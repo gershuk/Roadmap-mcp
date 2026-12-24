@@ -55,6 +55,13 @@ export {
 } from './backup-tools.js';
 
 export {
+  resolveProjectTool,
+  linkWorkspaceTool,
+  PROJECT_MARKER_FILE,
+  findNearestProjectMarker,
+} from './workspace-tools.js';
+
+export {
   listTemplatesTool,
   getTemplateTool,
   applyTemplateTool,

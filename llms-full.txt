@@ -261,6 +261,11 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `export_backup`
 - `import_backup`
 
+### Workspace Tools
+
+- `resolve_project`
+- `link_workspace`
+
 ## MCP Prompts
 
 - `quick-capture`
