@@ -42,7 +42,7 @@
 ## Choosing the next task
 
 - Use `get_next_tasks` first: it skips tasks blocked by unfinished work in the project dependency views and ranks ready tasks by priority, then due date.
-- Pass the resolved `projectId` to keep the call inside one project; without `projectId` it analyzes all active projects. Blocking is computed per project because dependencies live in that project's dependency views.
+- Pass the resolved `projectId` to keep the call inside one project; without `projectId` it analyzes all active projects. Blocking is computed per project because dependencies live in that project's dependency views. Only omit `projectId` when the user explicitly asks to work across projects; the default working scope is the current project.
 - `list_tasks` summaries carry `ready` and `blockedBy` (IDs of unfinished blockers); pass `readyOnly: true` to filter blocked work out.
 - When the user asks about order or sequencing, run `analyze_dependency_view` on the relevant view for execution layers, roots, leaves and isolated tasks.
 

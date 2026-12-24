@@ -21,6 +21,8 @@ Use this MCP only in a folder that is linked to a roadmap project — that is, a
 
 Only exception: when the user explicitly asks to create or link a roadmap project for the folder, you may call `list_projects` and `link_workspace` (or `create_project`) to create the marker; after that the normal rule applies.
 
+Project scope: work only with the project resolved from the marker. Do not list, read or edit tasks, tags, dependency views or templates of other projects unless the user explicitly asks to work across projects.
+
 ## How to route work
 
 - Use `roadmap-task-flow` for capturing tasks, enriching task details, tagging work, or reprioritizing a backlog.

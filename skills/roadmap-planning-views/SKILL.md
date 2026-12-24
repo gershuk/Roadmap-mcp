@@ -22,7 +22,7 @@ This skill handles:
 - arranging the graph with the automatic layout, in horizontal or vertical layers
 - analyzing graph structure to find ready, blocked, root, leaf, or isolated work
 
-Keep the unit of work as a chosen subset of tasks inside a named graph workspace.
+Keep the unit of work as a chosen subset of tasks inside a named graph workspace of the current project (the project resolved from the workspace marker). Work only with that project unless the user explicitly asks to work across projects.
 
 ## Recommended workflow
 
