@@ -817,7 +817,7 @@ function CanvasInteractivitySync({ locked }: { locked: boolean }) {
   return null;
 }
 
-function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, layoutDirection, locked }: { nodeIdsKey: string; displayMode: DisplayMode; layoutDirection: LayoutDirection; locked: boolean }) {
+function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, layoutDirection, layoutTick, locked }: { nodeIdsKey: string; displayMode: DisplayMode; layoutDirection: LayoutDirection; layoutTick: number; locked: boolean }) {
   const updateNodeInternals = useUpdateNodeInternals();
 
   useEffect(() => {
@@ -825,7 +825,7 @@ function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, layoutDirection, locke
       return;
     }
     updateNodeInternals(nodeIdsKey.split('|'));
-  }, [nodeIdsKey, displayMode, layoutDirection, locked, updateNodeInternals]);
+  }, [nodeIdsKey, displayMode, layoutDirection, layoutTick, locked, updateNodeInternals]);
 
   return null;
 }
@@ -905,6 +905,7 @@ export default function DependencyViewsPanel({
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
   const [isCanvasLocked, setIsCanvasLocked] = useState(false);
   const [isAutoLayouting, setIsAutoLayouting] = useState(false);
+  const [layoutTick, setLayoutTick] = useState(0);
   const [layoutDirection, setLayoutDirection] = useState<LayoutDirection>(() => {
     const stored = getItem<LayoutDirection>(STORAGE_KEYS.GRAPH_LAYOUT_DIRECTION);
     return stored === 'vertical' ? 'vertical' : 'horizontal';
@@ -1329,6 +1330,7 @@ export default function DependencyViewsPanel({
         }),
       });
       await persistNodePositions(positions);
+      setLayoutTick((tick) => tick + 1);
       window.setTimeout(() => {
         reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 260 });
       }, 0);
@@ -1884,6 +1886,7 @@ export default function DependencyViewsPanel({
 
       setNodes(buildNodes(positions));
       setEdges(viewEdges);
+      setLayoutTick((tick) => tick + 1);
       void persistNodePositions(Object.fromEntries(positions));
     })();
 
@@ -2410,7 +2413,7 @@ export default function DependencyViewsPanel({
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
               <CanvasInteractivitySync locked={isCanvasLocked} />
-              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} layoutDirection={layoutDirection} locked={isCanvasLocked} />
+              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} layoutDirection={layoutDirection} layoutTick={layoutTick} locked={isCanvasLocked} />
               <Controls
                 className="!rounded-xl !shadow-md !border-0 !bg-white"
                 onInteractiveChange={(interactive) => setIsCanvasLocked(!interactive)}
