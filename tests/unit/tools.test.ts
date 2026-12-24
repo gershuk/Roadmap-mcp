@@ -885,6 +885,78 @@ describe('Tools', () => {
       expect(listResult.data[0].dimension).toBe('release');
     });
 
+    it('should remove task nodes and edges from every dependency view when the task is deleted', async () => {
+      const project = await createTestProject('Multi Graph Project');
+      const taskA = await createScopedTestTask(project.project.id, 'Task A');
+      const taskB = await createScopedTestTask(project.project.id, 'Task B');
+
+      const firstViewResult = await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'First graph',
+        description: '',
+        verbose: true,
+      });
+      const secondViewResult = await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'Second graph',
+        description: '',
+        verbose: true,
+      });
+
+      expect(firstViewResult.success).toBe(true);
+      expect(secondViewResult.success).toBe(true);
+      if (!firstViewResult.success || !secondViewResult.success) {
+        throw new Error('Failed to create dependency views');
+      }
+
+      for (const viewId of [firstViewResult.data.id, secondViewResult.data.id]) {
+        await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskA.id });
+        await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskB.id });
+        await addDependencyViewEdgeTool.execute({
+          projectId: project.project.id,
+          viewId,
+          fromTaskId: taskA.id,
+          toTaskId: taskB.id,
+        });
+      }
+
+      const beforeResult = await listDependencyViewsTool.execute({
+        projectId: project.project.id,
+        verbose: true,
+      });
+
+      expect(beforeResult.success).toBe(true);
+      if (!beforeResult.success) {
+        throw new Error(beforeResult.error);
+      }
+
+      const revisionsBefore = new Map(beforeResult.data.map((view) => [view.id, view.revision]));
+
+      const deleteResult = await deleteTaskTool.execute({
+        projectId: project.project.id,
+        taskId: taskA.id,
+      });
+
+      expect(deleteResult.success).toBe(true);
+
+      const afterResult = await listDependencyViewsTool.execute({
+        projectId: project.project.id,
+        verbose: true,
+      });
+
+      expect(afterResult.success).toBe(true);
+      if (!afterResult.success) {
+        throw new Error(afterResult.error);
+      }
+
+      expect(afterResult.data).toHaveLength(2);
+      for (const view of afterResult.data) {
+        expect(view.nodes.map((node) => node.taskId)).toEqual([taskB.id]);
+        expect(view.edges).toHaveLength(0);
+        expect(view.revision).toBe((revisionsBefore.get(view.id) ?? 0) + 1);
+      }
+    });
+
     it('should add tasks, connect them, analyze graph, and delete edges and nodes', async () => {
       const project = await createTestProject('Dependency Project');
       const taskA = await createScopedTestTask(project.project.id, 'Design API');

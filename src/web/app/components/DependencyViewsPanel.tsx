@@ -37,6 +37,7 @@ import TaskDescriptionModal, { type TaskTagOption, type TaskUpdatePatch } from '
 import SelectMenu, { type SelectMenuItem } from './SelectMenu.js';
 import TaskFormFields, { type TaskFormValues } from './TaskFormFields.js';
 import EdgeDescriptionModal from './EdgeDescriptionModal.js';
+import ConfirmModal from './ConfirmModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -237,7 +238,7 @@ interface TaskNodeData extends Record<string, unknown> {
   displayMode: DisplayMode;
   layoutDirection: LayoutDirection;
   onAddNext: (taskId: string) => void;
-  onDeleteTask: (taskId: string) => void;
+  onDeleteRequest: (taskId: string) => void;
   onClearSelection: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
   onPriorityChange: (taskId: string, priority: string) => void;
@@ -655,7 +656,7 @@ function LayoutedEdgeComponent({
 function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const task = data.task as TaskItem;
   const tagMap = data.tagMap as Record<string, TagItem>;
-  const onDeleteTask = data.onDeleteTask as (taskId: string) => void;
+  const onDeleteRequest = data.onDeleteRequest as (taskId: string) => void;
   const onClearSelection = data.onClearSelection as () => void;
   const isDone = data.isDone as boolean;
   const isReady = data.isReady as boolean;
@@ -779,9 +780,9 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              onDeleteTask(task.id);
+              onDeleteRequest(task.id);
             }}
-            title="Delete task"
+            title="Delete node"
             className="rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-rose-600"
           >
             Delete
@@ -927,11 +928,11 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
           <button
             type="button"
             className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
-            title="Delete task"
-            aria-label="Delete task"
+            title="Delete node"
+            aria-label="Delete node"
             onClick={(event) => {
               event.stopPropagation();
-              onDeleteTask(task.id);
+              onDeleteRequest(task.id);
             }}
           >
             <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1040,6 +1041,11 @@ export default function DependencyViewsPanel({
   const [createTemplateError, setCreateTemplateError] = useState('');
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [nodeDeletePrompt, setNodeDeletePrompt] = useState<{ taskId: string; title: string } | null>(null);
+  const [taskDeletePrompt, setTaskDeletePrompt] = useState<{ taskId: string; title: string } | null>(null);
+  const [deletePromptError, setDeletePromptError] = useState('');
+  const [isDeletingNode, setIsDeletingNode] = useState(false);
+  const [isDeletingTask, setIsDeletingTask] = useState(false);
   const [descriptionTask, setDescriptionTask] = useState<{
     id: string;
     title: string;
@@ -1999,24 +2005,75 @@ export default function DependencyViewsPanel({
     setSelectedEdgeId(null);
   }, []);
 
-  const handleDeleteTaskRequest = useCallback((taskId: string) => {
+  const handleDeleteNodeRequest = useCallback((taskId: string) => {
     if (isCanvasLockedRef.current) {
       return;
     }
     const task = tasks.find((item) => item.id === taskId);
-    const title = task?.title ?? taskId;
 
-    if (!window.confirm(`Delete task "${title}"? Its description file and graph nodes will be removed.`)) {
+    setDeletePromptError('');
+    setNodeDeletePrompt({ taskId, title: task?.title ?? taskId });
+  }, [tasks]);
+
+  const handleConfirmNodeDelete = useCallback(async () => {
+    if (!nodeDeletePrompt) {
       return;
     }
 
-    void (async () => {
-      const deleted = await onDeleteTask(taskId);
-      if (deleted) {
-        setSelectedNodeId(null);
+    const pid = projectIdRef.current;
+    const gid = selectedGraphIdRef.current;
+    if (!pid || !gid) {
+      return;
+    }
+
+    setIsDeletingNode(true);
+    setDeletePromptError('');
+    try {
+      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes/${nodeDeletePrompt.taskId}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json() as {
+        success?: boolean;
+        data?: DependencyView | DependencyViewMutationResponse;
+        error?: string;
+      };
+      const nextView = normalizeDependencyView(payload.data);
+      if (!res.ok || !payload.success || !nextView) {
+        setDeletePromptError(payload.error ?? 'Failed to remove node from the graph');
+        return;
       }
-    })();
-  }, [tasks, onDeleteTask]);
+
+      setCurrentView(nextView);
+      setSelectedNodeId(null);
+      setNodeDeletePrompt(null);
+      setTaskDeletePrompt({ taskId: nodeDeletePrompt.taskId, title: nodeDeletePrompt.title });
+    } catch (error) {
+      setDeletePromptError(error instanceof Error ? error.message : 'Failed to remove node from the graph');
+    } finally {
+      setIsDeletingNode(false);
+    }
+  }, [nodeDeletePrompt]);
+
+  const handleConfirmTaskDelete = useCallback(async () => {
+    if (!taskDeletePrompt) {
+      return;
+    }
+
+    setIsDeletingTask(true);
+    setDeletePromptError('');
+    try {
+      const deleted = await onDeleteTask(taskDeletePrompt.taskId);
+      if (!deleted) {
+        setDeletePromptError('Failed to delete task');
+        return;
+      }
+
+      setSelectedNodeId(null);
+      setTaskDeletePrompt(null);
+    } finally {
+      setIsDeletingTask(false);
+    }
+  }, [taskDeletePrompt, onDeleteTask]);
 
   // Rebuild ReactFlow graph whenever the view or task list changes
   useEffect(() => {
@@ -2071,7 +2128,7 @@ export default function DependencyViewsPanel({
           displayMode,
           layoutDirection,
           onAddNext: handleAddNext,
-          onDeleteTask: handleDeleteTaskRequest,
+          onDeleteRequest: handleDeleteNodeRequest,
           onClearSelection: handleClearSelection,
           onStatusChange: handleTaskStatusChange,
           onPriorityChange: handleTaskPriorityChange,
@@ -2152,7 +2209,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleEdgeEditRequest, handleReverseEdge, handleDeleteEdge, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, isUpdatingEdge, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteNodeRequest, handleEdgeEditRequest, handleReverseEdge, handleDeleteEdge, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, isUpdatingEdge, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -2242,13 +2299,13 @@ export default function DependencyViewsPanel({
         return;
       }
 
-      if (descriptionTask || edgeDescription) {
+      if (descriptionTask || edgeDescription || nodeDeletePrompt || taskDeletePrompt) {
         return;
       }
 
       if (selectedNodeId) {
         event.preventDefault();
-        handleDeleteTaskRequest(selectedNodeId);
+        handleDeleteNodeRequest(selectedNodeId);
         return;
       }
 
@@ -2260,7 +2317,7 @@ export default function DependencyViewsPanel({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNodeId, selectedEdgeId, descriptionTask, edgeDescription, handleDeleteTaskRequest, handleDeleteEdge]);
+  }, [selectedNodeId, selectedEdgeId, descriptionTask, edgeDescription, nodeDeletePrompt, taskDeletePrompt, handleDeleteNodeRequest, handleDeleteEdge]);
 
   const handleExportImage = useCallback(async () => {
     const viewport = reactFlowWrapperRef.current?.querySelector('.react-flow__viewport');
@@ -3130,6 +3187,46 @@ export default function DependencyViewsPanel({
               return;
             }
             setViewReloadTick((tick) => tick + 1);
+          }}
+        />
+      )}
+
+      {nodeDeletePrompt && (
+        <ConfirmModal
+          title="Remove node"
+          message={(
+            <>
+              Remove node &ldquo;{nodeDeletePrompt.title}&rdquo; from this graph?
+            </>
+          )}
+          confirmLabel="Remove node"
+          cancelLabel="Cancel"
+          isBusy={isDeletingNode}
+          error={isDeletingNode ? '' : deletePromptError}
+          onConfirm={() => { void handleConfirmNodeDelete(); }}
+          onCancel={() => {
+            setNodeDeletePrompt(null);
+            setDeletePromptError('');
+          }}
+        />
+      )}
+
+      {taskDeletePrompt && (
+        <ConfirmModal
+          title="Delete task"
+          message={(
+            <>
+              Delete task &ldquo;{taskDeletePrompt.title}&rdquo; from the project? Its description file will be removed and its nodes will disappear from every graph.
+            </>
+          )}
+          confirmLabel="Delete task"
+          cancelLabel="Keep task"
+          isBusy={isDeletingTask}
+          error={isDeletingTask ? '' : deletePromptError}
+          onConfirm={() => { void handleConfirmTaskDelete(); }}
+          onCancel={() => {
+            setTaskDeletePrompt(null);
+            setDeletePromptError('');
           }}
         />
       )}
