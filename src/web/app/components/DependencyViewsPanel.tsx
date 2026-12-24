@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ReactFlow,
@@ -130,6 +130,7 @@ interface DependencyViewsPanelProps {
   isGraphListCollapsed: boolean;
   onGraphListCollapsedChange: (collapsed: boolean) => void;
   leadingOverlayCount?: number;
+  canvasOverlay?: ReactNode;
 }
 
 type SavedGraphSelections = Record<string, string>;
@@ -836,6 +837,7 @@ export default function DependencyViewsPanel({
   isGraphListCollapsed,
   onGraphListCollapsedChange,
   leadingOverlayCount = 0,
+  canvasOverlay,
 }: DependencyViewsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
@@ -2059,7 +2061,8 @@ export default function DependencyViewsPanel({
 
   if (!projectId) {
     return (
-      <div className="flex items-center justify-center h-96">
+      <div className="relative flex min-h-[60vh] flex-1 items-center justify-center">
+        {canvasOverlay}
         <div className="text-center text-slate-400">
           <div className="text-5xl mb-4">🖥️</div>
           <p className="font-semibold text-slate-500">Select a project to manage dependency graphs</p>
@@ -2162,6 +2165,7 @@ export default function DependencyViewsPanel({
 
       {/* Main Canvas */}
       <div ref={reactFlowWrapperRef} className={`roadmap-graph relative min-h-[60vh] flex-1 overflow-hidden bg-slate-50 lg:min-h-0 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+        {canvasOverlay}
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">

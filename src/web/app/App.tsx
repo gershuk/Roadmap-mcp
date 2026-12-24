@@ -1385,6 +1385,35 @@ const App: React.FC = () => {
     );
   };
 
+  const panelToggleOverlay = overlayToggleCount > 0
+    ? (
+      <div className="absolute left-3 top-3 z-30 flex items-center gap-2">
+        {isSidebarCollapsed && (
+          <button
+            type="button"
+            onClick={() => setIsProjectSidebarCollapsed(false)}
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
+            title="Show projects"
+            aria-label="Show projects"
+          >
+            <FolderToggleIcon />
+          </button>
+        )}
+        {showGraphsToggle && (
+          <button
+            type="button"
+            onClick={() => setIsGraphListCollapsed(false)}
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
+            title="Show graphs"
+            aria-label="Show graphs"
+          >
+            <GraphToggleIcon />
+          </button>
+        )}
+      </div>
+    )
+    : null;
+
   return (
     <div className="flex min-h-[100dvh] flex-col bg-emerald-50/50 p-3 sm:p-6 lg:h-[100dvh] lg:overflow-hidden">
       <header className="mb-3 flex flex-col gap-3 sm:mb-5 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
@@ -1672,32 +1701,7 @@ const App: React.FC = () => {
               </div>
             </div>
           )}
-          {overlayToggleCount > 0 && (
-            <div className="absolute left-3 top-3 z-30 flex items-center gap-2">
-              {isSidebarCollapsed && (
-                <button
-                  type="button"
-                  onClick={() => setIsProjectSidebarCollapsed(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
-                  title="Show projects"
-                  aria-label="Show projects"
-                >
-                  <FolderToggleIcon />
-                </button>
-              )}
-              {showGraphsToggle && (
-                <button
-                  type="button"
-                  onClick={() => setIsGraphListCollapsed(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
-                  title="Show graphs"
-                  aria-label="Show graphs"
-                >
-                  <GraphToggleIcon />
-                </button>
-              )}
-            </div>
-          )}
+          {workspaceMode === 'kanban' && panelToggleOverlay}
           {importStatus && (
             <div
               className={`absolute top-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 transition-all ${
@@ -1787,6 +1791,7 @@ const App: React.FC = () => {
               isGraphListCollapsed={isGraphListCollapsed}
               onGraphListCollapsedChange={setIsGraphListCollapsed}
               leadingOverlayCount={overlayToggleCount}
+              canvasOverlay={panelToggleOverlay}
               displayMode={cardMode}
               tags={tagsWithTaskCounts.map((tag) => ({
                 id: tag.id,
