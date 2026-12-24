@@ -381,6 +381,76 @@ function buildTagNameMap(tags: Array<{ id: string; name: string }>): Map<string,
   return new Map(tags.map(tag => [tag.id, tag.name]));
 }
 
+interface TaskDependencyReference {
+  viewId: string;
+  viewName: string;
+  taskId: string;
+  title: string;
+  description: string | null;
+}
+
+/**
+ * Collect incoming and outgoing edges of a task across every dependency view
+ */
+function collectTaskDependencies(
+  projectData: { tasks: Array<{ id: string; title: string }>; dependencyViews?: Array<{ id: string; name: string; edges: Array<{ fromTaskId: string; toTaskId: string; description?: string | null }> }> },
+  taskId: string
+): { blockedBy: TaskDependencyReference[]; blocks: TaskDependencyReference[] } {
+  const titleByTaskId = new Map(projectData.tasks.map(task => [task.id, task.title]));
+  const blockedBy: TaskDependencyReference[] = [];
+  const blocks: TaskDependencyReference[] = [];
+
+  for (const view of projectData.dependencyViews ?? []) {
+    for (const edge of view.edges) {
+      const description = edge.description ?? null;
+      if (edge.toTaskId === taskId) {
+        blockedBy.push({
+          viewId: view.id,
+          viewName: view.name,
+          taskId: edge.fromTaskId,
+          title: titleByTaskId.get(edge.fromTaskId) ?? edge.fromTaskId,
+          description,
+        });
+      }
+      if (edge.fromTaskId === taskId) {
+        blocks.push({
+          viewId: view.id,
+          viewName: view.name,
+          taskId: edge.toTaskId,
+          title: titleByTaskId.get(edge.toTaskId) ?? edge.toTaskId,
+          description,
+        });
+      }
+    }
+  }
+
+  return { blockedBy, blocks };
+}
+
+/**
+ * Collect unique task IDs a task is blocked by and blocks, without descriptions
+ */
+function collectTaskDependencyIds(
+  projectData: { dependencyViews?: Array<{ edges: Array<{ fromTaskId: string; toTaskId: string }> }> },
+  taskId: string
+): { blockedBy: string[]; blocks: string[] } {
+  const blockedBy = new Set<string>();
+  const blocks = new Set<string>();
+
+  for (const view of projectData.dependencyViews ?? []) {
+    for (const edge of view.edges) {
+      if (edge.toTaskId === taskId) {
+        blockedBy.add(edge.fromTaskId);
+      }
+      if (edge.fromTaskId === taskId) {
+        blocks.add(edge.toTaskId);
+      }
+    }
+  }
+
+  return { blockedBy: [...blockedBy], blocks: [...blocks] };
+}
+
 /**
  * Get the markdown description file of a task as plain text
  */
@@ -444,6 +514,7 @@ async function getTaskMetaResource(
       completedAt: task.completedAt,
       descriptionPath: description ? description.path : null,
     },
+    dependencies: collectTaskDependencies(projectData, taskId),
     taskFileUri: `roadmap://project/${projectId}/tasks/${taskId}`,
   };
 
@@ -483,6 +554,8 @@ async function getProjectTasksWithContentResource(
     completedAt: string | null;
     descriptionPath: string | null;
     descriptionContent: string | null;
+    blockedBy: string[];
+    blocks: string[];
   }> = [];
 
   for (const task of projectData.tasks) {
@@ -503,6 +576,7 @@ async function getProjectTasksWithContentResource(
       completedAt: task.completedAt,
       descriptionPath: description ? description.path : null,
       descriptionContent: description ? description.content : null,
+      ...collectTaskDependencyIds(projectData, task.id),
     });
   }
 

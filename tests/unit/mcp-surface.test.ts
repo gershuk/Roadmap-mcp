@@ -205,10 +205,37 @@ describe('MCP resources and prompts surface', () => {
     expect(metaData.taskFileUri).toBe(`roadmap://project/${projectId}/tasks/${firstTaskId}`);
     expect(metaData.task).not.toHaveProperty('descriptionContent');
 
+    const metaWithDeps = JSON.parse(meta!.text) as {
+      dependencies: {
+        blockedBy: Array<{ viewId: string; viewName: string; taskId: string; title: string; description: string | null }>;
+        blocks: Array<{ viewId: string; viewName: string; taskId: string; title: string; description: string | null }>;
+      };
+    };
+    expect(metaWithDeps.dependencies.blockedBy).toEqual([]);
+    expect(metaWithDeps.dependencies.blocks).toEqual([
+      {
+        viewId,
+        viewName: 'Main graph',
+        taskId: secondTaskId,
+        title: 'Second',
+        description: 'Second depends on first',
+      },
+    ]);
+
+    const secondMeta = await handleResourceRequest(`roadmap://project/${projectId}/tasks/${secondTaskId}/meta`);
+    expect(secondMeta).not.toBeNull();
+    const secondMetaData = JSON.parse(secondMeta!.text) as {
+      dependencies: { blockedBy: Array<{ taskId: string; title: string }>; blocks: Array<{ taskId: string }> };
+    };
+    expect(secondMetaData.dependencies.blockedBy).toHaveLength(1);
+    expect(secondMetaData.dependencies.blockedBy[0].taskId).toBe(firstTaskId);
+    expect(secondMetaData.dependencies.blockedBy[0].title).toBe('First');
+    expect(secondMetaData.dependencies.blocks).toEqual([]);
+
     const full = await handleResourceRequest(`roadmap://project/${projectId}/tasks-full`);
     expect(full).not.toBeNull();
     const fullData = JSON.parse(full!.text) as {
-      tasks: Array<{ id: string; title: string; tags: string[]; descriptionContent: string | null }>;
+      tasks: Array<{ id: string; title: string; tags: string[]; descriptionContent: string | null; blockedBy: string[]; blocks: string[] }>;
       summary: { total: number; todo: number; done: number };
       totalCount: number;
     };
@@ -218,6 +245,11 @@ describe('MCP resources and prompts surface', () => {
     const first = fullData.tasks.find((task) => task.id === firstTaskId);
     expect(first?.tags).toEqual(['frontend']);
     expect(first?.descriptionContent).toContain('First');
+    expect(first?.blocks).toEqual([secondTaskId]);
+    expect(first?.blockedBy).toEqual([]);
+    const second = fullData.tasks.find((task) => task.id === secondTaskId);
+    expect(second?.blockedBy).toEqual([firstTaskId]);
+    expect(second?.blocks).toEqual([]);
     expect(fullData.tasks.every((task) => typeof task.descriptionContent === 'string')).toBe(true);
 
     expect(await handleResourceRequest(`roadmap://project/${projectId}/tasks/missing-task`)).toBeNull();

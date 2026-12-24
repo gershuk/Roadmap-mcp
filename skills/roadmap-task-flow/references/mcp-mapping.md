@@ -14,7 +14,7 @@
 - `roadmap://project/{projectId}` to inspect project context (tasks, tags, dependency view summaries)
 - `roadmap://project/{projectId}/tasks` to understand current backlog state
 - `roadmap://project/{projectId}/tasks-full` to read every task with metadata and its markdown body
-- `roadmap://project/{projectId}/tasks/{taskId}` for one task file as markdown, `.../tasks/{taskId}/meta` for its full state without the body
+- `roadmap://project/{projectId}/tasks/{taskId}` for one task file as markdown, `.../tasks/{taskId}/meta` for its full state without the body (including the dependency edges that touch the task and why they exist)
 - `roadmap://project/{projectId}/progress` to check progress and overdue work
 - `roadmap://project-templates` and `roadmap://task-templates` to see reusable starting points
 
