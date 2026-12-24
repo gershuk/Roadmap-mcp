@@ -1073,7 +1073,7 @@ export default function DependencyViewsPanel({
     }
 
     const timer = window.setTimeout(() => {
-      reactFlowWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      reactFlowWrapperRef.current?.scrollIntoView({ block: 'start' });
     }, 260);
     return () => window.clearTimeout(timer);
   }, [selectedGraphId]);
@@ -2215,7 +2215,7 @@ export default function DependencyViewsPanel({
       </aside>
 
       {/* Main Canvas */}
-      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative min-h-[60vh] flex-1 overflow-hidden bg-slate-50 lg:min-h-0 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative h-[60vh] flex-none overflow-hidden bg-slate-50 lg:h-auto lg:min-h-0 lg:flex-1 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
         {canvasOverlay}
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
@@ -2368,7 +2368,7 @@ export default function DependencyViewsPanel({
               zoomOnDoubleClick={false}
               fitView
               fitViewOptions={{ padding: 0.2 }}
-              minZoom={0.2}
+              minZoom={0.1}
               maxZoom={2}
               deleteKeyCode={null}
             >

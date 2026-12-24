@@ -308,7 +308,7 @@ const App: React.FC = () => {
     }
 
     const timer = window.setTimeout(() => {
-      document.querySelector('main .roadmap-graph')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.querySelector('main .roadmap-graph')?.scrollIntoView({ block: 'start' });
     }, 320);
     return () => window.clearTimeout(timer);
   }, [isDesktop, workspaceMode, selectedProject]);
