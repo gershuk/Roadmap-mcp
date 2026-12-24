@@ -5,7 +5,7 @@ import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
 import {
-  addTaskToDependencyViewTool,
+  addTaskTool,
   createDependencyViewTool,
   createTaskTool,
   createTagTool,
@@ -62,7 +62,7 @@ describe('graph node fields through MCP tools', () => {
     if (!viewResult.success) return;
     const viewId = (viewResult.data as { id: string }).id;
 
-    const addResult = await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId });
+    const addResult = await addTaskTool.execute({ projectId, viewId, taskId });
     expect(addResult.success).toBe(true);
 
     const nodeResult = await updateDependencyViewNodeTool.execute({

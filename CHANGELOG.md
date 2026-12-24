@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Tools**: Renamed `remove_dependency_view_edge` to `remove_edge`, `add_task_to_dependency_view` to `add_task` and `remove_task_from_dependency_view` to `remove_task`, so the tool names match the graph vocabulary (exported symbols are `removeEdgeTool`, `addTaskTool` and `removeTaskTool`)
 - **Skills**: `get_next_tasks` is now mandatory before recommending or starting any task in the task-flow and planning-view skills, and `list_tasks` with `readyOnly: true` is only a fallback when `get_next_tasks` is unavailable
 
 ## [0.4.0] - 2026-12-25

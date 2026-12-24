@@ -9,7 +9,7 @@ import { createTaskTool, listTasksTool, updateTaskTool } from '../../src/tools/t
 import { getNextTasksTool } from '../../src/tools/next-task-tools.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   createDependencyViewTool,
 } from '../../src/tools/dependency-view-tools.js';
 
@@ -59,7 +59,7 @@ describe('task readiness and next task recommendations', () => {
     viewId = viewResult.data.id;
 
     for (const taskId of [taskA, taskB, taskC]) {
-      await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId });
+      await addTaskTool.execute({ projectId, viewId, taskId });
     }
     await addDependencyViewEdgeTool.execute({
       projectId,

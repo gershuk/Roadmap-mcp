@@ -29,13 +29,13 @@ import {
 } from '../../src/tools/tag-tools.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   analyzeDependencyViewTool,
   createDependencyViewTool,
   deleteDependencyViewTool,
   listDependencyViewsTool,
-  removeDependencyViewEdgeTool,
-  removeTaskFromDependencyViewTool,
+  removeEdgeTool,
+  removeTaskTool,
   updateDependencyViewEdgeTool,
 } from '../../src/tools/dependency-view-tools.js';
 
@@ -904,12 +904,12 @@ describe('Tools', () => {
 
       const viewId = createViewResult.data.id;
 
-      await addTaskToDependencyViewTool.execute({
+      await addTaskTool.execute({
         projectId: project.project.id,
         viewId,
         taskId: taskA.id,
       });
-      await addTaskToDependencyViewTool.execute({
+      await addTaskTool.execute({
         projectId: project.project.id,
         viewId,
         taskId: taskB.id,
@@ -945,7 +945,7 @@ describe('Tools', () => {
       expect(analysisResult.data.readyTaskIds).toEqual([taskA.id]);
       expect(analysisResult.data.blockedTaskIds).toEqual([taskB.id]);
 
-      const removeEdgeResult = await removeDependencyViewEdgeTool.execute({
+      const removeEdgeResult = await removeEdgeTool.execute({
         projectId: project.project.id,
         viewId,
         edgeId,
@@ -959,7 +959,7 @@ describe('Tools', () => {
 
       expect(removeEdgeResult.data.edges).toHaveLength(0);
 
-      const removeNodeResult = await removeTaskFromDependencyViewTool.execute({
+      const removeNodeResult = await removeTaskTool.execute({
         projectId: project.project.id,
         viewId,
         taskId: taskA.id,
@@ -998,12 +998,12 @@ describe('Tools', () => {
         throw new Error(createViewResult.error);
       }
 
-      await addTaskToDependencyViewTool.execute({
+      await addTaskTool.execute({
         projectId: project.project.id,
         viewId: createViewResult.data.id,
         taskId: taskA.id,
       });
-      await addTaskToDependencyViewTool.execute({
+      await addTaskTool.execute({
         projectId: project.project.id,
         viewId: createViewResult.data.id,
         taskId: taskB.id,
@@ -1059,8 +1059,8 @@ describe('Tools', () => {
       }
 
       const viewId = createViewResult.data.id;
-      await addTaskToDependencyViewTool.execute({ projectId: project.project.id, viewId, taskId: taskA.id });
-      await addTaskToDependencyViewTool.execute({ projectId: project.project.id, viewId, taskId: taskB.id });
+      await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskA.id });
+      await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskB.id });
       await addDependencyViewEdgeTool.execute({
         projectId: project.project.id,
         viewId,

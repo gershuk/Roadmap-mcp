@@ -8,7 +8,7 @@ import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool } from '../../src/tools/task-tools.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   createDependencyViewTool,
   getDependencyViewTool,
   layoutDependencyViewTool,
@@ -58,8 +58,8 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     expect(viewResult.success).toBe(true);
     const viewId = viewResult.data.id;
 
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskA.data.id });
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskB.data.id });
+    await addTaskTool.execute({ projectId, viewId, taskId: taskA.data.id });
+    await addTaskTool.execute({ projectId, viewId, taskId: taskB.data.id });
     await addDependencyViewEdgeTool.execute({
       projectId,
       viewId,
@@ -113,8 +113,8 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     expect(viewResult.success).toBe(true);
     const viewId = viewResult.data.id;
 
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskA.data.id });
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskB.data.id });
+    await addTaskTool.execute({ projectId, viewId, taskId: taskA.data.id });
+    await addTaskTool.execute({ projectId, viewId, taskId: taskB.data.id });
     await addDependencyViewEdgeTool.execute({
       projectId,
       viewId,

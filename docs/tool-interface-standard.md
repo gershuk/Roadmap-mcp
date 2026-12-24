@@ -219,13 +219,13 @@ Defined in `src/tools/dependency-view-tools.ts`.
 | `get_dependency_view` | `projectId`, `viewId`, `verbose?` | hydrated agent view by default |
 | `update_dependency_view` | `projectId`, `viewId` plus changed fields | updated summary |
 | `delete_dependency_view` | `projectId`, `viewId` | `{ deleted: true }` |
-| `add_task_to_dependency_view` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
+| `add_task` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
 | `update_dependency_view_node` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
 | `batch_update_dependency_view_nodes` | `projectId`, `viewId`, `nodes[]` | mutation summary with `changes` |
-| `remove_task_from_dependency_view` | `projectId`, `viewId`, `taskId` | mutation summary with `changes` |
+| `remove_task` | `projectId`, `viewId`, `taskId` | mutation summary with `changes` |
 | `add_dependency_view_edge` | `projectId`, `viewId`, `fromTaskId`, `toTaskId` | mutation summary with `changes` |
 | `update_dependency_view_edge` | `projectId`, `viewId`, `edgeId`, optional task endpoints | mutation summary with `changes` |
-| `remove_dependency_view_edge` | `projectId`, `viewId`, `edgeId` | mutation summary with `changes` |
+| `remove_edge` | `projectId`, `viewId`, `edgeId` | mutation summary with `changes` |
 | `layout_dependency_view` | `projectId`, `viewId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes` |
 | `analyze_dependency_view` | `projectId`, `viewId` | dependency analysis |
 

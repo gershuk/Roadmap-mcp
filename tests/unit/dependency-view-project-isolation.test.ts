@@ -9,7 +9,7 @@ import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool } from '../../src/tools/task-tools.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   createDependencyViewTool,
   getDependencyViewTool,
   updateDependencyViewNodeTool,
@@ -72,7 +72,7 @@ describe('dependency view project isolation', () => {
   });
 
   it('rejects adding a task from another project to a view', async () => {
-    const result = await addTaskToDependencyViewTool.execute({ projectId: projectA, viewId: viewA, taskId: taskB });
+    const result = await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskB });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.code).toBe('NOT_FOUND');
@@ -90,7 +90,7 @@ describe('dependency view project isolation', () => {
   });
 
   it('rejects edges that reference tasks of another project', async () => {
-    await addTaskToDependencyViewTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
+    await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
 
     const result = await addDependencyViewEdgeTool.execute({
       projectId: projectA,
@@ -124,7 +124,7 @@ describe('dependency view project isolation', () => {
   });
 
   it('does not expose foreign task nodes in the hydrated view', async () => {
-    await addTaskToDependencyViewTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
+    await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
 
     const data = await storage.readProject(projectA);
     expect(data).not.toBeNull();

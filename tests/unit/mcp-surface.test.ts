@@ -9,7 +9,7 @@ import { createTagTool } from '../../src/tools/tag-tools.js';
 import { createTaskTool, updateTaskTool } from '../../src/tools/task-tools.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   createDependencyViewTool,
 } from '../../src/tools/dependency-view-tools.js';
 import {
@@ -72,8 +72,8 @@ describe('MCP resources and prompts surface', () => {
     expect(viewResult.success).toBe(true);
     viewId = viewResult.data.id;
 
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: firstTaskId });
-    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: secondTaskId });
+    await addTaskTool.execute({ projectId, viewId, taskId: firstTaskId });
+    await addTaskTool.execute({ projectId, viewId, taskId: secondTaskId });
     await addDependencyViewEdgeTool.execute({
       projectId,
       viewId,

@@ -275,8 +275,8 @@ export const deleteDependencyViewTool = {
   },
 };
 
-export const addTaskToDependencyViewTool = {
-  name: 'add_task_to_dependency_view',
+export const addTaskTool = {
+  name: 'add_task',
   description: 'Add an existing task into a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
@@ -472,8 +472,8 @@ export const batchUpdateDependencyViewNodesTool = {
   },
 };
 
-export const removeTaskFromDependencyViewTool = {
-  name: 'remove_task_from_dependency_view',
+export const removeTaskTool = {
+  name: 'remove_task',
   description: 'Remove a task node from a dependency planning view. Connected edges are removed too. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
@@ -526,8 +526,8 @@ export const addDependencyViewEdgeTool = {
   },
 };
 
-export const removeDependencyViewEdgeTool = {
-  name: 'remove_dependency_view_edge',
+export const removeEdgeTool = {
+  name: 'remove_edge',
   description: 'Remove a dependency edge from a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),

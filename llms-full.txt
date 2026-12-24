@@ -224,13 +224,13 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `get_dependency_view`
 - `update_dependency_view`
 - `delete_dependency_view`
-- `add_task_to_dependency_view`
+- `add_task`
 - `update_dependency_view_node`
 - `batch_update_dependency_view_nodes`
-- `remove_task_from_dependency_view`
+- `remove_task`
 - `add_dependency_view_edge`
 - `update_dependency_view_edge`
-- `remove_dependency_view_edge`
+- `remove_edge`
 - `layout_dependency_view`
 - `analyze_dependency_view`
 

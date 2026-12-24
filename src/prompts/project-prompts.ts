@@ -551,7 +551,7 @@ export function getBuildPlanningViewPrompt(projectId?: string, focus?: string): 
 1. **Read the project state**: use get_project and list_tasks (set includeCompleted when finished work belongs to the slice).
 2. **Pick the task subset**: include only tasks that need dependency clarity together. Keep every node atomic; if a task is too large, split it with create_task first and connect the pieces with edges instead of nesting subtasks.
 3. **Create the view**: use create_dependency_view with a clear name and a description that explains the purpose of this slice (optional dimension).
-4. **Add nodes**: add the selected tasks with add_task_to_dependency_view, or batch_update_dependency_view_nodes when several nodes need coordinates, collapsed or note values.
+4. **Add nodes**: add the selected tasks with add_task, or batch_update_dependency_view_nodes when several nodes need coordinates, collapsed or note values.
 5. **Describe relationships**: add edges with add_dependency_view_edge only where the order really matters and always pass a description that explains why the dependency exists. Never add an edge without a reason.
 6. **Arrange and analyze**: run layout_dependency_view (choose the direction that reads better: horizontal or vertical), then analyze_dependency_view to see topological layers, ready, blocked, root, leaf and isolated tasks.
 7. **Report the result**: view name and purpose, included tasks, edges with their reasons, and what is ready versus blocked right now.
@@ -613,8 +613,8 @@ export function getRefinePlanningViewPrompt(projectId?: string, viewId?: string)
 1. **Read the view**: use get_dependency_view (add verbose=true when raw node coordinates or edge internals are needed).
 2. **Analyze structure**: run analyze_dependency_view to get topological layers plus ready, blocked, root, leaf and isolated tasks.
 3. **Audit edge descriptions**: every edge must explain why the dependency exists. Fill missing or vague descriptions with update_dependency_view_edge.
-4. **Fix relationships**: add missing implied dependencies with add_dependency_view_edge, reverse edges that contradict the real order with update_dependency_view_edge, and remove obsolete or duplicated edges with remove_dependency_view_edge.
-5. **Check the node set**: remove tasks that do not belong in this slice with remove_task_from_dependency_view and add missing tasks with add_task_to_dependency_view.
+4. **Fix relationships**: add missing implied dependencies with add_dependency_view_edge, reverse edges that contradict the real order with update_dependency_view_edge, and remove obsolete or duplicated edges with remove_edge.
+5. **Check the node set**: remove tasks that do not belong in this slice with remove_task and add missing tasks with add_task.
 6. **Check node fields**: priority and tags live on the task, so update them through update_dependency_view_node (or update_task) when the plan changed.
 7. **Re-layout**: run layout_dependency_view when the structure changed so the graph stays readable.
 8. **Report the result**: what changed and what is ready versus blocked now.
@@ -725,7 +725,7 @@ Split only when the task carries more than one responsibility, more than one ver
 2. **Identify outcomes**: list the independent, verifiable outcomes hidden inside the task. Each outcome becomes one atomic task with one responsibility and one reason to change.
 3. **Create the new tasks**: for each outcome call create_task with a complete task file body using the template (Goal, Context, Scope in/out, Acceptance criteria, Implementation notes, Risks and open questions, Verification). Tags must be existing tag IDs, so list_tags first and create_tag for missing ones.
 4. **Narrow the original task**: keep exactly one outcome in the original task and rewrite its description with update_task, so no work is duplicated between the original and the new tasks.
-5. **Express the order**: dependencies live in planning views. Reuse an existing view with list_dependency_views or create one with create_dependency_view, add the tasks with add_task_to_dependency_view, and connect them with add_dependency_view_edge. Every edge needs a description that explains why the dependency exists.
+5. **Express the order**: dependencies live in planning views. Reuse an existing view with list_dependency_views or create one with create_dependency_view, add the tasks with add_task, and connect them with add_dependency_view_edge. Every edge needs a description that explains why the dependency exists.
 6. **Arrange and analyze**: run layout_dependency_view (horizontal or vertical) and analyze_dependency_view to confirm the order and find ready versus blocked work.
 7. **Report the split**: the tasks that were created, how the original task was narrowed, and the edges with their reasons.
 

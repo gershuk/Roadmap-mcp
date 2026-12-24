@@ -7,13 +7,13 @@ import * as path from 'path';
 import type { DependencyView, ProjectData } from '../../src/models/index.js';
 import {
   addDependencyViewEdgeTool,
-  addTaskToDependencyViewTool,
+  addTaskTool,
   batchUpdateDependencyViewNodesTool,
   createDependencyViewTool,
   getDependencyViewTool,
   listDependencyViewsTool,
-  removeDependencyViewEdgeTool,
-  removeTaskFromDependencyViewTool,
+  removeEdgeTool,
+  removeTaskTool,
   updateDependencyViewEdgeTool,
   updateDependencyViewNodeTool,
 } from '../../src/tools/dependency-view-tools.js';
@@ -116,7 +116,7 @@ describe('dependency view tool read model', () => {
       verbose: true,
     })) as DependencyView;
 
-    expectSuccess(await addTaskToDependencyViewTool.execute({
+    expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: taskA.id,
@@ -125,7 +125,7 @@ describe('dependency view tool read model', () => {
       collapsed: true,
       note: 'Hidden from Agent by default',
     }));
-    expectSuccess(await addTaskToDependencyViewTool.execute({
+    expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: taskB.id,
@@ -229,7 +229,7 @@ describe('dependency view tool read model', () => {
       verbose: true,
     })) as DependencyView;
 
-    expectSuccess(await addTaskToDependencyViewTool.execute({
+    expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: task.id,
@@ -265,7 +265,7 @@ describe('dependency view tool read model', () => {
       verbose: true,
     })) as DependencyView;
 
-    expectSuccess(await addTaskToDependencyViewTool.execute({
+    expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: task.id,
@@ -355,7 +355,7 @@ describe('dependency view tool read model', () => {
       verbose: true,
     })) as DependencyView;
 
-    const addNodeResult = expectSuccess(await addTaskToDependencyViewTool.execute({
+    const addNodeResult = expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: taskA.id,
@@ -375,7 +375,7 @@ describe('dependency view tool read model', () => {
     };
     expect(batchNodeResult.changes.updatedNodeIds).toEqual([taskA.id]);
 
-    expectSuccess(await addTaskToDependencyViewTool.execute({
+    expectSuccess(await addTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: taskB.id,
@@ -413,7 +413,7 @@ describe('dependency view tool read model', () => {
     };
     expect(updateEdgeResult.changes.updatedEdgeIds).toEqual([edgeId]);
 
-    const removeEdgeResult = expectSuccess(await removeDependencyViewEdgeTool.execute({
+    const removeEdgeResult = expectSuccess(await removeEdgeTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       edgeId,
@@ -433,7 +433,7 @@ describe('dependency view tool read model', () => {
       changes: { addedEdgeIds: string[] };
     };
 
-    const removeNodeResult = expectSuccess(await removeTaskFromDependencyViewTool.execute({
+    const removeNodeResult = expectSuccess(await removeTaskTool.execute({
       projectId: project.project.id,
       viewId: view.id,
       taskId: taskA.id,

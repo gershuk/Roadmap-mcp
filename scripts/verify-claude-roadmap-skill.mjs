@@ -456,7 +456,7 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     'mcp__roadmap__get_dependency_view',
     'mcp__roadmap__update_dependency_view',
     'mcp__roadmap__delete_dependency_view',
-    'mcp__roadmap__add_task_to_dependency_view',
+    'mcp__roadmap__add_task',
     'mcp__roadmap__add_dependency_view_edge',
     'mcp__roadmap__analyze_dependency_view',
     'mcp__roadmap__list_templates',

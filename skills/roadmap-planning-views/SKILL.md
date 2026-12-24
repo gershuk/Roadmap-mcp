@@ -49,7 +49,7 @@ Decompose through the graph, not inside a description: when a node is too large,
 
 Treat a planning view as a focused workspace built from a task subset. It supports dependency reasoning, but it is broader than a dependency analyzer.
 
-Use multiple planning views when the user wants separate graphs for different horizons, themes, or execution slices. The same task can appear in several views of the same project (use `add_task_to_dependency_view`), but views never mix tasks of different projects.
+Use multiple planning views when the user wants separate graphs for different horizons, themes, or execution slices. The same task can appear in several views of the same project (use `add_task`), but views never mix tasks of different projects.
 
 ## References
 

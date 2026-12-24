@@ -46,7 +46,7 @@
 
 1. `list_task_templates` / `get_task_template`
 2. `create_task_from_template` with `projectId`, `templateName` and optional `title`, `priority`, `tags`
-3. Place the task into a planning view with `add_task_to_dependency_view` when sequencing matters
+3. Place the task into a planning view with `add_task` when sequencing matters
 
 ## Boundaries
 

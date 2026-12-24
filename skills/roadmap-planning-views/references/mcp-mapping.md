@@ -28,13 +28,13 @@ When a graph already exists, read it before changing anything:
 - `list_dependency_views`
 - `get_dependency_view`
 - `update_dependency_view`
-- `add_task_to_dependency_view`
+- `add_task`
 - `update_dependency_view_node`
 - `batch_update_dependency_view_nodes`
-- `remove_task_from_dependency_view`
+- `remove_task`
 - `add_dependency_view_edge`
 - `update_dependency_view_edge`
-- `remove_dependency_view_edge`
+- `remove_edge`
 - `layout_dependency_view`
 - `analyze_dependency_view`
 
@@ -55,7 +55,7 @@ A graph node shows its task, so the values live on the task:
 
 ## Adding new tasks to a graph
 
-- `create_task_from_template` creates the task in the project from a reusable task template, then `add_task_to_dependency_view` places it in the view.
+- `create_task_from_template` creates the task in the project from a reusable task template, then `add_task` places it in the view.
 - When a node is too large, run the `split-task` prompt: it creates atomic tasks and connects them with described edges before the view is laid out.
 - `list_task_templates` / `get_task_template` / `create_task_template` / `delete_task_template` manage the reusable task templates.
 

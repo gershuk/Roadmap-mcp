@@ -18,7 +18,7 @@ Tools are the write and read API for agents. Full input and output conventions l
 | Project | 5 | `create_project`, `list_projects`, `get_project`, `update_project`, `delete_project` |
 | Task | 7 | `create_task`, `list_tasks`, `get_next_tasks`, `get_task`, `update_task`, `delete_task`, `batch_update_tasks` |
 | Tag | 5 | `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag` |
-| Dependency view | 14 | `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`, `add_task_to_dependency_view`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task_from_dependency_view`, `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_dependency_view_edge`, `layout_dependency_view`, `analyze_dependency_view` |
+| Dependency view | 14 | `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`, `add_task`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task`, `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_edge`, `layout_dependency_view`, `analyze_dependency_view` |
 | Project template | 5 | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
 | Task template | 6 | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template` |
 | Web workspace | 2 | `open_web_interface`, `close_web_interface` |
