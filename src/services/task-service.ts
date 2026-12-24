@@ -101,6 +101,7 @@ export const TaskService = {
           descriptionContent
         );
         createdTaskId = taskId;
+        const status = data.status ?? 'todo';
 
         const task: Task = {
           id: taskId,
@@ -108,14 +109,14 @@ export const TaskService = {
           title: data.title,
           description: descriptionPath,
           summary: summarizeTaskDescription(descriptionContent),
-          status: 'todo',
+          status,
           priority: data.priority ?? 'medium',
           tags: incomingTagIds,
           dueDate: data.dueDate ?? null,
           assignee: data.assignee ?? null,
           createdAt: now,
           updatedAt: now,
-          completedAt: null,
+          completedAt: status === 'done' ? now : null,
         };
 
         projectData.tasks.push(task);

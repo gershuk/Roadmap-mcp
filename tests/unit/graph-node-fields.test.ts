@@ -80,6 +80,27 @@ describe('graph node fields through MCP tools', () => {
     expect(updatedTask?.tags).toEqual([tagId]);
   });
 
+  it('respects the status when creating a task', async () => {
+    const result = await createTaskTool.execute({
+      projectId,
+      title: 'Started task',
+      description: '## Goal\nAlready running',
+      status: 'in-progress',
+      priority: 'medium',
+      tags: [],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+
+    const created = result.data as { id: string; status: string; completedAt?: string | null };
+    expect(created.status).toBe('in-progress');
+
+    const projectData = await storage.readProject(projectId);
+    const storedTask = projectData?.tasks.find((item) => item.id === created.id);
+    expect(storedTask?.status).toBe('in-progress');
+    expect(storedTask?.completedAt ?? null).toBeNull();
+  });
+
   it('updates title, description, status, assignee and due date through update_task', async () => {
     const taskId = await createTask('Editable task');
 

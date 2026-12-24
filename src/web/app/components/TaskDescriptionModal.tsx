@@ -2,13 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MarkdownView } from '../utils/markdown.js';
-import TagSelector from './TagSelector.js';
+import TaskFormFields, { type TaskFormValues, type TaskTagOption } from './TaskFormFields.js';
 
-export interface TaskTagOption {
-  id: string;
-  name: string;
-  color: string;
-}
+export type { TaskTagOption } from './TaskFormFields.js';
 
 export interface TaskUpdatePatch {
   title?: string;
@@ -29,16 +25,6 @@ interface TaskDescriptionModalProps {
   onClose: () => void;
   onSaveTask: (taskId: string, patch: TaskUpdatePatch) => Promise<boolean>;
   onCreateTag: (name: string) => Promise<TaskTagOption | null>;
-}
-
-interface TaskEditForm {
-  title: string;
-  status: string;
-  priority: string;
-  dueDate: string;
-  assignee: string;
-  tags: string[];
-  description: string;
 }
 
 function applyHeadingTitle(description: string, title: string): string {
@@ -68,12 +54,9 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isEditing, setIsEditing] = useState(startInEdit);
-  const [editForm, setEditForm] = useState<TaskEditForm | null>(null);
+  const [editForm, setEditForm] = useState<TaskFormValues | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [newTagName, setNewTagName] = useState('');
-  const [isCreatingTag, setIsCreatingTag] = useState(false);
-  const [createTagError, setCreateTagError] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -214,30 +197,6 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
     }
   }, [editForm, onClose, onSaveTask, taskId, title]);
 
-  const handleCreateTag = useCallback(async () => {
-    const name = newTagName.trim();
-    if (!name) {
-      return;
-    }
-
-    setIsCreatingTag(true);
-    setCreateTagError('');
-    try {
-      const created = await onCreateTag(name);
-      if (!created) {
-        setCreateTagError('Failed to create tag.');
-        return;
-      }
-
-      setEditForm((prev) => (prev ? { ...prev, tags: [...prev.tags, created.id] } : prev));
-      setNewTagName('');
-    } catch (requestError) {
-      setCreateTagError(requestError instanceof Error ? requestError.message : 'Failed to create tag.');
-    } finally {
-      setIsCreatingTag(false);
-    }
-  }, [newTagName, onCreateTag]);
-
   const headerTitle = isEditing && editForm ? editForm.title || 'Edit task' : title;
 
   return createPortal(
@@ -294,124 +253,13 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
 
           {isEditing && editForm && (
             <div className="space-y-4">
-              <div>
-                <label htmlFor="task-edit-title" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Title *
-                </label>
-                <input
-                  id="task-edit-title"
-                  type="text"
-                  value={editForm.title}
-                  onChange={(event) => setEditForm({ ...editForm, title: event.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="task-edit-priority" className="mb-1 block text-sm font-semibold text-slate-700">
-                    Priority
-                  </label>
-                  <select
-                    id="task-edit-priority"
-                    value={editForm.priority}
-                    onChange={(event) => setEditForm({ ...editForm, priority: event.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="task-edit-status" className="mb-1 block text-sm font-semibold text-slate-700">
-                    Status
-                  </label>
-                  <select
-                    id="task-edit-status"
-                    value={editForm.status}
-                    onChange={(event) => setEditForm({ ...editForm, status: event.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="todo">Todo</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="review">Review</option>
-                    <option value="done">Done</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="task-edit-due-date" className="mb-1 block text-sm font-semibold text-slate-700">
-                    Due date
-                  </label>
-                  <input
-                    id="task-edit-due-date"
-                    type="date"
-                    value={editForm.dueDate}
-                    onChange={(event) => setEditForm({ ...editForm, dueDate: event.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="task-edit-assignee" className="mb-1 block text-sm font-semibold text-slate-700">
-                    Assignee
-                  </label>
-                  <input
-                    id="task-edit-assignee"
-                    type="text"
-                    value={editForm.assignee}
-                    onChange={(event) => setEditForm({ ...editForm, assignee: event.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-
-              <div>
-                <p className="mb-2 text-sm font-semibold text-slate-700">Tags</p>
-                {tags.length > 0 ? (
-                  <TagSelector
-                    tags={tags}
-                    selectedTagIds={editForm.tags}
-                    onChange={(nextTagIds) => setEditForm({ ...editForm, tags: nextTagIds })}
-                  />
-                ) : (
-                  <p className="text-xs text-slate-400">No tags in this project yet.</p>
-                )}
-                <div className="mt-3 flex items-center gap-2">
-                  <input
-                    id="task-edit-new-tag"
-                    type="text"
-                    value={newTagName}
-                    onChange={(event) => setNewTagName(event.target.value)}
-                    placeholder="New tag name"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleCreateTag()}
-                    disabled={isCreatingTag || !newTagName.trim()}
-                    className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:text-slate-400"
-                  >
-                    {isCreatingTag ? 'Creating...' : 'Create tag'}
-                  </button>
-                </div>
-                {createTagError && <p className="mt-2 text-sm font-medium text-rose-600">{createTagError}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="task-edit-description" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Description (markdown)
-                </label>
-                <textarea
-                  id="task-edit-description"
-                  value={editForm.description}
-                  onChange={(event) => setEditForm({ ...editForm, description: event.target.value })}
-                  rows={12}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 font-mono text-xs leading-relaxed focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
+              <TaskFormFields
+                form={editForm}
+                onChange={setEditForm}
+                tags={tags}
+                onCreateTag={onCreateTag}
+                idPrefix="task-edit"
+              />
               {saveError && <p className="text-sm font-medium text-rose-600">{saveError}</p>}
             </div>
           )}

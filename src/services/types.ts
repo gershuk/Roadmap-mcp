@@ -41,6 +41,7 @@ export type ServiceResult<T> =
 export interface CreateTaskData {
   title: string;
   description: string;
+  status?: TaskStatus;
   priority?: TaskPriority;
   tags?: string[];
   dueDate?: string | null;

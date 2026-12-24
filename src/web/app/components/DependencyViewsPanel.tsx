@@ -28,6 +28,7 @@ import { toPng } from 'html-to-image';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
 import TaskDescriptionModal, { type TaskTagOption, type TaskUpdatePatch } from './TaskDescriptionModal.js';
+import TaskFormFields, { type TaskFormValues } from './TaskFormFields.js';
 import EdgeDescriptionModal from './EdgeDescriptionModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
@@ -154,6 +155,18 @@ const GRAPH_MOTION_STYLES = `
     animation: dependency-ready-glow 1.8s ease-in-out infinite;
   }
 `;
+
+function applyTemplateHeading(description: string, title: string): string {
+  const lines = description.split('\n');
+  const headingIndex = lines.findIndex((line) => line.trim().startsWith('# '));
+
+  if (headingIndex === -1) {
+    return `# ${title}\n\n${description}`;
+  }
+
+  lines[headingIndex] = `# ${title}`;
+  return lines.join('\n');
+}
 
 function normalizeDependencyView(
   payload: DependencyView | DependencyViewMutationResponse | null | undefined
@@ -958,7 +971,8 @@ export default function DependencyViewsPanel({
   const [taskTemplates, setTaskTemplates] = useState<TaskTemplateListItem[]>([]);
   const [isTaskTemplatesLoading, setIsTaskTemplatesLoading] = useState(false);
   const [selectedTemplateName, setSelectedTemplateName] = useState<string | null>(null);
-  const [templateTaskTitle, setTemplateTaskTitle] = useState('');
+  const [addTaskStep, setAddTaskStep] = useState<'template' | 'form'>('template');
+  const [addTaskForm, setAddTaskForm] = useState<TaskFormValues | null>(null);
   const [isAddingFromTemplate, setIsAddingFromTemplate] = useState(false);
   const [templateModalError, setTemplateModalError] = useState('');
   const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
@@ -1171,14 +1185,16 @@ export default function DependencyViewsPanel({
     setIsAddTaskOpen(false);
     setAddTaskSuccessorId(null);
     setSelectedTemplateName(null);
-    setTemplateTaskTitle('');
+    setAddTaskStep('template');
+    setAddTaskForm(null);
     setTemplateModalError('');
   }, []);
 
   const handleOpenAddTaskModal = useCallback((successorId: string | null = null) => {
     setAddTaskSuccessorId(successorId);
     setSelectedTemplateName(null);
-    setTemplateTaskTitle('');
+    setAddTaskStep('template');
+    setAddTaskForm(null);
     setTemplateModalError('');
     setIsAddTaskOpen(true);
     void loadTaskTemplates();
@@ -1306,26 +1322,65 @@ export default function DependencyViewsPanel({
     setDescriptionTask({ id: taskId, title: task?.title ?? taskId, startInEdit: true });
   }, [tasks]);
 
-  const handleCreateTaskFromTemplate = useCallback(async () => {
-    const pid = projectIdRef.current;
-    const gid = selectedGraphIdRef.current;
+  const handleAddTaskTemplateNext = useCallback(() => {
     const template = taskTemplates.find((item) => item.name === selectedTemplateName);
-
-    if (!pid || !gid || !template) {
+    if (!template) {
       setTemplateModalError('Select a template first.');
       return;
     }
 
-    const title = templateTaskTitle.trim() || template.title || template.name;
+    const title = template.title || template.name;
+    setAddTaskForm({
+      title,
+      status: 'todo',
+      priority: template.priority,
+      dueDate: '',
+      assignee: '',
+      tags: [],
+      description: applyTemplateHeading(template.description, title),
+    });
+    setTemplateModalError('');
+    setAddTaskStep('form');
+  }, [selectedTemplateName, taskTemplates]);
+
+  const handleAddTaskBackToTemplates = useCallback(() => {
+    setAddTaskStep('template');
+    setAddTaskForm(null);
+    setTemplateModalError('');
+  }, []);
+
+  const handleCreateTaskFromForm = useCallback(async () => {
+    const pid = projectIdRef.current;
+    const gid = selectedGraphIdRef.current;
+
+    if (!pid || !gid || !addTaskForm) {
+      setTemplateModalError('Task details are missing.');
+      return;
+    }
+
+    const title = addTaskForm.title.trim();
+    if (!title) {
+      setTemplateModalError('Title is required.');
+      return;
+    }
 
     setIsAddingFromTemplate(true);
     setTemplateModalError('');
 
     try {
-      const createRes = await fetch(`/api/projects/${pid}/tasks/from-template`, {
+      const createRes = await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateName: template.name, title }),
+        body: JSON.stringify({
+          projectId: pid,
+          title,
+          description: addTaskForm.description,
+          status: addTaskForm.status,
+          priority: addTaskForm.priority,
+          tags: addTaskForm.tags,
+          dueDate: addTaskForm.dueDate.trim() || undefined,
+          assignee: addTaskForm.assignee.trim() || undefined,
+        }),
       });
       const createPayload = await createRes.json() as {
         success?: boolean;
@@ -1334,7 +1389,7 @@ export default function DependencyViewsPanel({
       };
 
       if (!createRes.ok || !createPayload.success || !createPayload.data) {
-        setTemplateModalError(createPayload.error ?? 'Failed to create task from template');
+        setTemplateModalError(createPayload.error ?? 'Failed to create task');
         return;
       }
 
@@ -1379,14 +1434,15 @@ export default function DependencyViewsPanel({
       setIsAddTaskOpen(false);
       setAddTaskSuccessorId(null);
       setSelectedTemplateName(null);
-      setTemplateTaskTitle('');
+      setAddTaskStep('template');
+      setAddTaskForm(null);
     } catch (error) {
-      console.error('Failed to create task from template:', error);
-      setTemplateModalError('Failed to create task from template');
+      console.error('Failed to create task:', error);
+      setTemplateModalError('Failed to create task');
     } finally {
       setIsAddingFromTemplate(false);
     }
-  }, [taskTemplates, selectedTemplateName, templateTaskTitle, addTaskSuccessorId]);
+  }, [addTaskForm, addTaskSuccessorId]);
 
   const handleSaveTemplate = useCallback(async () => {
     const name = newTemplateForm.name.trim();
@@ -1426,7 +1482,6 @@ export default function DependencyViewsPanel({
 
       await loadTaskTemplates();
       setSelectedTemplateName(payload.data.name);
-      setTemplateTaskTitle(payload.data.title || payload.data.name);
       setIsCreateTemplateOpen(false);
       setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
     } catch (error) {
@@ -2117,100 +2172,136 @@ export default function DependencyViewsPanel({
 
       {isAddTaskOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="border-b border-slate-100 px-6 py-5">
               <h2 className="text-lg font-bold text-slate-900">
-                {addTaskSuccessorId ? 'Add Next Task' : 'Add Task to Graph'}
+                {addTaskStep === 'form'
+                  ? `New task${selectedTemplateName ? ` from template "${selectedTemplateName}"` : ''}`
+                  : addTaskSuccessorId
+                    ? 'Add Next Task'
+                    : 'Add Task to Graph'}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Pick a task template: the task is created in the project from the template and added to the graph.
+                {addTaskStep === 'form'
+                  ? 'Fill in the task details: the task is created in the project and added to the graph.'
+                  : 'Pick a task template to start from, then fill in the task details.'}
               </p>
             </div>
 
-            <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-5">
-              {isTaskTemplatesLoading && taskTemplates.length === 0 && (
-                <p className="text-sm text-slate-400">Loading templates...</p>
-              )}
-              {!isTaskTemplatesLoading && taskTemplates.length === 0 && (
-                <p className="text-sm text-slate-400">No templates yet. Create your own template to start.</p>
-              )}
-              {taskTemplates.map((template) => {
-                const isSelected = selectedTemplateName === template.name;
-                const preview = template.description
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .find((line) => line && !line.startsWith('#')) ?? '';
+            {addTaskStep === 'template' ? (
+              <>
+                <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-5">
+                  {isTaskTemplatesLoading && taskTemplates.length === 0 && (
+                    <p className="text-sm text-slate-400">Loading templates...</p>
+                  )}
+                  {!isTaskTemplatesLoading && taskTemplates.length === 0 && (
+                    <p className="text-sm text-slate-400">No templates yet. Create your own template to start.</p>
+                  )}
+                  {taskTemplates.map((template) => {
+                    const isSelected = selectedTemplateName === template.name;
+                    const preview = template.description
+                      .split('\n')
+                      .map((line) => line.trim())
+                      .find((line) => line && !line.startsWith('#')) ?? '';
 
-                return (
+                    return (
+                      <button
+                        key={template.name}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTemplateName(template.name);
+                          setTemplateModalError('');
+                        }}
+                        className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="truncate font-semibold text-slate-800">{template.name}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                            {template.source}
+                          </span>
+                        </div>
+                        {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {templateModalError && (
+                  <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
+                )}
+
+                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
                   <button
-                    key={template.name}
                     type="button"
                     onClick={() => {
-                      setSelectedTemplateName(template.name);
-                      setTemplateTaskTitle(template.title || template.name);
-                      setTemplateModalError('');
+                      setCreateTemplateError('');
+                      setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
+                      setIsCreateTemplateOpen(true);
                     }}
-                    className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                    className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-semibold text-slate-800">{template.name}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                        {template.source}
-                      </span>
-                    </div>
-                    {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
+                    New template
                   </button>
-                );
-              })}
-            </div>
+                  <button
+                    type="button"
+                    onClick={resetAddTaskState}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddTaskTemplateNext}
+                    disabled={!selectedTemplateName}
+                    className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="max-h-[60vh] overflow-y-auto px-6 py-5">
+                  {addTaskForm && (
+                    <TaskFormFields
+                      form={addTaskForm}
+                      onChange={setAddTaskForm}
+                      tags={tags}
+                      onCreateTag={onCreateTag}
+                      idPrefix="task-create"
+                    />
+                  )}
+                  {templateModalError && (
+                    <p className="mt-3 text-sm font-medium text-rose-600">{templateModalError}</p>
+                  )}
+                </div>
 
-            {selectedTemplateName && (
-              <div className="space-y-2 border-t border-slate-100 px-6 py-4">
-                <label htmlFor="template-task-title" className="block text-xs font-bold uppercase tracking-widest text-slate-400">
-                  Task title
-                </label>
-                <input
-                  id="template-task-title"
-                  type="text"
-                  value={templateTaskTitle}
-                  onChange={(event) => setTemplateTaskTitle(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
+                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={handleAddTaskBackToTemplates}
+                    className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                  >
+                    Back to templates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetAddTaskState}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateTaskFromForm()}
+                    disabled={isAddingFromTemplate || !addTaskForm}
+                    className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    {isAddingFromTemplate ? 'Creating...' : addTaskSuccessorId ? 'Create & link' : 'Create task'}
+                  </button>
+                </div>
+              </>
             )}
-
-            {templateModalError && (
-              <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
-            )}
-
-            <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setCreateTemplateError('');
-                  setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
-                  setIsCreateTemplateOpen(true);
-                }}
-                className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
-              >
-                New template
-              </button>
-              <button
-                type="button"
-                onClick={resetAddTaskState}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCreateTaskFromTemplate()}
-                disabled={!selectedTemplateName || isAddingFromTemplate}
-                className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-              >
-                {isAddingFromTemplate ? 'Adding...' : addTaskSuccessorId ? 'Create & link' : 'Create & add'}
-              </button>
-            </div>
           </div>
         </div>,
         document.body

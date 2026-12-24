@@ -25,6 +25,7 @@ export const createTaskTool = {
     projectId: z.string().min(1, 'Project ID is required'),
     title: z.string().min(1, 'Task title is required'),
     description: z.string(),
+    status: TaskStatusEnum.default('todo'),
     priority: TaskPriorityEnum.default('medium'),
     tags: z.array(z.string()).default([]),
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -35,6 +36,7 @@ export const createTaskTool = {
     projectId: string;
     title: string;
     description: string;
+    status: 'todo' | 'in-progress' | 'review' | 'done';
     priority: 'low' | 'medium' | 'high' | 'critical';
     tags: string[];
     dueDate?: string;
@@ -44,6 +46,7 @@ export const createTaskTool = {
     const result = await TaskService.create(input.projectId, {
       title: input.title,
       description: input.description,
+      status: input.status,
       priority: input.priority,
       tags: input.tags,
       dueDate: input.dueDate,
