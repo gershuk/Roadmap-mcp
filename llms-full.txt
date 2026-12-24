@@ -278,6 +278,9 @@ Resource templates (also listed per existing project and dependency view):
 - `roadmap://project/{projectId}`
 - `roadmap://project/{projectId}/tasks`
 - `roadmap://project/{projectId}/progress`
+- `roadmap://project/{projectId}/tasks-full`
+- `roadmap://project/{projectId}/tasks/{taskId}`
+- `roadmap://project/{projectId}/tasks/{taskId}/meta`
 - `roadmap://project/{projectId}/dependency-views`
 - `roadmap://project/{projectId}/dependency-views/{viewId}`
 

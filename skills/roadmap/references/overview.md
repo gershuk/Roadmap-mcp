@@ -43,6 +43,9 @@ Per-project resources (also available as resource templates):
 - `roadmap://project/{projectId}`
 - `roadmap://project/{projectId}/tasks`
 - `roadmap://project/{projectId}/progress`
+- `roadmap://project/{projectId}/tasks-full` — all tasks with metadata and markdown bodies
+- `roadmap://project/{projectId}/tasks/{taskId}` — the task description file as markdown
+- `roadmap://project/{projectId}/tasks/{taskId}/meta` — full task state without the body
 - `roadmap://project/{projectId}/dependency-views`
 - `roadmap://project/{projectId}/dependency-views/{viewId}`
 

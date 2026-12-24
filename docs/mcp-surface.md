@@ -49,9 +49,12 @@ Resources are read-only JSON documents (`mimeType: application/json`). `resource
 | --- | --- |
 | `roadmap://project/{projectId}` | Project, tasks, tags, dependency view summaries and stats |
 | `roadmap://project/{projectId}/tasks` | Tasks grouped by status with a status summary |
+| `roadmap://project/{projectId}/tasks-full` | All tasks with metadata and their markdown description bodies |
 | `roadmap://project/{projectId}/progress` | Completion, overdue tasks and priority breakdown |
 | `roadmap://project/{projectId}/dependency-views` | Dependency views with node, edge and described-edge counts |
 | `roadmap://project/{projectId}/dependency-views/{viewId}` | One view: nodes with task titles and coordinates, edges with titles and descriptions |
+
+Individual tasks are not enumerated in `resources/list`; read them by ID from the task list or from `list_tasks`.
 
 ### Resource templates
 
@@ -61,6 +64,9 @@ Resources are read-only JSON documents (`mimeType: application/json`). `resource
 | `roadmap://project/{projectId}/tasks` | Project tasks |
 | `roadmap://project/{projectId}/progress` | Project progress |
 | `roadmap://project/{projectId}/dependency-views` | Project dependency views |
+| `roadmap://project/{projectId}/tasks-full` | Project tasks with metadata and markdown bodies |
+| `roadmap://project/{projectId}/tasks/{taskId}` | Task description file as `text/markdown` |
+| `roadmap://project/{projectId}/tasks/{taskId}/meta` | Full task state: status, priority, tag names and IDs, dates, assignee, description file path |
 | `roadmap://project/{projectId}/dependency-views/{viewId}` | Single dependency view |
 
 ## Prompts

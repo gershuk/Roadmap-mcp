@@ -5,7 +5,8 @@ import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
-import { createTaskTool } from '../../src/tools/task-tools.js';
+import { createTagTool } from '../../src/tools/tag-tools.js';
+import { createTaskTool, updateTaskTool } from '../../src/tools/task-tools.js';
 import {
   addDependencyViewEdgeTool,
   addTaskToDependencyViewTool,
@@ -54,6 +55,14 @@ describe('MCP resources and prompts surface', () => {
     firstTaskId = firstTask.data.id;
     secondTaskId = secondTask.data.id;
 
+    const tagResult = await createTagTool.execute({ projectId, name: 'frontend', description: 'Frontend work' });
+    expect(tagResult.success).toBe(true);
+    if (!tagResult.success) return;
+    const tagId = tagResult.data.id;
+
+    const updatedTask = await updateTaskTool.execute({ projectId, taskId: firstTaskId, tags: [tagId] });
+    expect(updatedTask.success).toBe(true);
+
     const viewResult = await createDependencyViewTool.execute({
       projectId,
       name: 'Main graph',
@@ -88,8 +97,11 @@ describe('MCP resources and prompts surface', () => {
     expect(uris).toContain(`roadmap://project/${projectId}`);
     expect(uris).toContain(`roadmap://project/${projectId}/tasks`);
     expect(uris).toContain(`roadmap://project/${projectId}/progress`);
+    expect(uris).toContain(`roadmap://project/${projectId}/tasks-full`);
     expect(uris).toContain(`roadmap://project/${projectId}/dependency-views`);
     expect(uris).toContain(`roadmap://project/${projectId}/dependency-views/${viewId}`);
+
+    expect(uris).not.toContain(`roadmap://project/${projectId}/tasks/${firstTaskId}`);
 
     expect(resources.every((resource) => typeof resource.name === 'string' && resource.name.length > 0)).toBe(true);
   });
@@ -103,6 +115,9 @@ describe('MCP resources and prompts surface', () => {
     expect(uriTemplates).toContain('roadmap://project/{projectId}/progress');
     expect(uriTemplates).toContain('roadmap://project/{projectId}/dependency-views');
     expect(uriTemplates).toContain('roadmap://project/{projectId}/dependency-views/{viewId}');
+    expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks-full');
+    expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks/{taskId}');
+    expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks/{taskId}/meta');
   });
 
   it('reads project, dependency view and template resources', async () => {
@@ -154,6 +169,60 @@ describe('MCP resources and prompts surface', () => {
     expect(await handleResourceRequest('roadmap://project/missing-project/dependency-views')).toBeNull();
     expect(await handleResourceRequest(`roadmap://project/${projectId}/dependency-views/missing-view`)).toBeNull();
     expect(await handleResourceRequest('roadmap://unknown')).toBeNull();
+  });
+
+  it('reads task file, task metadata and tasks-with-content resources', async () => {
+    const file = await handleResourceRequest(`roadmap://project/${projectId}/tasks/${firstTaskId}`);
+    expect(file).not.toBeNull();
+    expect(file!.mimeType).toBe('text/markdown');
+    expect(file!.text).toContain('First');
+    expect(() => JSON.parse(file!.text)).toThrow();
+
+    const meta = await handleResourceRequest(`roadmap://project/${projectId}/tasks/${firstTaskId}/meta`);
+    expect(meta).not.toBeNull();
+    expect(meta!.mimeType).toBe('application/json');
+    const metaData = JSON.parse(meta!.text) as {
+      projectId: string;
+      task: {
+        id: string;
+        title: string;
+        status: string;
+        priority: string;
+        tags: string[];
+        tagIds: string[];
+        descriptionPath: string | null;
+      };
+      taskFileUri: string;
+    };
+    expect(metaData.projectId).toBe(projectId);
+    expect(metaData.task.id).toBe(firstTaskId);
+    expect(metaData.task.title).toBe('First');
+    expect(metaData.task.status).toBe('todo');
+    expect(metaData.task.priority).toBe('medium');
+    expect(metaData.task.tags).toEqual(['frontend']);
+    expect(metaData.task.tagIds).toHaveLength(1);
+    expect(metaData.task.descriptionPath).toContain(firstTaskId);
+    expect(metaData.taskFileUri).toBe(`roadmap://project/${projectId}/tasks/${firstTaskId}`);
+    expect(metaData.task).not.toHaveProperty('descriptionContent');
+
+    const full = await handleResourceRequest(`roadmap://project/${projectId}/tasks-full`);
+    expect(full).not.toBeNull();
+    const fullData = JSON.parse(full!.text) as {
+      tasks: Array<{ id: string; title: string; tags: string[]; descriptionContent: string | null }>;
+      summary: { total: number; todo: number; done: number };
+      totalCount: number;
+    };
+    expect(fullData.totalCount).toBe(2);
+    expect(fullData.summary.total).toBe(2);
+    expect(fullData.summary.todo).toBe(2);
+    const first = fullData.tasks.find((task) => task.id === firstTaskId);
+    expect(first?.tags).toEqual(['frontend']);
+    expect(first?.descriptionContent).toContain('First');
+    expect(fullData.tasks.every((task) => typeof task.descriptionContent === 'string')).toBe(true);
+
+    expect(await handleResourceRequest(`roadmap://project/${projectId}/tasks/missing-task`)).toBeNull();
+    expect(await handleResourceRequest(`roadmap://project/${projectId}/tasks/missing-task/meta`)).toBeNull();
+    expect(await handleResourceRequest('roadmap://project/missing-project/tasks-full')).toBeNull();
   });
 
   it('lists the planning and template prompts', () => {

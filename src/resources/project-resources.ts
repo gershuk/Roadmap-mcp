@@ -60,6 +60,24 @@ export const projectResourceTemplates: ResourceTemplate[] = [
     description: 'Returns the dependency views (planning graphs) of a project with node and edge counts',
   },
   {
+    uriTemplate: 'roadmap://project/{projectId}/tasks-full',
+    name: 'Project Tasks With Content',
+    mimeType: 'application/json',
+    description: 'Returns all tasks of a project with metadata and their markdown description bodies',
+  },
+  {
+    uriTemplate: 'roadmap://project/{projectId}/tasks/{taskId}',
+    name: 'Task File',
+    mimeType: 'text/markdown',
+    description: 'Returns the markdown description file of a task as plain text',
+  },
+  {
+    uriTemplate: 'roadmap://project/{projectId}/tasks/{taskId}/meta',
+    name: 'Task Metadata',
+    mimeType: 'application/json',
+    description: 'Returns the full state of a task: status, priority, tags, dates, assignee and the description file path',
+  },
+  {
     uriTemplate: 'roadmap://project/{projectId}/dependency-views/{viewId}',
     name: 'Dependency View Details',
     mimeType: 'application/json',
@@ -79,6 +97,9 @@ const RESOURCE_PATTERNS = {
   projectProgress: /^roadmap:\/\/project\/([^/]+)\/progress$/,
   projectDependencyViews: /^roadmap:\/\/project\/([^/]+)\/dependency-views$/,
   projectDependencyView: /^roadmap:\/\/project\/([^/]+)\/dependency-views\/([^/]+)$/,
+  projectTasksFull: /^roadmap:\/\/project\/([^/]+)\/tasks-full$/,
+  projectTaskMeta: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)\/meta$/,
+  projectTaskFile: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)$/,
 };
 
 /**
@@ -102,6 +123,27 @@ export async function handleResourceRequest(
   // Task Templates: roadmap://task-templates
   if (RESOURCE_PATTERNS.taskTemplates.test(uri)) {
     return await getTaskTemplatesResource(uri);
+  }
+
+  // Project Tasks With Content: roadmap://project/{projectId}/tasks-full
+  const tasksFullMatch = uri.match(RESOURCE_PATTERNS.projectTasksFull);
+  if (tasksFullMatch) {
+    const projectId = tasksFullMatch[1];
+    return await getProjectTasksWithContentResource(uri, projectId);
+  }
+
+  // Task Metadata: roadmap://project/{projectId}/tasks/{taskId}/meta
+  const taskMetaMatch = uri.match(RESOURCE_PATTERNS.projectTaskMeta);
+  if (taskMetaMatch) {
+    const [, projectId, taskId] = taskMetaMatch;
+    return await getTaskMetaResource(uri, projectId, taskId);
+  }
+
+  // Task File: roadmap://project/{projectId}/tasks/{taskId}
+  const taskFileMatch = uri.match(RESOURCE_PATTERNS.projectTaskFile);
+  if (taskFileMatch) {
+    const [, projectId, taskId] = taskFileMatch;
+    return await getTaskFileResource(uri, projectId, taskId);
   }
 
   // Dependency View Details: roadmap://project/{projectId}/dependency-views/{viewId}
@@ -329,6 +371,165 @@ async function getProjectProgressResource(
 }
 
 /**
+ * Resolve tag names for a task so resources stay readable without an extra lookup
+ */
+function resolveTagNames(tagIds: string[], tagNameById: Map<string, string>): string[] {
+  return tagIds.map(tagId => tagNameById.get(tagId) ?? tagId);
+}
+
+function buildTagNameMap(tags: Array<{ id: string; name: string }>): Map<string, string> {
+  return new Map(tags.map(tag => [tag.id, tag.name]));
+}
+
+/**
+ * Get the markdown description file of a task as plain text
+ */
+async function getTaskFileResource(
+  uri: string,
+  projectId: string,
+  taskId: string
+): Promise<TextResourceContents | null> {
+  const description = await storage.readTaskDescription(projectId, taskId);
+
+  if (!description) {
+    return null;
+  }
+
+  return {
+    uri,
+    mimeType: 'text/markdown',
+    text: description.content,
+  };
+}
+
+/**
+ * Get the full state and metadata of a task without its markdown body
+ */
+async function getTaskMetaResource(
+  uri: string,
+  projectId: string,
+  taskId: string
+): Promise<TextResourceContents | null> {
+  const projectData = await storage.readProject(projectId);
+
+  if (!projectData) {
+    return null;
+  }
+
+  const task = projectData.tasks.find(item => item.id === taskId);
+
+  if (!task) {
+    return null;
+  }
+
+  const description = await storage.readTaskDescription(projectId, taskId);
+  const tagNameById = buildTagNameMap(projectData.tags);
+
+  const data = {
+    projectId,
+    projectName: projectData.project.name,
+    task: {
+      id: task.id,
+      projectId: task.projectId,
+      title: task.title,
+      summary: task.summary ?? null,
+      status: task.status,
+      priority: task.priority,
+      tags: resolveTagNames(task.tags, tagNameById),
+      tagIds: task.tags,
+      dueDate: task.dueDate,
+      assignee: task.assignee,
+      createdAt: task.createdAt,
+      updatedAt: task.updatedAt,
+      completedAt: task.completedAt,
+      descriptionPath: description ? description.path : null,
+    },
+    taskFileUri: `roadmap://project/${projectId}/tasks/${taskId}`,
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Get every task of a project with its metadata and markdown body
+ */
+async function getProjectTasksWithContentResource(
+  uri: string,
+  projectId: string
+): Promise<TextResourceContents | null> {
+  const projectData = await storage.readProject(projectId);
+
+  if (!projectData) {
+    return null;
+  }
+
+  const tagNameById = buildTagNameMap(projectData.tags);
+  const tasks: Array<{
+    id: string;
+    title: string;
+    summary: string | null;
+    status: string;
+    priority: string;
+    tags: string[];
+    tagIds: string[];
+    dueDate: string | null;
+    assignee: string | null;
+    createdAt: string;
+    updatedAt: string;
+    completedAt: string | null;
+    descriptionPath: string | null;
+    descriptionContent: string | null;
+  }> = [];
+
+  for (const task of projectData.tasks) {
+    const description = await storage.readTaskDescription(projectId, task.id);
+
+    tasks.push({
+      id: task.id,
+      title: task.title,
+      summary: task.summary ?? null,
+      status: task.status,
+      priority: task.priority,
+      tags: resolveTagNames(task.tags, tagNameById),
+      tagIds: task.tags,
+      dueDate: task.dueDate,
+      assignee: task.assignee,
+      createdAt: task.createdAt,
+      updatedAt: task.updatedAt,
+      completedAt: task.completedAt,
+      descriptionPath: description ? description.path : null,
+      descriptionContent: description ? description.content : null,
+    });
+  }
+
+  const countByStatus = (status: string) => tasks.filter(task => task.status === status).length;
+
+  const data = {
+    projectId,
+    projectName: projectData.project.name,
+    tasks,
+    summary: {
+      total: tasks.length,
+      todo: countByStatus('todo'),
+      inProgress: countByStatus('in-progress'),
+      review: countByStatus('review'),
+      done: countByStatus('done'),
+    },
+    totalCount: tasks.length,
+  };
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
  * Calculate days remaining until target date
  */
 function calculateDaysRemaining(targetDate: string): number | null {
@@ -515,6 +716,12 @@ export async function getAllResources(): Promise<Resource[]> {
         name: `Project Progress: ${name}`,
         mimeType: 'application/json',
         description: `Progress, overdue work and priority breakdown for "${name}"`,
+      },
+      {
+        uri: `roadmap://project/${id}/tasks-full`,
+        name: `Project Tasks With Content: ${name}`,
+        mimeType: 'application/json',
+        description: `All tasks of "${name}" with metadata and markdown descriptions`,
       },
       {
         uri: `roadmap://project/${id}/dependency-views`,
