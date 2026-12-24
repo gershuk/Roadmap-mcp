@@ -175,6 +175,12 @@ const GRAPH_MOTION_STYLES = `
     cursor: grabbing;
   }
 
+  @media (max-width: 1023px) {
+    .roadmap-graph .react-flow__controls {
+      margin-bottom: 6.5rem;
+    }
+  }
+
   .roadmap-graph-locked .react-flow__edge.inactive {
     pointer-events: visibleStroke;
     cursor: pointer;
@@ -1005,6 +1011,20 @@ export default function DependencyViewsPanel({
   useEffect(() => {
     setItem(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED, isGraphListCollapsed);
   }, [isGraphListCollapsed]);
+
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const handleChange = () => setIsDesktop(query.matches);
+    handleChange();
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, []);
+
+  const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
 
   const syncGraphSummary = useCallback((view: DependencyView | null) => {
     if (!view) {
@@ -2050,16 +2070,16 @@ export default function DependencyViewsPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
 
       {/* Sidebar */}
       <aside
-        className={`flex-shrink-0 p-4 flex flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 shadow-sm backdrop-blur-sm transition-all duration-300 ${
-          isGraphListCollapsed ? 'w-20' : isCompact ? 'w-48' : 'w-56'
+        className={`flex max-h-44 min-h-0 flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:max-h-56 lg:max-h-none lg:p-4 ${
+          isGraphListCollapsedEffective ? 'lg:w-20' : isCompact ? 'lg:w-48' : 'lg:w-56'
         }`}
       >
         <div className="flex items-center justify-between mb-4">
-          {!isGraphListCollapsed && (
+          {!isGraphListCollapsedEffective && (
             <div className="min-w-0">
               <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Graphs</h2>
               {projectName && (
@@ -2071,10 +2091,10 @@ export default function DependencyViewsPanel({
             <button
               type="button"
               onClick={() => setIsGraphListCollapsed((value) => !value)}
-              className="w-8 h-8 flex items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all"
-              title={isGraphListCollapsed ? 'Expand graph list' : 'Collapse graph list'}
+              className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
+              title={isGraphListCollapsedEffective ? 'Expand graph list' : 'Collapse graph list'}
             >
-              {isGraphListCollapsed ? '→' : '←'}
+              {isGraphListCollapsedEffective ? '→' : '←'}
             </button>
             <button
               type="button"
@@ -2090,7 +2110,7 @@ export default function DependencyViewsPanel({
             {graphs.length === 0 ? (
               <div className="py-10 text-center text-slate-400">
                 <div className="text-3xl mb-2">📊</div>
-                {!isGraphListCollapsed && (
+                {!isGraphListCollapsedEffective && (
                   <>
                     <p className="text-xs font-medium">No graphs yet</p>
                     <p className="text-xs text-slate-300">Click + to create one</p>
@@ -2106,10 +2126,10 @@ export default function DependencyViewsPanel({
                     selectedGraphId === graph.id
                       ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold'
                       : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-                  } ${isGraphListCollapsed ? 'px-2 py-3 text-center' : 'text-left px-3 py-2.5 text-sm'}`}
-                  title={isGraphListCollapsed ? graph.name : undefined}
+                  } ${isGraphListCollapsedEffective ? 'px-2 py-3 text-center' : 'text-left px-3 py-2.5 text-sm'}`}
+                  title={isGraphListCollapsedEffective ? graph.name : undefined}
                 >
-                  {isGraphListCollapsed ? (
+                  {isGraphListCollapsedEffective ? (
                     <div className="flex flex-col items-center gap-1">
                       <span className="text-[11px] font-black uppercase tracking-widest">{graph.name.slice(0, 2)}</span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
@@ -2125,7 +2145,7 @@ export default function DependencyViewsPanel({
                     </>
                   )}
                 </button>
-                {!isGraphListCollapsed && (
+                {!isGraphListCollapsedEffective && (
                   <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
                     <button
                       type="button"
@@ -2159,7 +2179,7 @@ export default function DependencyViewsPanel({
       </aside>
 
       {/* Main Canvas */}
-      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative flex-1 overflow-hidden bg-slate-50 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative min-h-[60vh] flex-1 overflow-hidden bg-slate-50 lg:min-h-0 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">
@@ -2179,7 +2199,7 @@ export default function DependencyViewsPanel({
         ) : (
           <>
             {/* Toolbar overlay */}
-             <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
+             <div className="absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto">
                 <button
                   type="button"
                   onClick={() => handleOpenAddTaskModal(null)}
@@ -2228,7 +2248,7 @@ export default function DependencyViewsPanel({
                 </button>
                </div>
 
-             <div className={`absolute top-3 right-3 z-10 rounded-2xl border border-white/70 bg-white/95 p-3 shadow-lg backdrop-blur-sm ${isCompact ? 'w-64' : 'w-72'}`}>
+             <div className={`absolute bottom-3 left-3 right-3 z-10 rounded-2xl border border-white/70 bg-white/95 p-3 shadow-lg backdrop-blur-sm sm:left-auto sm:right-3 sm:w-64 lg:bottom-auto lg:top-3 ${isCompact ? 'lg:w-64' : 'lg:w-72'}`}>
                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Edge Actions</p>
                {isCanvasLocked ? (
                  <p className="mt-2 text-xs leading-relaxed text-amber-700">

@@ -33,11 +33,6 @@ interface GraphSummary {
   nodeCount?: number;
 }
 
-interface AppMeta {
-  version: string;
-  repositoryUrl: string;
-}
-
 interface ProjectTemplateListItem {
   name: string;
   source: 'builtin' | 'user';
@@ -200,10 +195,6 @@ const App: React.FC = () => {
   const [isProjectSidebarCollapsed, setIsProjectSidebarCollapsed] = useState(
     () => getItem<boolean>(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED) ?? false
   );
-  const [appMeta, setAppMeta] = useState<AppMeta>({
-    version: '',
-    repositoryUrl: 'https://github.com/shiquda/roadmap-skill',
-  });
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const tasksRequestIdRef = useRef(0);
   const tagsRequestIdRef = useRef(0);
@@ -266,6 +257,20 @@ const App: React.FC = () => {
     setItem(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED, isProjectSidebarCollapsed);
   }, [isProjectSidebarCollapsed]);
 
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const handleChange = () => setIsDesktop(query.matches);
+    handleChange();
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, []);
+
+  const isSidebarCollapsed = isDesktop && isProjectSidebarCollapsed;
+
   const loadProjects = useCallback(async () => {
     try {
       const res = await fetch('/api/projects');
@@ -278,20 +283,6 @@ const App: React.FC = () => {
   useEffect(() => {
     void loadProjects();
   }, [loadProjects]);
-
-  useEffect(() => {
-    fetch('/api/meta')
-      .then(res => res.json())
-      .then(data => {
-        const meta = data as Partial<AppMeta>;
-        if (meta.version && meta.version !== '0.0.0' && meta.repositoryUrl) {
-          setAppMeta({ version: meta.version, repositoryUrl: meta.repositoryUrl });
-        }
-      })
-      .catch((error: unknown) => {
-        console.error('Failed to load app metadata', error);
-      });
-  }, []);
 
   const loadTasks = useCallback(async () => {
     const params = new URLSearchParams();
@@ -1370,14 +1361,14 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-emerald-50/50 p-6">
-      <header className="mb-6 flex justify-between items-center">
-        <div className="leading-none">
+    <div className="flex min-h-[100dvh] flex-col bg-emerald-50/50 p-3 sm:p-6 lg:h-[100dvh] lg:overflow-hidden">
+      <header className="mb-3 flex flex-col gap-3 sm:mb-5 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="shrink-0 leading-none">
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
             Road<span className="text-emerald-500">map</span>
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:flex-1 lg:flex-nowrap lg:justify-end">
           <span
             className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ${
               realtimeStatus === 'live'
@@ -1450,7 +1441,7 @@ const App: React.FC = () => {
           </div>
           {tags.length > 0 && (
             <>
-              <div className="h-5 w-px bg-slate-300" />
+              <div className="hidden h-5 w-px bg-slate-300 lg:block" />
                <TagFilter
                  tags={tagsWithTaskCounts}
                  selectedTags={selectedTagIds}
@@ -1458,7 +1449,7 @@ const App: React.FC = () => {
                />
             </>
           )}
-          <div className="h-5 w-px bg-slate-300" />
+          <div className="hidden h-5 w-px bg-slate-300 lg:block" />
           <div className="flex bg-slate-200/50 rounded-xl p-1">
             {(['all', 'active', 'completed'] as StatusFilter[]).map(f => (
                 <button
@@ -1475,7 +1466,7 @@ const App: React.FC = () => {
               </button>
             ))}
           </div>
-          <div className="h-5 w-px bg-slate-300" />
+          <div className="hidden h-5 w-px bg-slate-300 lg:block" />
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
             <input
@@ -1484,7 +1475,7 @@ const App: React.FC = () => {
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="Search..."
-              className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-40 shadow-inner"
+              className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-36 shadow-inner sm:w-40"
             />
           </div>
           <div className="relative">
@@ -1495,28 +1486,28 @@ const App: React.FC = () => {
               onChange={(e) => setAssigneeFilter(e.target.value)}
               placeholder="Assignee..."
               title="Filter tasks by assignee"
-              className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-36 shadow-inner"
+              className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-32 shadow-inner sm:w-36"
             />
           </div>
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-col gap-6 lg:h-[calc(100vh-10.5rem)] lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
         <aside
-          className={`flex min-h-0 flex-shrink-0 flex-col rounded-[28px] border border-white/60 bg-white/35 p-4 shadow-sm backdrop-blur-sm transition-all duration-300 lg:h-full ${
-            isProjectSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
+          className={`flex max-h-[45vh] min-h-0 flex-shrink-0 flex-col rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:max-h-none lg:rounded-[28px] ${
+            isSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
           }`}
         >
-          <div className="flex justify-between items-center mb-6 gap-2">
-            {!isProjectSidebarCollapsed && <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Projects</h2>}
+          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 lg:mb-6">
+            {!isSidebarCollapsed && <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Projects</h2>}
             <div className="flex items-center gap-2 ml-auto">
               <button
                 type="button"
                 onClick={() => setIsProjectSidebarCollapsed((value) => !value)}
-                className="w-8 h-8 flex items-center justify-center rounded-full border border-white/70 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all"
-                title={isProjectSidebarCollapsed ? 'Expand project list' : 'Collapse project list'}
+                className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
+                title={isSidebarCollapsed ? 'Expand project list' : 'Collapse project list'}
               >
-                {isProjectSidebarCollapsed ? '→' : '←'}
+                {isSidebarCollapsed ? '→' : '←'}
               </button>
               <button
                 onClick={() => setIsCreateProjectOpen(true)}
@@ -1533,12 +1524,12 @@ const App: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 className={`w-full rounded-xl transition-all duration-300 ${!selectedProject ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} ${
-                  isProjectSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
+                  isSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
                 }`}
-                title={isProjectSidebarCollapsed ? 'All Projects' : undefined}
+                title={isSidebarCollapsed ? 'All Projects' : undefined}
               >
-                <div className={`flex items-center ${isProjectSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
-                  <span className={`${isProjectSidebarCollapsed ? 'text-[11px] uppercase tracking-widest' : ''}`}>All Projects</span>
+                <div className={`flex items-center ${isSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
+                  <span className={`${isSidebarCollapsed ? 'text-[11px] uppercase tracking-widest' : ''}`}>All Projects</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${!selectedProject ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
                     {projects.reduce((sum, p) => sum + p.taskCount, 0)}
                   </span>
@@ -1550,20 +1541,20 @@ const App: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedProject(p.project.id)}
                     className={`w-full rounded-xl transition-all duration-300 ${selectedProject === p.project.id ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} ${
-                      isProjectSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
+                      isSidebarCollapsed ? 'px-2 py-3 text-center' : 'text-left px-4 py-3'
                     }`}
-                    title={isProjectSidebarCollapsed ? p.project.name : undefined}
+                    title={isSidebarCollapsed ? p.project.name : undefined}
                   >
-                    <div className={`flex items-center ${isProjectSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
-                      <span className={`${isProjectSidebarCollapsed ? 'text-[11px] font-black uppercase tracking-widest' : 'truncate pr-6'}`}>
-                        {isProjectSidebarCollapsed ? p.project.name.slice(0, 2) : p.project.name}
+                    <div className={`flex items-center ${isSidebarCollapsed ? 'flex-col gap-1 justify-center' : 'justify-between'}`}>
+                      <span className={`${isSidebarCollapsed ? 'text-[11px] font-black uppercase tracking-widest' : 'truncate pr-6'}`}>
+                        {isSidebarCollapsed ? p.project.name.slice(0, 2) : p.project.name}
                       </span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${selectedProject === p.project.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold transition-opacity group-hover:opacity-0 ${selectedProject === p.project.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
                         {p.taskCount}
                       </span>
                     </div>
                   </button>
-                  {!isProjectSidebarCollapsed && (
+                  {!isSidebarCollapsed && (
                     <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
                       <button
                         type="button"
@@ -1593,18 +1584,18 @@ const App: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="mt-6 border-t border-slate-200/50 pt-6 space-y-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-6 lg:grid-cols-1 lg:gap-3 lg:pt-6">
             <button
               type="button"
               onClick={() => setIsTagManagerOpen(true)}
               disabled={!selectedProject}
               className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all group disabled:opacity-40 disabled:cursor-not-allowed ${
-                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
+                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
               }`}
-              title={isProjectSidebarCollapsed ? 'Manage Tags' : undefined}
+              title={isSidebarCollapsed ? 'Manage Tags' : undefined}
             >
               <span className="text-lg group-hover:scale-125 transition-transform">🏷️</span>
-              {!isProjectSidebarCollapsed && <span>Manage Tags</span>}
+              {!isSidebarCollapsed && <span>Manage Tags</span>}
             </button>
             <button
               type="button"
@@ -1615,32 +1606,32 @@ const App: React.FC = () => {
                 void loadProjectTemplates();
               }}
               className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all group ${
-                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
+                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
               }`}
-              title={isProjectSidebarCollapsed ? 'Project Templates' : undefined}
+              title={isSidebarCollapsed ? 'Project Templates' : undefined}
             >
               <span className="text-lg group-hover:scale-125 transition-transform">📦</span>
-              {!isProjectSidebarCollapsed && <span>Project Templates</span>}
+              {!isSidebarCollapsed && <span>Project Templates</span>}
             </button>
             <button
               type="button"
               onClick={handleExport}
               className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all ${
-                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
+                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
               }`}
               title="Export all data as JSON"
             >
               <span className="text-lg">📥</span>
-              {!isProjectSidebarCollapsed && <span>Export Data</span>}
+              {!isSidebarCollapsed && <span>Export Data</span>}
             </button>
             <label
               className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all cursor-pointer ${
-                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
+                isSidebarCollapsed ? 'justify-center px-2 py-2.5 lg:py-3' : 'gap-2 px-3 py-2.5 text-left lg:gap-3 lg:px-4 lg:py-3'
               }`}
-              title={isProjectSidebarCollapsed ? 'Import Data' : undefined}
+              title={isSidebarCollapsed ? 'Import Data' : undefined}
             >
               <span className="text-lg">📤</span>
-              {!isProjectSidebarCollapsed && <span>Import Data</span>}
+              {!isSidebarCollapsed && <span>Import Data</span>}
               <input
                 type="file"
                 accept=".json,application/json"
@@ -1654,32 +1645,11 @@ const App: React.FC = () => {
                 className="hidden"
               />
             </label>
-            <a
-              href={appMeta.repositoryUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={`w-full flex items-center text-sm font-semibold text-slate-500 hover:bg-white/50 rounded-xl transition-all ${
-                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
-              }`}
-              title={isProjectSidebarCollapsed ? `GitHub · v${appMeta.version}` : 'Open GitHub repository'}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 flex-shrink-0 fill-current text-slate-500">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.57.1.78-.25.78-.56 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.95.1-.75.4-1.25.72-1.54-2.56-.29-5.26-1.28-5.26-5.69 0-1.26.45-2.3 1.18-3.11-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.19A10.9 10.9 0 0 1 12 6.03c.97 0 1.95.13 2.87.38 2.18-1.5 3.14-1.19 3.14-1.19.63 1.58.24 2.75.12 3.04.74.81 1.18 1.85 1.18 3.11 0 4.42-2.71 5.39-5.29 5.67.41.36.78 1.08.78 2.18 0 1.58-.01 2.85-.01 3.24 0 .31.2.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-              </svg>
-              {!isProjectSidebarCollapsed && (
-                <span className="flex min-w-0 items-center justify-between gap-3 w-full">
-                  <span className="truncate">GitHub</span>
-                  <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    v{appMeta.version}
-                  </span>
-                </span>
-              )}
-            </a>
           </div>
         </aside>
 
         <main
-          className={`relative flex-1 min-h-0 lg:h-full ${isDraggingFile ? 'ring-2 ring-blue-400 ring-dashed bg-blue-50/30' : ''}`}
+          className={`relative flex min-h-0 min-w-0 flex-1 flex-col ${isDraggingFile ? 'ring-2 ring-blue-400 ring-dashed bg-blue-50/30' : ''}`}
           onDragOver={handleDragOverFile}
           onDragLeave={handleDragLeaveFile}
           onDrop={handleDropFile}
@@ -1709,12 +1679,12 @@ const App: React.FC = () => {
             </div>
           )}
           {workspaceMode === 'kanban' ? (
-            <div className="flex h-full min-h-0 flex-col">
-              <div className="mb-4 text-xs font-bold text-slate-400">
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="mb-2 text-xs font-bold text-slate-400 sm:mb-4">
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 
-              <div className="grid flex-1 min-h-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
                 {KANBAN_COLUMNS.map(column => {
                   const columnTasks = getTasksByStatus(column);
                   const statusConfig = STATUS_CONFIG[column];
@@ -1722,7 +1692,7 @@ const App: React.FC = () => {
                   return (
                     <div
                       key={column}
-                      className={`flex min-h-[420px] flex-col rounded-2xl p-4 transition-all duration-300 lg:h-full lg:min-h-0 ${
+                      className={`flex min-h-[240px] flex-col rounded-2xl p-3 transition-all duration-300 sm:p-4 lg:h-full lg:min-h-0 ${
                         isDragOver 
                           ? 'bg-emerald-100/50 ring-2 ring-emerald-400 shadow-lg scale-[1.02]' 
                           : 'bg-white/30 backdrop-blur-[2px] border border-white/50 shadow-sm'
@@ -1731,7 +1701,7 @@ const App: React.FC = () => {
                       onDragLeave={handleDragLeave}
                       onDrop={(e) => handleDrop(e, column)}
                     >
-                      <div className="flex items-center justify-between mb-6 px-1">
+                      <div className="mb-3 flex items-center justify-between px-1 sm:mb-4 lg:mb-6">
                         <div className="flex items-center gap-3">
                           <div className={`w-2 h-6 rounded-full ${statusConfig.bgColor.replace('bg-', 'bg-')}`} style={{backgroundColor: statusConfig.color.includes('blue') ? '#3B82F6' : statusConfig.color.includes('amber') ? '#F59E0B' : statusConfig.color.includes('emerald') ? '#10B981' : '#64748B'}}></div>
                           <h3 className="font-bold text-slate-800 tracking-tight">{statusConfig.label}</h3>
@@ -1752,7 +1722,7 @@ const App: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 transition-all duration-300">
+                      <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 transition-all duration-300 overscroll-contain">
                         {columnTasks.map((taskItem, index) => (
                           <div
                             key={taskItem.task.id}
