@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   SELECTED_GRAPH_BY_PROJECT: 'roadmap_skill:selected_graph_by_project',
   PROJECT_SIDEBAR_COLLAPSED: 'roadmap_skill:project_sidebar_collapsed',
   GRAPH_SIDEBAR_COLLAPSED: 'roadmap_skill:graph_sidebar_collapsed',
+  GRAPH_LAYOUT_DIRECTION: 'roadmap_skill:graph_layout_direction',
 } as const;
 
 // Memory fallback storage when localStorage is unavailable

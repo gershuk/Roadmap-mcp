@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import type { DependencyView, Task, TaskSummary } from '../models/index.js';
 import type { DependencyViewMutationChanges, DependencyViewMutationResult } from '../services/types.js';
-import { DependencyViewService, TaskService, computeDependencyViewLayout } from '../services/index.js';
+import {
+  DependencyViewService,
+  TaskService,
+  computeDependencyViewLayout,
+  DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
+  DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION,
+} from '../services/index.js';
 import { storage } from '../storage/index.js';
 
 const dependencyViewService = new DependencyViewService(storage);
@@ -578,13 +584,14 @@ export const updateDependencyViewEdgeTool = {
 
 export const layoutDependencyViewTool = {
   name: 'layout_dependency_view',
-  description: 'Recompute the automatic node layout (layered, left to right) for a dependency planning view and persist the new x/y coordinates of every node. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Recompute the automatic node layout (layered) for a dependency planning view and persist the new x/y coordinates of every node. Choose the layered direction (horizontal layers left to right by default, or vertical layers top to bottom). Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
+    direction: z.enum(['horizontal', 'vertical']).optional(),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: { projectId: string; viewId: string; verbose?: boolean }) {
+  async execute(input: { projectId: string; viewId: string; direction?: 'horizontal' | 'vertical'; verbose?: boolean }) {
     const viewResult = await dependencyViewService.get(input.projectId, input.viewId);
     if (!viewResult.success) {
       return viewResult;
@@ -592,7 +599,12 @@ export const layoutDependencyViewTool = {
 
     try {
       const view = viewResult.data;
-      const positions = await computeDependencyViewLayout(view.nodes, view.edges);
+      const positions = await computeDependencyViewLayout(
+        view.nodes,
+        view.edges,
+        DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
+        input.direction ?? DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION
+      );
       const nodes = view.nodes.map((node) => ({
         taskId: node.taskId,
         x: positions[node.taskId]?.x ?? node.x,

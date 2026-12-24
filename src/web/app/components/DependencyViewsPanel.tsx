@@ -227,6 +227,7 @@ interface TaskNodeData extends Record<string, unknown> {
   isReady: boolean;
   blockedByTitles: string[];
   displayMode: DisplayMode;
+  layoutDirection: LayoutDirection;
   onAddNext: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onClearSelection: () => void;
@@ -240,6 +241,8 @@ interface TaskNodeData extends Record<string, unknown> {
 type TaskFlowNode = Node<TaskNodeData, 'taskNode'>;
 
 // ─── Constants
+
+type LayoutDirection = 'horizontal' | 'vertical';
 
 interface LayoutConfig {
   nodeWidth: number;
@@ -293,6 +296,11 @@ const STATUS_MENU_ITEMS: SelectMenuItem[] = [
   { value: 'done', label: 'Done', color: '#10b981' },
 ];
 
+const LAYOUT_DIRECTION_MENU_ITEMS: SelectMenuItem[] = [
+  { value: 'horizontal', label: 'Horizontal', color: '#6366f1', description: 'Layers flow left to right' },
+  { value: 'vertical', label: 'Vertical', color: '#10b981', description: 'Layers flow top to bottom' },
+];
+
 function getEdgePalette(status: string, isSelected: boolean): {
   stroke: string;
   strokeWidth: number;
@@ -340,12 +348,12 @@ function getEdgePalette(status: string, isSelected: boolean): {
   }
 }
 
-function buildElkLayoutOptions(config: LayoutConfig): LayoutOptions {
+function buildElkLayoutOptions(config: LayoutConfig, direction: LayoutDirection): LayoutOptions {
   const nodeGap = Math.max(config.nodeGap, 32);
 
   return {
     'elk.algorithm': 'layered',
-    'elk.direction': 'RIGHT',
+    'elk.direction': direction === 'vertical' ? 'DOWN' : 'RIGHT',
     'elk.edgeRouting': 'ORTHOGONAL',
     'elk.separateConnectedComponents': 'false',
     'elk.layered.spacing.nodeNodeBetweenLayers': String(Math.max(config.layerXGap, 48)),
@@ -371,7 +379,8 @@ function hasStoredPosition(node: ViewNode): boolean {
 async function computeAutoLayoutPositions(
   nodeIds: string[],
   viewEdges: ViewEdge[],
-  config: LayoutConfig
+  config: LayoutConfig,
+  direction: LayoutDirection
 ): Promise<Record<string, { x: number; y: number }>> {
   if (nodeIds.length === 0) {
     return {};
@@ -393,7 +402,7 @@ async function computeAutoLayoutPositions(
 
   const layoutedGraph = await elk.layout({
     id: 'dependency-view-root',
-    layoutOptions: buildElkLayoutOptions(config),
+    layoutOptions: buildElkLayoutOptions(config, direction),
     children: elkNodes,
     edges: elkEdges,
   });
@@ -502,6 +511,8 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const isReady = data.isReady as boolean;
   const blockedByTitles = data.blockedByTitles as string[];
   const displayMode = data.displayMode as DisplayMode;
+  const layoutDirection = (data.layoutDirection as LayoutDirection | undefined) ?? 'horizontal';
+  const isVerticalLayout = layoutDirection === 'vertical';
   const onAddNext = data.onAddNext as (id: string) => void;
   const onStatusChange = data.onStatusChange as (taskId: string, status: TaskStatus) => Promise<boolean>;
   const onPriorityChange = data.onPriorityChange as (taskId: string, priority: string) => void;
@@ -633,7 +644,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
     >
       <Handle
         type="target"
-        position={Position.Left}
+        position={isVerticalLayout ? Position.Top : Position.Left}
         style={{ background: '#94a3b8', width: 10, height: 10, border: '2px solid white' }}
       />
       {/* Priority / Status header */}
@@ -781,7 +792,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
       )}
       <Handle
         type="source"
-        position={Position.Right}
+        position={isVerticalLayout ? Position.Bottom : Position.Right}
         style={{ background: '#10b981', width: 10, height: 10, border: '2px solid white' }}
       />
       </div>
@@ -806,7 +817,7 @@ function CanvasInteractivitySync({ locked }: { locked: boolean }) {
   return null;
 }
 
-function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, locked }: { nodeIdsKey: string; displayMode: DisplayMode; locked: boolean }) {
+function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, layoutDirection, locked }: { nodeIdsKey: string; displayMode: DisplayMode; layoutDirection: LayoutDirection; locked: boolean }) {
   const updateNodeInternals = useUpdateNodeInternals();
 
   useEffect(() => {
@@ -814,7 +825,7 @@ function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, locked }: { nodeIdsKey
       return;
     }
     updateNodeInternals(nodeIdsKey.split('|'));
-  }, [nodeIdsKey, displayMode, locked, updateNodeInternals]);
+  }, [nodeIdsKey, displayMode, layoutDirection, locked, updateNodeInternals]);
 
   return null;
 }
@@ -894,6 +905,10 @@ export default function DependencyViewsPanel({
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
   const [isCanvasLocked, setIsCanvasLocked] = useState(false);
   const [isAutoLayouting, setIsAutoLayouting] = useState(false);
+  const [layoutDirection, setLayoutDirection] = useState<LayoutDirection>(() => {
+    const stored = getItem<LayoutDirection>(STORAGE_KEYS.GRAPH_LAYOUT_DIRECTION);
+    return stored === 'vertical' ? 'vertical' : 'horizontal';
+  });
 
   // ReactFlow state
   const [nodes, setNodes, onNodesChange] = useNodesState<TaskFlowNode>([]);
@@ -1288,7 +1303,7 @@ export default function DependencyViewsPanel({
     void persistNodePositions({ [node.id]: position });
   }, [persistNodePositions]);
 
-  const handleAutoLayout = useCallback(async () => {
+  const handleAutoLayout = useCallback(async (direction: LayoutDirection = layoutDirection) => {
     const view = currentView;
     if (!view || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
       return;
@@ -1305,7 +1320,7 @@ export default function DependencyViewsPanel({
     isAutoLayoutingRef.current = true;
     setIsAutoLayouting(true);
     try {
-      const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode]);
+      const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode], direction);
       setCurrentView({
         ...view,
         nodes: view.nodes.map((node) => {
@@ -1321,7 +1336,17 @@ export default function DependencyViewsPanel({
       isAutoLayoutingRef.current = false;
       setIsAutoLayouting(false);
     }
-  }, [currentView, displayMode, persistNodePositions, tasks, visibleTaskIdSet]);
+  }, [currentView, displayMode, layoutDirection, persistNodePositions, tasks, visibleTaskIdSet]);
+
+  const handleLayoutDirectionSelect = useCallback((value: string) => {
+    const nextDirection: LayoutDirection = value === 'vertical' ? 'vertical' : 'horizontal';
+    if (nextDirection === layoutDirection) {
+      return;
+    }
+    setLayoutDirection(nextDirection);
+    setItem(STORAGE_KEYS.GRAPH_LAYOUT_DIRECTION, nextDirection);
+    void handleAutoLayout(nextDirection);
+  }, [handleAutoLayout, layoutDirection]);
 
   // Stable callbacks via refs
   const handleAddNext = useCallback((taskId: string) => {
@@ -1789,6 +1814,7 @@ export default function DependencyViewsPanel({
           isReady: blockingTasks.length === 0,
           blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
           displayMode,
+          layoutDirection,
           onAddNext: handleAddNext,
           onDeleteTask: handleDeleteTaskRequest,
           onClearSelection: handleClearSelection,
@@ -1845,7 +1871,7 @@ export default function DependencyViewsPanel({
     let isCancelled = false;
 
     void (async () => {
-      const computed = await computeAutoLayoutPositions([...visibleViewNodeIds], currentView.edges, layoutConfig);
+      const computed = await computeAutoLayoutPositions([...visibleViewNodeIds], currentView.edges, layoutConfig, layoutDirection);
 
       if (isCancelled) {
         return;
@@ -1864,7 +1890,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -2234,16 +2260,37 @@ export default function DependencyViewsPanel({
                 >
                  <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleAutoLayout()}
-                  disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
-                  title={isCanvasLocked ? 'Unlock the canvas padlock to relayout the graph' : 'Arrange all nodes with the automatic layout'}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-indigo-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400 disabled:hover:shadow-sm"
-                >
-                  <span className={`text-indigo-500 text-sm leading-none ${isAutoLayouting ? 'animate-spin' : ''}`}>✦</span>
-                  {isAutoLayouting ? 'Layouting...' : 'Auto layout'}
-                </button>
+                <div className="flex items-stretch overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all hover:border-indigo-200 hover:shadow-md">
+                  <button
+                    type="button"
+                    onClick={() => void handleAutoLayout()}
+                    disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
+                    title={isCanvasLocked ? 'Unlock the canvas padlock to relayout the graph' : `Arrange all nodes with the automatic layout (${layoutDirection})`}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:text-slate-400"
+                  >
+                    <span className={`text-indigo-500 text-sm leading-none ${isAutoLayouting ? 'animate-spin' : ''}`}>✦</span>
+                    {isAutoLayouting ? 'Layouting...' : 'Auto layout'}
+                  </button>
+                  <SelectMenu
+                    label="Layout direction"
+                    value={layoutDirection}
+                    items={LAYOUT_DIRECTION_MENU_ITEMS}
+                    onSelect={handleLayoutDirectionSelect}
+                    disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
+                    title={isCanvasLocked ? 'Unlock the canvas padlock to choose a layout direction' : 'Choose the auto layout direction'}
+                    ariaLabel="Choose the auto layout direction"
+                    menuWidth={208}
+                    triggerClassName="flex items-center gap-1 border-l border-slate-100 pl-2 pr-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-indigo-600 disabled:cursor-not-allowed disabled:text-slate-300"
+                    trigger={(
+                      <span className="flex items-center gap-1">
+                        <span aria-hidden="true" className="text-sm leading-none">{layoutDirection === 'vertical' ? '↓' : '→'}</span>
+                        <svg aria-hidden="true" className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    )}
+                  />
+                </div>
                {isCanvasLocked && (
                  <span
                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-700 shadow-sm"
@@ -2363,7 +2410,7 @@ export default function DependencyViewsPanel({
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
               <CanvasInteractivitySync locked={isCanvasLocked} />
-              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} locked={isCanvasLocked} />
+              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} layoutDirection={layoutDirection} locked={isCanvasLocked} />
               <Controls
                 className="!rounded-xl !shadow-md !border-0 !bg-white"
                 onInteractiveChange={(interactive) => setIsCanvasLocked(!interactive)}

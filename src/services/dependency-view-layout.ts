@@ -2,6 +2,8 @@ import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elk
 
 import type { DependencyViewEdge, DependencyViewNode } from '../models/index.js';
 
+export type DependencyViewLayoutDirection = 'horizontal' | 'vertical';
+
 export interface DependencyViewLayoutConfig {
   nodeWidth: number;
   nodeHeight: number;
@@ -16,14 +18,19 @@ export const DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG: DependencyViewLayoutConfig =
   nodeGap: 48,
 };
 
+export const DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION: DependencyViewLayoutDirection = 'horizontal';
+
 const elk = new ELK();
 
-function buildLayoutOptions(config: DependencyViewLayoutConfig): LayoutOptions {
+function buildLayoutOptions(
+  config: DependencyViewLayoutConfig,
+  direction: DependencyViewLayoutDirection
+): LayoutOptions {
   const nodeGap = Math.max(config.nodeGap, 32);
 
   return {
     'elk.algorithm': 'layered',
-    'elk.direction': 'RIGHT',
+    'elk.direction': direction === 'vertical' ? 'DOWN' : 'RIGHT',
     'elk.edgeRouting': 'ORTHOGONAL',
     'elk.separateConnectedComponents': 'false',
     'elk.layered.spacing.nodeNodeBetweenLayers': String(Math.max(config.layerXGap, 48)),
@@ -49,7 +56,8 @@ function buildLayoutOptions(config: DependencyViewLayoutConfig): LayoutOptions {
 export async function computeDependencyViewLayout(
   nodes: DependencyViewNode[],
   edges: DependencyViewEdge[],
-  config: DependencyViewLayoutConfig = DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG
+  config: DependencyViewLayoutConfig = DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
+  direction: DependencyViewLayoutDirection = DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION
 ): Promise<Record<string, { x: number; y: number }>> {
   if (nodes.length === 0) {
     return {};
@@ -71,7 +79,7 @@ export async function computeDependencyViewLayout(
 
   const layoutedGraph = await elk.layout({
     id: 'dependency-view-root',
-    layoutOptions: buildLayoutOptions(config),
+    layoutOptions: buildLayoutOptions(config, direction),
     children: elkNodes,
     edges: elkEdges,
   });

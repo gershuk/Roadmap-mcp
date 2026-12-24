@@ -88,6 +88,58 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     expect(persistedSecond?.x).toBe(second!.x);
   });
 
+  it('supports a vertical layout direction', async () => {
+    const projectResult = await createProjectTool.execute({
+      name: 'Vertical layout project',
+      description: '',
+      projectType: 'kanban',
+      startDate: '2026-01-01',
+      targetDate: '2026-12-31',
+    });
+    expect(projectResult.success).toBe(true);
+    const projectId = projectResult.data.id;
+
+    const taskA = await createTaskTool.execute({ projectId, title: 'First', description: 'First task', priority: 'medium', tags: [] });
+    const taskB = await createTaskTool.execute({ projectId, title: 'Second', description: 'Second task', priority: 'medium', tags: [] });
+    expect(taskA.success && taskB.success).toBe(true);
+    if (!taskA.success || !taskB.success) return;
+
+    const viewResult = await createDependencyViewTool.execute({
+      projectId,
+      name: 'Plan',
+      description: '',
+      verbose: true,
+    });
+    expect(viewResult.success).toBe(true);
+    const viewId = viewResult.data.id;
+
+    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskA.data.id });
+    await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId: taskB.data.id });
+    await addDependencyViewEdgeTool.execute({
+      projectId,
+      viewId,
+      fromTaskId: taskA.data.id,
+      toTaskId: taskB.data.id,
+    });
+
+    const horizontalResult = await layoutDependencyViewTool.execute({ projectId, viewId, direction: 'horizontal', verbose: true });
+    expect(horizontalResult.success).toBe(true);
+    if (!horizontalResult.success) return;
+    const horizontalView = horizontalResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };
+    const horizontalFirst = horizontalView.nodes.find((node) => node.taskId === taskA.data.id)!;
+    const horizontalSecond = horizontalView.nodes.find((node) => node.taskId === taskB.data.id)!;
+    expect(horizontalSecond.x).toBeGreaterThan(horizontalFirst.x);
+
+    const verticalResult = await layoutDependencyViewTool.execute({ projectId, viewId, direction: 'vertical', verbose: true });
+    expect(verticalResult.success).toBe(true);
+    if (!verticalResult.success) return;
+    const verticalView = verticalResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };
+    const verticalFirst = verticalView.nodes.find((node) => node.taskId === taskA.data.id)!;
+    const verticalSecond = verticalView.nodes.find((node) => node.taskId === taskB.data.id)!;
+    expect(verticalSecond.y).toBeGreaterThan(verticalFirst.y);
+    expect(verticalSecond.x).toBe(verticalFirst.x);
+  });
+
   it('rejects editing and deleting built-in task templates', async () => {
     const overwrite = await createTaskTemplateTool.execute({
       name: 'feature',
