@@ -22,6 +22,7 @@ interface TaskDescriptionModalProps {
   title: string;
   tags: TaskTagOption[];
   startInEdit?: boolean;
+  readOnly?: boolean;
   onClose: () => void;
   onSaveTask: (taskId: string, patch: TaskUpdatePatch) => Promise<boolean>;
   onCreateTag: (name: string) => Promise<TaskTagOption | null>;
@@ -45,6 +46,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
   title,
   tags,
   startInEdit = false,
+  readOnly = false,
   onClose,
   onSaveTask,
   onCreateTag,
@@ -53,7 +55,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
   const [filePath, setFilePath] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [isEditing, setIsEditing] = useState(startInEdit);
+  const [isEditing, setIsEditing] = useState(startInEdit && !readOnly);
   const [editForm, setEditForm] = useState<TaskFormValues | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -114,7 +116,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
   }, [projectId, taskId]);
 
   const enterEditMode = useCallback(async () => {
-    if (!projectId) {
+    if (readOnly || !projectId) {
       return;
     }
 
@@ -147,7 +149,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
     } catch (requestError) {
       setSaveError(requestError instanceof Error ? requestError.message : 'Failed to load task');
     }
-  }, [content, projectId, taskId, title]);
+  }, [content, projectId, readOnly, taskId, title]);
 
   useEffect(() => {
     if (isEditing && !editForm && !isLoading && projectId) {
@@ -219,7 +221,16 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {!isEditing && (
+            {readOnly && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 ring-1 ring-amber-200"
+                title="The graph canvas is locked. Unlock it with the closed padlock in the bottom-left corner to edit."
+              >
+                <span aria-hidden="true">🔒</span>
+                Read-only
+              </span>
+            )}
+            {!isEditing && !readOnly && (
               <button
                 type="button"
                 onClick={() => void enterEditMode()}

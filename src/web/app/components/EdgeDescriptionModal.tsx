@@ -8,6 +8,7 @@ interface EdgeDescriptionModalProps {
   fromTitle: string;
   toTitle: string;
   initialDescription: string;
+  readOnly?: boolean;
   onClose: () => void;
   onSaved: (payload: unknown) => void;
 }
@@ -19,6 +20,7 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
   fromTitle,
   toTitle,
   initialDescription,
+  readOnly = false,
   onClose,
   onSaved,
 }) => {
@@ -42,7 +44,7 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
   }, [onClose]);
 
   const handleSave = async () => {
-    if (!projectId) {
+    if (readOnly || !projectId) {
       return;
     }
 
@@ -88,6 +90,15 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
               {toTitle}
             </p>
           </div>
+          {readOnly && (
+            <span
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 ring-1 ring-amber-200"
+              title="The graph canvas is locked. Unlock it with the closed padlock in the bottom-left corner to edit."
+            >
+              <span aria-hidden="true">🔒</span>
+              Read-only
+            </span>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -108,9 +119,10 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
             id="edge-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
+            readOnly={readOnly}
             rows={7}
             placeholder="Explain why the target task is blocked by the source task…"
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+            className={`w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 ${readOnly ? 'cursor-default bg-slate-50' : ''}`}
           />
           {error && <p className="mt-2 text-sm font-medium text-rose-600">{error}</p>}
         </div>
@@ -121,16 +133,18 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
             onClick={onClose}
             className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
           >
-            Cancel
+            {readOnly ? 'Close' : 'Cancel'}
           </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={isSaving}
-            className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-          >
-            {isSaving ? 'Saving...' : 'Save'}
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={isSaving}
+              className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+            >
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
+          )}
         </div>
       </div>
     </div>,

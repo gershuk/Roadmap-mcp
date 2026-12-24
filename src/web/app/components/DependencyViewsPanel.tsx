@@ -156,6 +156,11 @@ const GRAPH_MOTION_STYLES = `
   .dependency-ready-card {
     animation: dependency-ready-glow 1.8s ease-in-out infinite;
   }
+
+  .roadmap-graph-locked .react-flow__edge.inactive {
+    pointer-events: visibleStroke;
+    cursor: pointer;
+  }
 `;
 
 function applyTemplateHeading(description: string, title: string): string {
@@ -1695,13 +1700,11 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleNodeDoubleClick: NodeMouseHandler = useCallback((_event, node) => {
-    if (isCanvasLockedRef.current) return;
     const task = (node.data as unknown as TaskNodeData | undefined)?.task;
     setDescriptionTask({ id: node.id, title: task?.title ?? node.id });
   }, []);
 
   const handleEdgeDoubleClick: EdgeMouseHandler = useCallback((_event, edge) => {
-    if (isCanvasLockedRef.current) return;
     const viewEdge = currentView?.edges.find((item) => item.id === edge.id);
     if (!viewEdge) {
       return;
@@ -1956,7 +1959,7 @@ export default function DependencyViewsPanel({
       </aside>
 
       {/* Main Canvas */}
-      <div ref={reactFlowWrapperRef} className={`relative flex-1 overflow-hidden bg-slate-50 ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+      <div ref={reactFlowWrapperRef} className={`relative flex-1 overflow-hidden bg-slate-50 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">
@@ -2019,7 +2022,7 @@ export default function DependencyViewsPanel({
                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Edge Actions</p>
                {isCanvasLocked ? (
                  <p className="mt-2 text-xs leading-relaxed text-amber-700">
-                   Graph is read-only. Click the closed padlock in the bottom-left corner to edit nodes and edges again.
+                   Graph is read-only. Double-click a node or edge to read its details, or click the closed padlock in the bottom-left corner to edit again.
                  </p>
                ) : selectedEdge && selectedEdgeLabel ? (
                  <>
@@ -2410,6 +2413,7 @@ export default function DependencyViewsPanel({
           title={descriptionTask.title}
           tags={tags}
           startInEdit={descriptionTask.startInEdit}
+          readOnly={isCanvasLocked}
           onClose={() => setDescriptionTask(null)}
           onSaveTask={onTaskUpdate}
           onCreateTag={onCreateTag}
@@ -2424,6 +2428,7 @@ export default function DependencyViewsPanel({
           fromTitle={edgeDescription.from}
           toTitle={edgeDescription.to}
           initialDescription={edgeDescription.description}
+          readOnly={isCanvasLocked}
           onClose={() => setEdgeDescription(null)}
           onSaved={(payload) => {
             const nextView = normalizeDependencyView(payload as DependencyView | DependencyViewMutationResponse | null);
