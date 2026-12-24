@@ -99,6 +99,7 @@ type DisplayMode = 'compact' | 'detailed';
 interface DependencyViewsPanelProps {
   projectId: string | null;
   projectName?: string;
+  refreshTick: number;
   displayMode: DisplayMode;
   tasks: TaskItem[];
   tags: TagItem[];
@@ -828,6 +829,7 @@ const edgeTypes: EdgeTypes = { layoutedEdge: LayoutedEdgeComponent };
 export default function DependencyViewsPanel({
   projectId,
   projectName,
+  refreshTick,
   displayMode,
   tasks,
   tags,
@@ -881,6 +883,7 @@ export default function DependencyViewsPanel({
   const selectedEdgeIdRef = useRef<string | null>(selectedEdgeId);
   const graphListRequestIdRef = useRef(0);
   const graphViewRequestIdRef = useRef(0);
+  const loadedViewKeyRef = useRef<string | null>(null);
   const reactFlowWrapperRef = useRef<HTMLDivElement | null>(null);
   const reactFlowInstanceRef = useRef<ReactFlowInstance<TaskFlowNode, Edge> | null>(null);
   projectIdRef.current = projectId;
@@ -933,7 +936,7 @@ export default function DependencyViewsPanel({
         });
       }
     })();
-  }, [projectId, onGraphsChange]);
+  }, [projectId, onGraphsChange, refreshTick]);
 
   useEffect(() => {
     if (!projectId) {
@@ -1044,15 +1047,21 @@ export default function DependencyViewsPanel({
   useEffect(() => {
     if (!projectId || !selectedGraphId) {
       graphViewRequestIdRef.current += 1;
+      loadedViewKeyRef.current = null;
       setCurrentView(null);
       setSelectedEdgeId(null);
       setIsLoading(false);
       return;
     }
 
+    const viewKey = `${projectId}:${selectedGraphId}`;
+    const isRefresh = loadedViewKeyRef.current === viewKey;
     graphViewRequestIdRef.current += 1;
     const requestId = graphViewRequestIdRef.current;
-    setIsLoading(true);
+    if (!isRefresh) {
+      setIsLoading(true);
+    }
+
     void (async () => {
       const res = await fetch(`/api/projects/${projectId}/dependency-views/${selectedGraphId}`);
       const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
@@ -1064,6 +1073,7 @@ export default function DependencyViewsPanel({
         return;
       }
 
+      loadedViewKeyRef.current = viewKey;
       if (payload.success) {
         setCurrentView(normalizeDependencyView(payload.data));
       } else {
@@ -1071,7 +1081,7 @@ export default function DependencyViewsPanel({
       }
       setIsLoading(false);
     })();
-  }, [projectId, selectedGraphId]);
+  }, [projectId, selectedGraphId, refreshTick]);
 
   // Stable callbacks via refs
   const handleAddNext = useCallback((taskId: string) => {

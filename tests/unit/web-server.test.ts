@@ -677,4 +677,65 @@ describe('Web Server API', () => {
       expect(data.errorDetails[0]).toContain("Invalid project ID '../escape'");
     });
   });
+
+  describe('GET /api/events', () => {
+    it('should stream project change events', async () => {
+      const controller = new AbortController();
+      const res = await fetch(api('/api/events'), { signal: controller.signal });
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/event-stream');
+
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      const readUntil = async (needle: string, attempts = 30): Promise<void> => {
+        for (let attempt = 0; attempt < attempts && !buffer.includes(needle); attempt += 1) {
+          const { value } = await reader.read();
+          buffer += decoder.decode(value, { stream: true });
+        }
+      };
+
+      await readUntil('event: hello');
+      expect(buffer).toContain('event: hello');
+
+      const projectData = await readJsonFile<ProjectData>(path.join(tempDir, `${projectId}.json`));
+      projectData.project.name = 'Renamed externally';
+      await writeJsonFile(path.join(tempDir, `${projectId}.json`), projectData);
+
+      await readUntil('event: project-changed');
+      expect(buffer).toContain('event: project-changed');
+      expect(buffer).toContain(`"projectId":"${projectId}"`);
+
+      controller.abort();
+    });
+
+    it('should close event streams when the server stops', async () => {
+      const controller = new AbortController();
+      const res = await fetch(api('/api/events'), { signal: controller.signal });
+      const reader = res.body!.getReader();
+
+      await reader.read();
+
+      const closed = new Promise<boolean>((resolve) => {
+        void (async () => {
+          while (true) {
+            const chunk = await reader.read();
+            if (chunk.done) {
+              resolve(true);
+              return;
+            }
+          }
+        })();
+      });
+
+      const closePromise = new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      });
+
+      expect(await closed).toBe(true);
+      await closePromise;
+    });
+  });
 });

@@ -77,6 +77,13 @@ export class ProjectStorage {
     await ensureDir(this.storageDir);
   }
 
+  /**
+   * Get the directory that holds the project JSON files
+   */
+  getStorageDir(): string {
+    return this.storageDir;
+  }
+
   private resolveProjectFilePath(projectId: string): string {
     for (const invalidSegment of INVALID_PROJECT_ID_SEGMENTS) {
       if (projectId.includes(invalidSegment)) {

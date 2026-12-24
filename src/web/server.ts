@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
 import { DependencyViewService, TaskService, TagService } from '../services/index.js';
+import { ProjectChangeFeed } from './change-feed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -118,11 +119,16 @@ const appMetadata = resolveAppMetadata();
 export function createServer(port: number = 7860): Promise<Server> {
   return new Promise((resolve, reject) => {
     const app = express();
+    const changeFeed = new ProjectChangeFeed(() => storage.getStorageDir());
 
     app.use(express.json());
 
     app.get('/api/meta', (_req, res) => {
       res.json(appMetadata);
+    });
+
+    app.get('/api/events', (req, res) => {
+      changeFeed.registerClient(req, res);
     });
 
     app.get('/api/projects', async (_req, res) => {
@@ -529,8 +535,19 @@ export function createServer(port: number = 7860): Promise<Server> {
     });
 
     const server = app.listen(port, '127.0.0.1');
+    const closeServer = server.close.bind(server);
+
+    server.close = (callback?: (err?: Error) => void): Server => {
+      changeFeed.stop();
+      return closeServer(callback);
+    };
+
+    server.once('close', () => {
+      changeFeed.stop();
+    });
 
     server.once('listening', () => {
+      changeFeed.start();
       console.error(`Web interface server running at http://localhost:${port}`);
       resolve(server);
     });

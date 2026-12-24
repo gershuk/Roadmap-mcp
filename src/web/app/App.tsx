@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getItem, setItem, STORAGE_KEYS } from './utils/storage.js';
+import { useProjectEvents } from './utils/realtime.js';
 import TagBadge from './components/TagBadge.js';
 import TagFilter from './components/TagFilter.js';
 import TagSelector from './components/TagSelector.js';
@@ -202,13 +203,18 @@ const App: React.FC = () => {
     setItem(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED, isProjectSidebarCollapsed);
   }, [isProjectSidebarCollapsed]);
 
-  useEffect(() => {
-    fetch('/api/projects')
-      .then(res => res.json())
-      .then(data => {
-        setProjects(data as ProjectSummary[]);
-      });
+  const loadProjects = useCallback(async () => {
+    try {
+      const res = await fetch('/api/projects');
+      setProjects(await res.json() as ProjectSummary[]);
+    } catch (error) {
+      console.error('Failed to load projects', error);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadProjects();
+  }, [loadProjects]);
 
   useEffect(() => {
     fetch('/api/meta')
@@ -224,7 +230,7 @@ const App: React.FC = () => {
       });
   }, []);
 
-  useEffect(() => {
+  const loadTasks = useCallback(async () => {
     const params = new URLSearchParams();
     if (selectedProject) {
       params.append('projectId', selectedProject);
@@ -238,47 +244,60 @@ const App: React.FC = () => {
     tasksRequestIdRef.current += 1;
     const requestId = tasksRequestIdRef.current;
 
-    fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        if (requestId !== tasksRequestIdRef.current) {
-          return;
-        }
+    try {
+      const res = await fetch(url);
+      const data = await res.json() as { task: Task; project: Project }[];
+      if (requestId !== tasksRequestIdRef.current) {
+        return;
+      }
 
-        const normalized = (data as { task: Task; project: Project }[]).map((item) => ({
-          ...item,
-          task: {
-            ...item.task,
-            status: normalizeStatus(item.task.status),
-            tags: item.task.tags || [],
-          },
-        }));
-        setTasks(normalized);
-      });
+      const normalized = data.map((item) => ({
+        ...item,
+        task: {
+          ...item.task,
+          status: normalizeStatus(item.task.status),
+          tags: item.task.tags || [],
+        },
+      }));
+      setTasks(normalized);
+    } catch (error) {
+      console.error('Failed to load tasks', error);
+    }
   }, [selectedProject, statusFilter, workspaceMode]);
 
   useEffect(() => {
-    if (selectedProject) {
-      tagsRequestIdRef.current += 1;
-      const requestId = tagsRequestIdRef.current;
+    void loadTasks();
+  }, [loadTasks]);
 
-      fetch(`/api/projects/${selectedProject}/tags`)
-        .then(res => res.json())
-        .then(data => {
-          if (requestId !== tagsRequestIdRef.current) {
-            return;
-          }
-
-          if (data.success) {
-            setTags(data.data as Tag[]);
-          }
-        });
-    } else {
+  const loadTags = useCallback(async () => {
+    if (!selectedProject) {
       tagsRequestIdRef.current += 1;
       setTags([]);
       setSelectedTagIds([]);
+      return;
+    }
+
+    tagsRequestIdRef.current += 1;
+    const requestId = tagsRequestIdRef.current;
+
+    try {
+      const res = await fetch(`/api/projects/${selectedProject}/tags`);
+      const data = await res.json() as { success: boolean; data: Tag[] };
+      if (requestId !== tagsRequestIdRef.current) {
+        return;
+      }
+
+      if (data.success) {
+        setTags(data.data);
+      }
+    } catch (error) {
+      console.error('Failed to load tags', error);
     }
   }, [selectedProject]);
+
+  useEffect(() => {
+    void loadTags();
+  }, [loadTags]);
 
   useEffect(() => {
     const handleGlobalSearchShortcut = (event: KeyboardEvent) => {
@@ -315,7 +334,7 @@ const App: React.FC = () => {
     }));
   }, [selectedProject, tags, tasks]);
 
-  useEffect(() => {
+  const loadGraphViews = useCallback(async () => {
     if (!selectedProject) {
       graphViewsRequestIdRef.current += 1;
       setGraphViews([]);
@@ -326,18 +345,36 @@ const App: React.FC = () => {
     graphViewsRequestIdRef.current += 1;
     const requestId = graphViewsRequestIdRef.current;
 
-    fetch(`/api/projects/${selectedProject}/dependency-views`)
-      .then((res) => res.json())
-      .then((payload) => {
-        if (requestId !== graphViewsRequestIdRef.current) {
-          return;
-        }
+    try {
+      const res = await fetch(`/api/projects/${selectedProject}/dependency-views`);
+      const payload = await res.json() as { success: boolean; data: GraphSummary[] };
+      if (requestId !== graphViewsRequestIdRef.current) {
+        return;
+      }
 
-        if (payload.success) {
-          setGraphViews(payload.data as GraphSummary[]);
-        }
-      });
+      if (payload.success) {
+        setGraphViews(payload.data);
+      }
+    } catch (error) {
+      console.error('Failed to load dependency views', error);
+    }
   }, [selectedProject]);
+
+  useEffect(() => {
+    void loadGraphViews();
+  }, [loadGraphViews]);
+
+  const [graphRefreshTick, setGraphRefreshTick] = useState(0);
+
+  const refreshProjectData = useCallback(() => {
+    void loadProjects();
+    void loadTasks();
+    void loadTags();
+    void loadGraphViews();
+    setGraphRefreshTick((tick) => tick + 1);
+  }, [loadProjects, loadTasks, loadTags, loadGraphViews]);
+
+  const realtimeStatus = useProjectEvents(selectedProject, refreshProjectData);
 
   const filteredTasks = tasks.filter(({ task }) => {
     if (statusFilter === 'completed') {
@@ -929,6 +966,27 @@ const App: React.FC = () => {
           </h1>
         </div>
         <div className="flex items-center gap-4">
+          <span
+            className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ${
+              realtimeStatus === 'live'
+                ? 'bg-emerald-100 text-emerald-700'
+                : realtimeStatus === 'polling'
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-slate-200/70 text-slate-500'
+            }`}
+            title="Project updates stream"
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                realtimeStatus === 'live'
+                  ? 'bg-emerald-500'
+                  : realtimeStatus === 'polling'
+                    ? 'bg-amber-500'
+                    : 'bg-slate-400'
+              }`}
+            />
+            {realtimeStatus === 'live' ? 'Live' : realtimeStatus === 'polling' ? 'Polling' : 'Connecting'}
+          </span>
           <div className="flex bg-slate-200/50 rounded-xl p-1">
               <button
                 type="button"
@@ -1262,6 +1320,7 @@ const App: React.FC = () => {
             <DependencyViewsPanel
               projectId={selectedProject}
               projectName={projects.find(project => project.project.id === selectedProject)?.project.name}
+              refreshTick={graphRefreshTick}
               onGraphsChange={setGraphViews}
               onTaskStatusChange={updateTaskStatus}
               onCreateTask={handleCreateTaskFromGraph}
