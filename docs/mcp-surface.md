@@ -39,7 +39,11 @@ Resources are read-only JSON documents (`mimeType: application/json`). `resource
 | --- | --- |
 | `roadmap://projects` | All projects with id, name, status, type and task counts |
 | `roadmap://project-templates` | Built-in and user project templates with task and tag counts |
+| `roadmap://project-templates/{templateName}` | One project template with its tasks, tags, priorities and estimated hours |
 | `roadmap://task-templates` | Built-in and user task templates including markdown bodies |
+| `roadmap://task-templates/{name}` | One task template including its markdown body |
+
+Single-template resources are listed in `resources/list` for every existing template, so a client can read them without knowing template names in advance.
 
 ### Per-project resources
 
@@ -68,6 +72,8 @@ Individual tasks are not enumerated in `resources/list`; read them by ID from th
 | `roadmap://project/{projectId}/tasks/{taskId}` | Task description file as `text/markdown` |
 | `roadmap://project/{projectId}/tasks/{taskId}/meta` | Full task state: status, priority, tag names and IDs, dates, assignee, description file path, and `dependencies` (`blockedBy` / `blocks` with view id, view name, task id, title and edge description) |
 | `roadmap://project/{projectId}/dependency-views/{viewId}` | Single dependency view |
+| `roadmap://project-templates/{templateName}` | Project template details |
+| `roadmap://task-templates/{name}` | Task template details |
 
 ## Prompts
 

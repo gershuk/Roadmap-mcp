@@ -7,7 +7,9 @@
 ## Resources
 
 - `roadmap://project-templates` — built-in and user project templates with task and tag counts
+- `roadmap://project-templates/{templateName}` — one project template with its tasks, tags and estimated hours
 - `roadmap://task-templates` — built-in and user task templates with their markdown bodies
+- `roadmap://task-templates/{name}` — one task template including its markdown body
 
 ## Project template tools
 

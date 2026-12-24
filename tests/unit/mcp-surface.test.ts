@@ -118,6 +118,39 @@ describe('MCP resources and prompts surface', () => {
     expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks-full');
     expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks/{taskId}');
     expect(uriTemplates).toContain('roadmap://project/{projectId}/tasks/{taskId}/meta');
+    expect(uriTemplates).toContain('roadmap://project-templates/{templateName}');
+    expect(uriTemplates).toContain('roadmap://task-templates/{name}');
+  });
+
+  it('lists and reads single project and task template resources', async () => {
+    const resources = await getAllResources();
+    const uris = resources.map((resource) => resource.uri);
+
+    expect(uris).toContain('roadmap://project-templates/web-app');
+    expect(uris).toContain('roadmap://task-templates/feature');
+
+    const projectTemplate = await handleResourceRequest('roadmap://project-templates/web-app');
+    expect(projectTemplate).not.toBeNull();
+    const projectTemplateData = JSON.parse(projectTemplate!.text) as {
+      template: { name: string; source: string; projectType: string; tasks: Array<{ title: string }>; tags: unknown[] };
+    };
+    expect(projectTemplateData.template.source).toBe('builtin');
+    expect(projectTemplateData.template.projectType).toBeTruthy();
+    expect(projectTemplateData.template.tasks.length).toBeGreaterThan(0);
+    expect(projectTemplateData.template.tags.length).toBeGreaterThan(0);
+
+    const taskTemplate = await handleResourceRequest('roadmap://task-templates/feature');
+    expect(taskTemplate).not.toBeNull();
+    const taskTemplateData = JSON.parse(taskTemplate!.text) as {
+      template: { name: string; title: string; priority: string; source: string; description: string };
+    };
+    expect(taskTemplateData.template.name).toBe('feature');
+    expect(taskTemplateData.template.title).toBe('Add feature');
+    expect(taskTemplateData.template.source).toBe('builtin');
+    expect(taskTemplateData.template.description).toContain('# Add feature');
+
+    expect(await handleResourceRequest('roadmap://project-templates/missing-template')).toBeNull();
+    expect(await handleResourceRequest('roadmap://task-templates/missing-template')).toBeNull();
   });
 
   it('reads project, dependency view and template resources', async () => {

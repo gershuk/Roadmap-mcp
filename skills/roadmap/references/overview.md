@@ -35,8 +35,8 @@ The MCP exposes read-only resources that are useful before making changes.
 Static resources (no arguments):
 
 - `roadmap://projects`
-- `roadmap://project-templates`
-- `roadmap://task-templates`
+- `roadmap://project-templates` and `roadmap://project-templates/{templateName}`
+- `roadmap://task-templates` and `roadmap://task-templates/{name}`
 
 Per-project resources (also available as resource templates):
 

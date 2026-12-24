@@ -83,6 +83,18 @@ export const projectResourceTemplates: ResourceTemplate[] = [
     mimeType: 'application/json',
     description: 'Returns a single dependency view with its nodes, edges and edge descriptions',
   },
+  {
+    uriTemplate: 'roadmap://project-templates/{templateName}',
+    name: 'Project Template Details',
+    mimeType: 'application/json',
+    description: 'Returns one project template with its tasks, tags, priorities and estimated hours',
+  },
+  {
+    uriTemplate: 'roadmap://task-templates/{name}',
+    name: 'Task Template Details',
+    mimeType: 'application/json',
+    description: 'Returns one reusable task template including its markdown body',
+  },
 ];
 
 /**
@@ -100,6 +112,8 @@ const RESOURCE_PATTERNS = {
   projectTasksFull: /^roadmap:\/\/project\/([^/]+)\/tasks-full$/,
   projectTaskMeta: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)\/meta$/,
   projectTaskFile: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)$/,
+  projectTemplateDetail: /^roadmap:\/\/project-templates\/([^/]+)$/,
+  taskTemplateDetail: /^roadmap:\/\/task-templates\/([^/]+)$/,
 };
 
 /**
@@ -123,6 +137,18 @@ export async function handleResourceRequest(
   // Task Templates: roadmap://task-templates
   if (RESOURCE_PATTERNS.taskTemplates.test(uri)) {
     return await getTaskTemplatesResource(uri);
+  }
+
+  // Project Template Details: roadmap://project-templates/{templateName}
+  const projectTemplateMatch = uri.match(RESOURCE_PATTERNS.projectTemplateDetail);
+  if (projectTemplateMatch) {
+    return await getProjectTemplateResource(uri, projectTemplateMatch[1]);
+  }
+
+  // Task Template Details: roadmap://task-templates/{name}
+  const taskTemplateMatch = uri.match(RESOURCE_PATTERNS.taskTemplateDetail);
+  if (taskTemplateMatch) {
+    return await getTaskTemplateResource(uri, taskTemplateMatch[1]);
   }
 
   // Project Tasks With Content: roadmap://project/{projectId}/tasks-full
@@ -659,6 +685,46 @@ async function getTaskTemplatesResource(uri: string): Promise<TextResourceConten
 }
 
 /**
+ * Get a single project template resource
+ */
+async function getProjectTemplateResource(
+  uri: string,
+  templateName: string
+): Promise<TextResourceContents | null> {
+  const result = await ProjectTemplateService.get(decodeURIComponent(templateName));
+
+  if (!result.success) {
+    return null;
+  }
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify({ template: result.data }, null, 2),
+  };
+}
+
+/**
+ * Get a single task template resource
+ */
+async function getTaskTemplateResource(
+  uri: string,
+  templateName: string
+): Promise<TextResourceContents | null> {
+  const result = await TaskTemplateService.get(decodeURIComponent(templateName));
+
+  if (!result.success) {
+    return null;
+  }
+
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify({ template: result.data }, null, 2),
+  };
+}
+
+/**
  * Get dependency views list resource
  */
 async function getDependencyViewsResource(
@@ -814,6 +880,38 @@ export async function getAllResources(): Promise<Resource[]> {
         description: `Nodes, edges and edge descriptions of the dependency view "${view.name}"`,
       });
     }
+  }
+
+  try {
+    const projectTemplates = await ProjectTemplateService.list();
+    if (projectTemplates.success) {
+      for (const template of projectTemplates.data) {
+        resources.push({
+          uri: `roadmap://project-templates/${template.name}`,
+          name: `Project Template: ${template.displayName}`,
+          mimeType: 'application/json',
+          description: `${template.description || 'Reusable project template'} (${template.taskCount} tasks, ${template.tagCount} tags)`,
+        });
+      }
+    }
+  } catch {
+    // Template discovery is optional for the resource list
+  }
+
+  try {
+    const taskTemplates = await TaskTemplateService.list();
+    if (taskTemplates.success) {
+      for (const template of taskTemplates.data) {
+        resources.push({
+          uri: `roadmap://task-templates/${template.name}`,
+          name: `Task Template: ${template.title}`,
+          mimeType: 'application/json',
+          description: `Reusable markdown task template (${template.priority}, ${template.source})`,
+        });
+      }
+    }
+  } catch {
+    // Template discovery is optional for the resource list
   }
 
   return resources;

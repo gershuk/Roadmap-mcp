@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **MCP Resources**: Resources now include `roadmap://project-templates` and `roadmap://task-templates`, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
+- **MCP Resources**: Resources now include `roadmap://project-templates`, `roadmap://task-templates` and single-template resources for every existing template, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
 - **Resource Templates**: Registered `resources/templates/list` with URI templates for project, tasks, progress and dependency view resources, while `resources/list` now returns concrete readable URIs for existing projects and views
 - **Task Resources**: Added `roadmap://project/{projectId}/tasks-full` with every task's metadata, markdown body and dependency ID references, plus `.../tasks/{taskId}` (markdown file) and `.../tasks/{taskId}/meta` (full state with incoming and outgoing dependency edges) resource templates
 - **MCP Prompts**: Added `build-planning-view`, `refine-planning-view` and `start-from-template` prompts

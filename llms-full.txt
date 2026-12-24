@@ -270,8 +270,8 @@ The current public tool surface is the set of tools registered in `src/server.ts
 Static resources:
 
 - `roadmap://projects`
-- `roadmap://project-templates`
-- `roadmap://task-templates`
+- `roadmap://project-templates` / `roadmap://project-templates/{templateName}`
+- `roadmap://task-templates` / `roadmap://task-templates/{name}`
 
 Resource templates (also listed per existing project and dependency view):
 
