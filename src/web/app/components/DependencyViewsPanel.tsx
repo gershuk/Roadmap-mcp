@@ -506,9 +506,10 @@ function LayoutedEdgeComponent({
   const showChip = hasDescription && (isExpanded || (!isZoomedOut && screenLength >= 110));
   const showBadge = hasDescription && !showChip;
   const chipWidth = Math.min(
-    Math.max(screenLength * (isExpanded ? 0.6 : 0.4), isExpanded ? 72 : 52),
-    isExpanded ? 200 : 130
+    Math.max(screenLength * (isExpanded ? 0.6 : 0.4), isExpanded ? 104 : 72),
+    isExpanded ? 240 : 160
   );
+  const chipText = description.replace(/\s+/g, ' ');
   const showToolbar = Boolean(selected) && !isLocked;
   const labelX = (sourceX + targetX) / 2;
   const labelY = (sourceY + targetY) / 2;
@@ -578,14 +579,14 @@ function LayoutedEdgeComponent({
               onMouseLeave={handleLabelPointerLeave}
               title={description}
               aria-label={`Description: ${description}`}
-              className="nodrag nopan pointer-events-auto absolute truncate rounded-lg border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
+              className="nodrag nopan pointer-events-auto absolute line-clamp-3 whitespace-normal break-words rounded-lg border border-slate-200/90 bg-white/95 px-2 py-1 text-left text-[10px] font-semibold leading-snug text-slate-600 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
               style={{
                 transform: labelTransform,
                 zIndex: labelZIndex,
-                maxWidth: `min(${Math.round(chipWidth)}px, 30vw)`,
+                maxWidth: `min(${Math.round(chipWidth)}px, 38vw)`,
               }}
             >
-              {description}
+              {chipText}
             </button>
           )}
           {showBadge && (
