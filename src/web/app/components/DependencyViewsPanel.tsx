@@ -8,11 +8,13 @@ import {
   NodeToolbar,
   Position,
   MarkerType,
+  EdgeLabelRenderer,
   getSmoothStepPath,
   useNodesState,
   useEdgesState,
   useStoreApi,
   useUpdateNodeInternals,
+  useViewport,
   type Node,
   type Edge,
   type EdgeProps,
@@ -110,6 +112,12 @@ interface TagItem {
 
 interface LayoutedEdgeData extends Record<string, unknown> {
   sourceStatus: string;
+  description: string | null;
+  isLocked: boolean;
+  isUpdating: boolean;
+  onEditDescription: (edgeId: string) => void;
+  onReverse: (edgeId: string) => void;
+  onDelete: (edgeId: string) => void;
 }
 
 type DisplayMode = 'compact' | 'detailed';
@@ -424,6 +432,7 @@ function LayoutedEdgeComponent({
   markerEnd,
   style,
   interactionWidth,
+  selected,
   sourceX,
   sourceY,
   targetX,
@@ -453,50 +462,125 @@ function LayoutedEdgeComponent({
       ? 'rgba(37, 99, 235, 0.24)'
       : 'rgba(148, 163, 184, 0.18)';
 
+  const { zoom } = useViewport();
+  const description = typeof data?.description === 'string' ? data.description.trim() : '';
+  const isLocked = data?.isLocked === true;
+  const isUpdating = data?.isUpdating === true;
+  const onEditDescription = data?.onEditDescription;
+  const onReverse = data?.onReverse;
+  const onDelete = data?.onDelete;
+  const labelX = (sourceX + targetX) / 2;
+  const labelY = (sourceY + targetY) / 2;
+  const showToolbar = Boolean(selected) && !isLocked;
+  const showChip = Boolean(description) && (zoom >= 0.45 || Boolean(selected));
+  const labelScale = zoom > 0 ? 1 / zoom : 1;
+  const labelTransform = `translate(-50%, -50%) translate(${labelX}px, ${labelY}px) scale(${labelScale})`;
+
   return (
-    <g>
-      <path
-        d={path}
-        fill="none"
-        stroke={glowStroke}
-        strokeWidth={strokeWidth + 8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity={isAnimated ? 0.85 : 0.35}
-      />
-      <path
-        id={id}
-        d={path}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity={opacity}
-        markerEnd={markerEnd}
-      />
-      {isAnimated && (
+    <>
+      <g>
         <path
           d={path}
           fill="none"
-          stroke="#ffffff"
-          strokeWidth={Math.max(strokeWidth - 0.2, 1.6)}
+          stroke={glowStroke}
+          strokeWidth={strokeWidth + 8}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeDasharray="14 12"
-          className="dependency-edge-flow"
+          opacity={isAnimated ? 0.85 : 0.35}
+        />
+        <path
+          id={id}
+          d={path}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={opacity}
           markerEnd={markerEnd}
         />
+        {isAnimated && (
+          <path
+            d={path}
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth={Math.max(strokeWidth - 0.2, 1.6)}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="14 12"
+            className="dependency-edge-flow"
+            markerEnd={markerEnd}
+          />
+        )}
+        <path
+          d={path}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={Math.max(interactionWidth ?? 20, strokeWidth + 16)}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      {(showChip || showToolbar) && (
+        <EdgeLabelRenderer>
+          {showChip && description && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditDescription?.(id);
+              }}
+              onDoubleClick={(event) => event.stopPropagation()}
+              title={description}
+              aria-label={`Description: ${description}`}
+              className="nodrag nopan pointer-events-auto absolute max-w-[min(160px,30vw)] truncate rounded-lg border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm transition-colors hover:border-emerald-200 hover:text-emerald-700"
+              style={{ transform: labelTransform }}
+            >
+              {description}
+            </button>
+          )}
+          {showToolbar && (
+            <div
+              onClick={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+              className="nodrag nopan pointer-events-auto absolute flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+              style={{ transform: `${labelTransform} translateY(-30px)` }}
+            >
+              <button
+                type="button"
+                onClick={() => onEditDescription?.(id)}
+                disabled={isUpdating}
+                title="Edit description"
+                aria-label="Edit description"
+                className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-600 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-300"
+              >
+                ✎
+              </button>
+              <button
+                type="button"
+                onClick={() => onReverse?.(id)}
+                disabled={isUpdating}
+                title="Reverse edge direction"
+                aria-label="Reverse edge direction"
+                className="rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:text-slate-300"
+              >
+                ⇄
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete?.(id)}
+                disabled={isUpdating}
+                title="Delete edge"
+                aria-label="Delete edge"
+                className="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-300"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </EdgeLabelRenderer>
       )}
-      <path
-        d={path}
-        fill="none"
-        stroke="transparent"
-        strokeWidth={Math.max(interactionWidth ?? 20, strokeWidth + 16)}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </g>
+    </>
   );
 }
 
@@ -1741,6 +1825,21 @@ export default function DependencyViewsPanel({
     syncGraphSummary(currentView);
   }, [currentView, syncGraphSummary]);
 
+  const handleEdgeEditRequest = useCallback((edgeId: string) => {
+    const viewEdge = currentView?.edges.find((item) => item.id === edgeId);
+    if (!viewEdge) {
+      return;
+    }
+
+    const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
+    setEdgeDescription({
+      id: viewEdge.id,
+      from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
+      to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
+      description: viewEdge.description ?? '',
+    });
+  }, [currentView, tasks]);
+
   const handleClearSelection = useCallback(() => {
     setSelectedNodeId(null);
     setSelectedEdgeId(null);
@@ -1850,6 +1949,12 @@ export default function DependencyViewsPanel({
           },
           data: {
             sourceStatus: sourceTaskStatus,
+            description: edge.description ?? null,
+            isLocked: isCanvasLocked,
+            isUpdating: isUpdatingEdge,
+            onEditDescription: handleEdgeEditRequest,
+            onReverse: handleReverseEdge,
+            onDelete: handleDeleteEdge,
           },
         };
       });
@@ -1893,7 +1998,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleEdgeEditRequest, handleReverseEdge, handleDeleteEdge, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, isUpdatingEdge, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -1946,22 +2051,7 @@ export default function DependencyViewsPanel({
     })();
   }, []);
 
-  const selectedEdge = useMemo(
-    () => currentView?.edges.find((edge) => edge.id === selectedEdgeId) ?? null,
-    [currentView, selectedEdgeId]
-  );
   const isCompact = displayMode === 'compact';
-
-  const selectedEdgeLabel = useMemo(() => {
-    if (!selectedEdge) {
-      return null;
-    }
-    const taskMap = new Map(tasks.map((task) => [task.id, task.title]));
-    return {
-      from: taskMap.get(selectedEdge.fromTaskId) ?? selectedEdge.fromTaskId,
-      to: taskMap.get(selectedEdge.toTaskId) ?? selectedEdge.toTaskId,
-    };
-  }, [selectedEdge, tasks]);
   const handleEdgeClick: EdgeMouseHandler = useCallback((_event, edge) => {
     if (isCanvasLockedRef.current) return;
     setSelectedEdgeId(edge.id);
@@ -1980,19 +2070,8 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleEdgeDoubleClick: EdgeMouseHandler = useCallback((_event, edge) => {
-    const viewEdge = currentView?.edges.find((item) => item.id === edge.id);
-    if (!viewEdge) {
-      return;
-    }
-
-    const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
-    setEdgeDescription({
-      id: viewEdge.id,
-      from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
-      to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
-      description: viewEdge.description ?? '',
-    });
-  }, [currentView, tasks]);
+    handleEdgeEditRequest(edge.id);
+  }, [handleEdgeEditRequest]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -2322,62 +2401,6 @@ export default function DependencyViewsPanel({
                   {isCanvasFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
                 </button>
                </div>
-
-             <div className={`absolute bottom-3 left-3 right-3 z-10 rounded-2xl border border-white/70 bg-white/95 p-3 shadow-lg backdrop-blur-sm sm:left-auto sm:right-3 sm:w-64 lg:bottom-auto lg:top-3 ${isCompact ? 'lg:w-64' : 'lg:w-72'}`}>
-               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Edge Actions</p>
-               {isCanvasLocked ? (
-                 <p className="mt-2 text-xs leading-relaxed text-amber-700">
-                   Graph is read-only. Double-click a node or edge to read its details, or click the closed padlock in the bottom-left corner to edit again.
-                 </p>
-               ) : selectedEdge && selectedEdgeLabel ? (
-                 <>
-                  <p className="mt-2 text-sm font-semibold text-slate-800 leading-snug">
-                    {selectedEdgeLabel.from}
-                    <span className="mx-2 text-slate-300">→</span>
-                    {selectedEdgeLabel.to}
-                  </p>
-                  <p
-                    className="mt-1 truncate text-xs text-slate-600"
-                    title={selectedEdge.description?.trim() || undefined}
-                  >
-                    {selectedEdge.description?.trim() || 'No description — double-click the edge to add one.'}
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleReverseEdge(selectedEdge.id)}
-                      disabled={isUpdatingEdge}
-                      className="flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
-                    >
-                      Reverse
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteEdge(selectedEdge.id)}
-                      disabled={isUpdatingEdge}
-                      className="flex-1 rounded-xl bg-rose-500 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:bg-slate-200"
-                    >
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleClearSelection}
-                      title="Clear selection"
-                      aria-label="Clear selection"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-50"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                  {isCompact
-                    ? 'Click a node or edge to select it. Double-click opens its description.'
-                    : 'Click a node or edge to select it, double-click to open its description, Delete removes the selected item. Drag a node by its header; pan the canvas with the middle mouse button.'}
-                </p>
-              )}
-            </div>
 
             <ReactFlow
               nodes={nodes}
