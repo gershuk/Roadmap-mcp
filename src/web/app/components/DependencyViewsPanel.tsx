@@ -159,6 +159,22 @@ const GRAPH_MOTION_STYLES = `
     animation: dependency-ready-glow 1.8s ease-in-out infinite;
   }
 
+  .roadmap-graph .react-flow__node.draggable {
+    cursor: default;
+  }
+
+  .roadmap-graph .react-flow__node.draggable.dragging {
+    cursor: grabbing;
+  }
+
+  .roadmap-graph .react-flow__node.draggable .dependency-node-drag-handle {
+    cursor: grab;
+  }
+
+  .roadmap-graph .react-flow__node.draggable.dragging .dependency-node-drag-handle {
+    cursor: grabbing;
+  }
+
   .roadmap-graph-locked .react-flow__edge.inactive {
     pointer-events: visibleStroke;
     cursor: pointer;
@@ -612,7 +628,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
       />
       {/* Priority / Status header */}
       <div
-        className={`px-4 py-2.5 ${isLocked ? '' : `${DRAG_HANDLE_CLASS} cursor-grab active:cursor-grabbing`}`}
+        className={`px-4 py-2.5 ${isLocked ? '' : DRAG_HANDLE_CLASS}`}
         style={{ backgroundColor: `${color}15` }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -1182,8 +1198,10 @@ export default function DependencyViewsPanel({
     }
   }, []);
 
-  const handleNodeDragStart: OnNodeDrag = useCallback(() => {
+  const handleNodeDragStart: OnNodeDrag = useCallback((_event, node) => {
     isDraggingNodeRef.current = true;
+    setSelectedEdgeId(null);
+    setSelectedNodeId(node.id);
   }, []);
 
   const handleNodeDragStop: OnNodeDrag = useCallback((_event, node) => {
@@ -2037,7 +2055,7 @@ export default function DependencyViewsPanel({
       </aside>
 
       {/* Main Canvas */}
-      <div ref={reactFlowWrapperRef} className={`relative flex-1 overflow-hidden bg-slate-50 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative flex-1 overflow-hidden bg-slate-50 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">
@@ -2186,7 +2204,6 @@ export default function DependencyViewsPanel({
               elementsSelectable={!isCanvasLocked}
               panOnDrag={[1]}
               selectionOnDrag={false}
-              selectNodesOnDrag={false}
               zoomOnDoubleClick={false}
               fitView
               fitViewOptions={{ padding: 0.2 }}
