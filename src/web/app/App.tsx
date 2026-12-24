@@ -1494,7 +1494,7 @@ const App: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
         <aside
-          className={`flex max-h-[45vh] min-h-0 flex-shrink-0 flex-col rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:max-h-none lg:rounded-[28px] ${
+          className={`flex min-h-[220px] flex-shrink-0 flex-col rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[320px] lg:rounded-[28px] ${
             isSidebarCollapsed ? 'lg:w-24' : 'lg:w-60'
           }`}
         >
@@ -1518,7 +1518,7 @@ const App: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+          <div className="min-h-[150px] max-h-[40vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[180px]">
             <div className="space-y-1.5">
               <button
                 type="button"
@@ -1692,7 +1692,7 @@ const App: React.FC = () => {
                   return (
                     <div
                       key={column}
-                      className={`flex min-h-[240px] flex-col rounded-2xl p-3 transition-all duration-300 sm:p-4 lg:h-full lg:min-h-0 ${
+                      className={`flex min-h-[240px] flex-col rounded-2xl p-3 transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[160px] ${
                         isDragOver 
                           ? 'bg-emerald-100/50 ring-2 ring-emerald-400 shadow-lg scale-[1.02]' 
                           : 'bg-white/30 backdrop-blur-[2px] border border-white/50 shadow-sm'
@@ -1722,7 +1722,7 @@ const App: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 transition-all duration-300 overscroll-contain">
+                      <div className="min-h-[80px] flex-1 overflow-y-auto pr-1 space-y-2 transition-all duration-300 overscroll-contain">
                         {columnTasks.map((taskItem, index) => (
                           <div
                             key={taskItem.task.id}
