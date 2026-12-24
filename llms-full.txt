@@ -254,6 +254,11 @@ The current public tool surface is the set of tools registered in `src/server.ts
 - `open_web_interface`
 - `close_web_interface`
 
+### Backup Tools
+
+- `export_backup`
+- `import_backup`
+
 ## MCP Prompts
 
 - `quick-capture`

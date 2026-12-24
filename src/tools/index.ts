@@ -46,6 +46,11 @@ export {
 } from './web-tools.js';
 
 export {
+  exportBackupTool,
+  importBackupTool,
+} from './backup-tools.js';
+
+export {
   listTemplatesTool,
   getTemplateTool,
   applyTemplateTool,

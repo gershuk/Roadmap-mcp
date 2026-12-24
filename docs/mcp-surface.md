@@ -9,7 +9,7 @@ Implementation:
 - resources: `src/resources/project-resources.ts`
 - prompts: `src/prompts/project-prompts.ts`
 
-## Tools (42)
+## Tools (44)
 
 Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
 
@@ -22,12 +22,14 @@ Tools are the write and read API for agents. Full input and output conventions l
 | Project template | 5 | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
 | Task template | 5 | `list_task_templates`, `get_task_template`, `create_task_template`, `delete_task_template`, `create_task_from_template` |
 | Web workspace | 2 | `open_web_interface`, `close_web_interface` |
+| Backup | 2 | `export_backup`, `import_backup` |
 
 Notes:
 
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
 - Built-in templates are read-only: `create_task_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
+- `export_backup` writes the backup file (default: `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory) and returns its path and counts instead of the payload; `import_backup` accepts either `path` or the parsed `data` and overwrites projects by id.
 
 ## Resources
 

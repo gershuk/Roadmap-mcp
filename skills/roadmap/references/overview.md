@@ -60,5 +60,6 @@ The MCP includes tools for:
 - planning view creation and graph updates (nodes, described edges, layouts, analysis)
 - project templates and task templates
 - web interface open/close actions
+- backup export and import
 
 This skill should not restate every tool signature. It should only route the agent to the right workflow and let the MCP definitions provide the detailed contract.

@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by `roadmap-skill`.
 
 Scope:
 
-- public tools registered in `src/server.ts` (42 tools)
+- public tools registered in `src/server.ts` (44 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -155,7 +155,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 42 tools.
+The public MCP surface currently exposes 44 tools.
 
 ### Project Tools
 
@@ -266,6 +266,20 @@ Notes:
 
 - Task template markdown becomes the task description file; its `# heading` is replaced with the task title.
 - Built-in task templates are read-only.
+
+### Backup Tools
+
+Defined in `src/tools/backup-tools.ts`.
+
+| Tool | Key Input | Default Output |
+| --- | --- | --- |
+| `export_backup` | `outputPath?`, `verbose?` | `{ path, version, exportedAt, projectCount, taskFileCount, bytes }` |
+| `import_backup` | `path?` or `data?`, `verbose?` | `{ source, imported, errors, errorDetails }` |
+
+Notes:
+
+- `export_backup` writes the full backup (all projects plus task description files) to a JSON file instead of returning the payload, which keeps responses small; the default location is `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory.
+- `import_backup` writes projects by project id, so existing projects with the same id are overwritten and other projects stay untouched. Pass either a file path or the parsed backup payload.
 
 ### Web Workspace Tools
 
