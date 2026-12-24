@@ -501,14 +501,10 @@ function LayoutedEdgeComponent({
 
   const hasDescription = description.length > 0;
   const screenLength = Math.hypot(targetX - sourceX, targetY - sourceY) * zoom;
-  const isZoomedOut = zoom < 0.45;
   const isExpanded = isHovered || Boolean(selected);
-  const showChip = hasDescription && (isExpanded || (!isZoomedOut && screenLength >= 110));
+  const showChip = hasDescription && isExpanded;
   const showBadge = hasDescription && !showChip;
-  const chipWidth = Math.min(
-    Math.max(screenLength * (isExpanded ? 0.6 : 0.4), isExpanded ? 104 : 72),
-    isExpanded ? 240 : 160
-  );
+  const chipWidth = Math.min(Math.max(screenLength * 0.6, 104), 240);
   const chipText = description.replace(/\s+/g, ' ');
   const showToolbar = Boolean(selected) && !isLocked;
   const labelX = (sourceX + targetX) / 2;
