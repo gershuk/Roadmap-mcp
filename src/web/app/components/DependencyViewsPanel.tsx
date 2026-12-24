@@ -177,7 +177,6 @@ interface TaskNodeData extends Record<string, unknown> {
   blockedByTitles: string[];
   displayMode: DisplayMode;
   onAddNext: (taskId: string) => void;
-  onRemove: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onClearSelection: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
@@ -544,7 +543,6 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const blockedByTitles = data.blockedByTitles as string[];
   const displayMode = data.displayMode as DisplayMode;
   const onAddNext = data.onAddNext as (id: string) => void;
-  const onRemove = data.onRemove as (id: string) => void;
   const onStatusChange = data.onStatusChange as (taskId: string, status: TaskStatus) => Promise<boolean>;
   const isStatusUpdating = data.isStatusUpdating as boolean;
   const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
@@ -561,7 +559,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
     : isReady
       ? { label: 'Ready', cls: 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30', iconCls: 'text-white/90' }
       : { label: 'Waiting', cls: 'bg-amber-100 text-amber-700 ring-1 ring-amber-200', iconCls: 'text-amber-500' };
-  const surfaceStyle = isDone
+  const baseSurfaceStyle = isDone
     ? {
         width: layout.nodeWidth,
         border: `2px solid ${color}`,
@@ -585,6 +583,15 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
            opacity: 0.92,
            filter: 'saturate(0.85)',
          };
+
+  const surfaceStyle = selected
+    ? {
+        ...baseSurfaceStyle,
+        outline: '3px solid #10b981',
+        outlineOffset: '3px',
+        boxShadow: `${baseSurfaceStyle.boxShadow ?? ''}, 0 0 0 6px rgba(16, 185, 129, 0.22)`,
+      }
+    : baseSurfaceStyle;
 
   const updateMenuPosition = useCallback(() => {
     const button = statusButtonRef.current;
@@ -727,7 +734,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         </NodeToolbar>
       )}
       <div
-      className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''} ${selected ? 'ring-2 ring-emerald-400 ring-offset-2' : ''}`}
+      className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''}`}
       style={surfaceStyle}
     >
       <Handle
@@ -813,11 +820,11 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         <button
           type="button"
           className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
-          title="Remove from graph"
-          aria-label="Remove from graph"
+          title="Delete task"
+          aria-label="Delete task"
           onClick={(event) => {
             event.stopPropagation();
-            onRemove(task.id);
+            onDeleteTask(task.id);
           }}
         >
           <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1153,21 +1160,6 @@ export default function DependencyViewsPanel({
     setIsAddTaskOpen(true);
   }, []);
 
-  const handleRemove = useCallback((taskId: string) => {
-    const pid = projectIdRef.current;
-    const gid = selectedGraphIdRef.current;
-    if (!pid || !gid) return;
-    void (async () => {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes/${taskId}`, {
-        method: 'DELETE',
-      });
-      const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
-      if (payload.success) {
-        setCurrentView(normalizeDependencyView(payload.data));
-      }
-    })();
-  }, []);
-
   const resetQuickCreateTaskForm = useCallback(() => {
     setQuickCreateTaskForm({
       title: '',
@@ -1381,7 +1373,6 @@ export default function DependencyViewsPanel({
             blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
             displayMode,
             onAddNext: handleAddNext,
-            onRemove: handleRemove,
             onDeleteTask: handleDeleteTaskRequest,
             onClearSelection: handleClearSelection,
             onStatusChange: handleTaskStatusChange,
@@ -1407,7 +1398,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleRemove, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
