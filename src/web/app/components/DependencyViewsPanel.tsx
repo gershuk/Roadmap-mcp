@@ -254,63 +254,6 @@ function buildRoundedOrthogonalPath(points: ElkPoint[], radius = 12): string {
   return commands.join(' ');
 }
 
-function centerOrthogonalBends(points: ElkPoint[]): ElkPoint[] {
-  if (points.length < 4) {
-    return points;
-  }
-
-  const normalized = points.map((point) => ({ ...point }));
-
-  const isHorizontal = (from: ElkPoint, to: ElkPoint): boolean => from.y === to.y && from.x !== to.x;
-  const isVertical = (from: ElkPoint, to: ElkPoint): boolean => from.x === to.x && from.y !== to.y;
-
-  for (let index = 1; index < normalized.length - 1; index += 1) {
-    if (!isVertical(normalized[index], normalized[index + 1])) {
-      continue;
-    }
-
-    let runStart = index;
-    let runEnd = index + 1;
-
-    while (runEnd < normalized.length - 1 && isVertical(normalized[runEnd], normalized[runEnd + 1])) {
-      runEnd += 1;
-    }
-
-    let leftAnchorIndex = runStart - 1;
-    if (leftAnchorIndex < 0 || !isHorizontal(normalized[leftAnchorIndex], normalized[runStart])) {
-      index = runEnd;
-      continue;
-    }
-
-    while (leftAnchorIndex > 0 && isHorizontal(normalized[leftAnchorIndex - 1], normalized[leftAnchorIndex])) {
-      leftAnchorIndex -= 1;
-    }
-
-    let rightAnchorIndex = runEnd + 1;
-    if (rightAnchorIndex >= normalized.length || !isHorizontal(normalized[runEnd], normalized[rightAnchorIndex])) {
-      index = runEnd;
-      continue;
-    }
-
-    while (rightAnchorIndex < normalized.length - 1 && isHorizontal(normalized[rightAnchorIndex], normalized[rightAnchorIndex + 1])) {
-      rightAnchorIndex += 1;
-    }
-
-    const midpointX = (normalized[leftAnchorIndex].x + normalized[rightAnchorIndex].x) / 2;
-    for (let pointIndex = runStart; pointIndex <= runEnd; pointIndex += 1) {
-      normalized[pointIndex] = { ...normalized[pointIndex], x: midpointX };
-    }
-
-    index = runEnd;
-  }
-
-  return normalized;
-}
-
-function buildEdgePath(points: ElkPoint[]): string {
-  return buildRoundedOrthogonalPath(centerOrthogonalBends(points));
-}
-
 function getSectionPoints(section: ElkEdgeSection): ElkPoint[] {
   return [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
 }
@@ -473,6 +416,21 @@ async function computeAutoLayout(
     const sourceTaskStatus = originalEdge ? (taskMap.get(originalEdge.fromTaskId)?.status ?? 'todo') : 'todo';
     const palette = getEdgePalette(sourceTaskStatus, selectedEdgeId === edge.id);
 
+    let edgePath = points.length >= 2 ? buildRoundedOrthogonalPath(points) : '';
+
+    // Fallback: ELK occasionally returns no section for an edge, so connect the nodes directly
+    if (!edgePath) {
+      const sourceNode = finalNodes.find((n) => n.id === originalEdge?.fromTaskId);
+      const targetNode = finalNodes.find((n) => n.id === originalEdge?.toTaskId);
+      if (sourceNode && targetNode) {
+        const sx = sourceNode.position.x + config.nodeWidth;
+        const sy = sourceNode.position.y + config.nodeHeight / 2;
+        const tx = targetNode.position.x;
+        const ty = targetNode.position.y + config.nodeHeight / 2;
+        edgePath = `M ${sx},${sy} L ${tx},${ty}`;
+      }
+    }
+
     return {
       id: edge.id,
       source: originalEdge?.fromTaskId ?? '',
@@ -486,7 +444,7 @@ async function computeAutoLayout(
         opacity: palette.opacity,
       },
       data: {
-        path: buildEdgePath(points),
+        path: edgePath,
         sourceStatus: sourceTaskStatus,
       },
     };
