@@ -10,6 +10,7 @@ import {
   MarkerType,
   useNodesState,
   useEdgesState,
+  useStoreApi,
   type Node,
   type Edge,
   type EdgeProps,
@@ -200,6 +201,7 @@ interface TaskNodeData extends Record<string, unknown> {
   onPriorityChange: (taskId: string, priority: string) => void;
   onEditTask: (taskId: string) => void;
   isStatusUpdating: boolean;
+  isLocked: boolean;
 }
 
 type TaskFlowNode = Node<TaskNodeData, 'taskNode'>;
@@ -578,6 +580,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const onPriorityChange = data.onPriorityChange as (taskId: string, priority: string) => void;
   const onEditTask = data.onEditTask as (taskId: string) => void;
   const isStatusUpdating = data.isStatusUpdating as boolean;
+  const isLocked = data.isLocked as boolean;
   const color = PRIORITY_COLORS[task.priority] ?? '#3b82f6';
   const status = STATUS_CONFIG[task.status] ?? { label: task.status, cls: 'bg-slate-100 text-slate-600' };
   const layout = DISPLAY_MODE_CONFIG[displayMode];
@@ -623,7 +626,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
     : baseSurfaceStyle;
 
   const handleStatusSelect = async (nextStatus: TaskStatus) => {
-    if (nextStatus === task.status) {
+    if (isLocked || nextStatus === task.status) {
       return;
     }
 
@@ -654,7 +657,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
 
   return (
     <>
-      {selected && (
+      {selected && !isLocked && (
         <NodeToolbar
           isVisible
           position={Position.Top}
@@ -712,25 +715,34 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         style={{ backgroundColor: `${color}15` }}
       >
         <div className="flex items-start justify-between gap-3">
-          <SelectMenu
-            label="Set Priority"
-            value={task.priority}
-            items={PRIORITY_MENU_ITEMS}
-            onSelect={(value) => onPriorityChange(task.id, value)}
-            disabled={isStatusUpdating}
-            title="Change task priority"
-            ariaLabel="Change task priority"
-            menuWidth={192}
-            triggerClassName={`flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest transition-opacity ${isStatusUpdating ? 'cursor-wait opacity-60' : 'cursor-pointer hover:opacity-80'}`}
-            trigger={(
-              <span className="flex items-center gap-1" style={{ color }}>
-                {task.priority}
-                <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            )}
-          />
+          {isLocked ? (
+            <span
+              className="flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest"
+              style={{ color }}
+            >
+              {task.priority}
+            </span>
+          ) : (
+            <SelectMenu
+              label="Set Priority"
+              value={task.priority}
+              items={PRIORITY_MENU_ITEMS}
+              onSelect={(value) => onPriorityChange(task.id, value)}
+              disabled={isStatusUpdating}
+              title="Change task priority"
+              ariaLabel="Change task priority"
+              menuWidth={192}
+              triggerClassName={`flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest transition-opacity ${isStatusUpdating ? 'cursor-wait opacity-60' : 'cursor-pointer hover:opacity-80'}`}
+              trigger={(
+                <span className="flex items-center gap-1" style={{ color }}>
+                  {task.priority}
+                  <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </span>
+              )}
+            />
+          )}
           <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
             <span
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${readinessBadge.cls}`}
@@ -739,25 +751,33 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
               {readinessIcon}
               {readinessBadge.label}
             </span>
-            <SelectMenu
-              label="Set Status"
-              value={task.status}
-              items={STATUS_MENU_ITEMS}
-              onSelect={(value) => void handleStatusSelect(value as TaskStatus)}
-              disabled={isStatusUpdating}
-              title="Change task status"
-              ariaLabel="Change task status"
-              menuWidth={192}
-              triggerClassName={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
-              trigger={(
-                <>
-                  {status.label}
-                  <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </>
-              )}
-            />
+            {isLocked ? (
+              <span
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${status.cls}`}
+              >
+                {status.label}
+              </span>
+            ) : (
+              <SelectMenu
+                label="Set Status"
+                value={task.status}
+                items={STATUS_MENU_ITEMS}
+                onSelect={(value) => void handleStatusSelect(value as TaskStatus)}
+                disabled={isStatusUpdating}
+                title="Change task status"
+                ariaLabel="Change task status"
+                menuWidth={192}
+                triggerClassName={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
+                trigger={(
+                  <>
+                    {status.label}
+                    <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </>
+                )}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -785,49 +805,53 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
                 />
               );
             })}
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onEditTask(task.id);
-              }}
-              onDoubleClick={(event) => event.stopPropagation()}
-              title="Edit tags and task details"
-              className="nodrag nopan rounded-lg border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 transition-colors hover:border-emerald-400 hover:text-emerald-600"
-            >
-              + Tag
-            </button>
+            {!isLocked && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onEditTask(task.id);
+                }}
+                onDoubleClick={(event) => event.stopPropagation()}
+                title="Edit tags and task details"
+                className="nodrag nopan rounded-lg border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 transition-colors hover:border-emerald-400 hover:text-emerald-600"
+              >
+                + Tag
+              </button>
+            )}
           </div>
         )}
       </div>
       {/* Actions */}
-      <div className={`px-4 pb-3 flex items-center justify-between ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
-        <button
-          type="button"
-          className={`nodrag flex items-center gap-1 font-bold text-emerald-600 hover:text-white hover:bg-emerald-500 rounded-lg transition-all ${isCompact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1'}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onAddNext(task.id);
-          }}
-        >
-          <span className="text-sm leading-none">+</span>
-          <span>Next</span>
-        </button>
-        <button
-          type="button"
-          className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
-          title="Delete task"
-          aria-label="Delete task"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDeleteTask(task.id);
-          }}
-        >
-          <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
+      {!isLocked && (
+        <div className={`px-4 pb-3 flex items-center justify-between ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
+          <button
+            type="button"
+            className={`nodrag flex items-center gap-1 font-bold text-emerald-600 hover:text-white hover:bg-emerald-500 rounded-lg transition-all ${isCompact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1'}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onAddNext(task.id);
+            }}
+          >
+            <span className="text-sm leading-none">+</span>
+            <span>Next</span>
+          </button>
+          <button
+            type="button"
+            className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
+            title="Delete task"
+            aria-label="Delete task"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDeleteTask(task.id);
+            }}
+          >
+            <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
       <Handle
         type="source"
         position={Position.Right}
@@ -840,6 +864,20 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
 
 const nodeTypes: NodeTypes = { taskNode: TaskNodeComponent };
 const edgeTypes: EdgeTypes = { layoutedEdge: LayoutedEdgeComponent };
+
+function CanvasInteractivitySync({ locked }: { locked: boolean }) {
+  const store = useStoreApi();
+
+  useEffect(() => {
+    store.setState({
+      nodesDraggable: false,
+      nodesConnectable: !locked,
+      elementsSelectable: !locked,
+    });
+  }, [locked, store]);
+
+  return null;
+}
 
 // ─── Main Component
 
@@ -910,6 +948,7 @@ export default function DependencyViewsPanel({
   );
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
+  const [isCanvasLocked, setIsCanvasLocked] = useState(false);
 
   // ReactFlow state
   const [nodes, setNodes, onNodesChange] = useNodesState<TaskFlowNode>([]);
@@ -925,9 +964,11 @@ export default function DependencyViewsPanel({
   const loadedViewKeyRef = useRef<string | null>(null);
   const reactFlowWrapperRef = useRef<HTMLDivElement | null>(null);
   const reactFlowInstanceRef = useRef<ReactFlowInstance<TaskFlowNode, Edge> | null>(null);
+  const isCanvasLockedRef = useRef(isCanvasLocked);
   projectIdRef.current = projectId;
   selectedGraphIdRef.current = selectedGraphId;
   selectedEdgeIdRef.current = selectedEdgeId;
+  isCanvasLockedRef.current = isCanvasLocked;
   const tagMap = useMemo(
     () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
     [tags]
@@ -1091,6 +1132,9 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleOpenAddTaskModal = useCallback((successorId: string | null = null) => {
+    if (isCanvasLockedRef.current) {
+      return;
+    }
     setAddTaskSuccessorId(successorId);
     setSelectedTemplateName(null);
     setAddTaskStep('template');
@@ -1118,6 +1162,19 @@ export default function DependencyViewsPanel({
       document.removeEventListener('keydown', handleEscape);
     };
   }, []);
+
+  // Entering read-only mode drops any in-flight editing surface
+  useEffect(() => {
+    if (!isCanvasLocked) {
+      return;
+    }
+    setSelectedNodeId(null);
+    setSelectedEdgeId(null);
+    setDescriptionTask(null);
+    setEdgeDescription(null);
+    setIsAddTaskOpen(false);
+    setTemplateModalError('');
+  }, [isCanvasLocked]);
 
   // Load selected view when selectedGraphId changes
   useEffect(() => {
@@ -1184,6 +1241,9 @@ export default function DependencyViewsPanel({
   }, [projectId, selectedGraphId, resetAddTaskState]);
 
   const handleTaskStatusChange = useCallback(async (taskId: string, status: TaskStatus) => {
+    if (isCanvasLockedRef.current) {
+      return false;
+    }
     setUpdatingTaskIds((current) => {
       const next = new Set(current);
       next.add(taskId);
@@ -1201,6 +1261,9 @@ export default function DependencyViewsPanel({
   }, [onTaskStatusChange]);
 
   const handleTaskPriorityChange = useCallback(async (taskId: string, priority: string) => {
+    if (isCanvasLockedRef.current) {
+      return;
+    }
     setUpdatingTaskIds((current) => {
       const next = new Set(current);
       next.add(taskId);
@@ -1218,6 +1281,9 @@ export default function DependencyViewsPanel({
   }, [onTaskUpdate]);
 
   const handleTaskEditOpen = useCallback((taskId: string) => {
+    if (isCanvasLockedRef.current) {
+      return;
+    }
     const task = tasks.find((item) => item.id === taskId);
     setDescriptionTask({ id: taskId, title: task?.title ?? taskId, startInEdit: true });
   }, [tasks]);
@@ -1250,6 +1316,9 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleCreateTaskFromForm = useCallback(async () => {
+    if (isCanvasLockedRef.current) {
+      return;
+    }
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
 
@@ -1393,6 +1462,7 @@ export default function DependencyViewsPanel({
   }, [newTemplateForm, loadTaskTemplates]);
 
   const handleDeleteEdge = useCallback(async (edgeId: string) => {
+    if (isCanvasLockedRef.current) return;
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
     if (!pid || !gid) return;
@@ -1420,6 +1490,7 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleReverseEdge = useCallback(async (edgeId: string) => {
+    if (isCanvasLockedRef.current) return;
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
     const view = currentView;
@@ -1463,6 +1534,9 @@ export default function DependencyViewsPanel({
   }, []);
 
   const handleDeleteTaskRequest = useCallback((taskId: string) => {
+    if (isCanvasLockedRef.current) {
+      return;
+    }
     const task = tasks.find((item) => item.id === taskId);
     const title = task?.title ?? taskId;
 
@@ -1517,6 +1591,7 @@ export default function DependencyViewsPanel({
             onPriorityChange: handleTaskPriorityChange,
             onEditTask: handleTaskEditOpen,
             isStatusUpdating: updatingTaskIds.has(n.taskId),
+            isLocked: isCanvasLocked,
           } as unknown as TaskNodeData,
         };
       });
@@ -1538,7 +1613,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -1552,6 +1627,7 @@ export default function DependencyViewsPanel({
 
   // Drag connect between handles
   const handleConnect: OnConnect = useCallback((connection) => {
+    if (isCanvasLockedRef.current) return;
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
     if (!pid || !gid || !connection.source || !connection.target) return;
@@ -1570,6 +1646,7 @@ export default function DependencyViewsPanel({
 
   // Delete edges via keyboard
   const handleEdgesDelete: OnEdgesDelete = useCallback((deletedEdges) => {
+    if (isCanvasLockedRef.current) return;
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
     if (!pid || !gid) return;
@@ -1606,21 +1683,25 @@ export default function DependencyViewsPanel({
     };
   }, [selectedEdge, tasks]);
   const handleEdgeClick: EdgeMouseHandler = useCallback((_event, edge) => {
+    if (isCanvasLockedRef.current) return;
     setSelectedEdgeId(edge.id);
     setSelectedNodeId(null);
   }, []);
 
   const handleNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    if (isCanvasLockedRef.current) return;
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
   }, []);
 
   const handleNodeDoubleClick: NodeMouseHandler = useCallback((_event, node) => {
+    if (isCanvasLockedRef.current) return;
     const task = (node.data as unknown as TaskNodeData | undefined)?.task;
     setDescriptionTask({ id: node.id, title: task?.title ?? node.id });
   }, []);
 
   const handleEdgeDoubleClick: EdgeMouseHandler = useCallback((_event, edge) => {
+    if (isCanvasLockedRef.current) return;
     const viewEdge = currentView?.edges.find((item) => item.id === edge.id);
     if (!viewEdge) {
       return;
@@ -1643,6 +1724,10 @@ export default function DependencyViewsPanel({
 
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+
+      if (isCanvasLockedRef.current) {
         return;
       }
 
@@ -1895,10 +1980,21 @@ export default function DependencyViewsPanel({
                 <button
                   type="button"
                   onClick={() => handleOpenAddTaskModal(null)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all"
+                  disabled={isCanvasLocked}
+                  title={isCanvasLocked ? 'Unlock the canvas padlock to edit the graph' : undefined}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400 disabled:hover:shadow-sm"
                 >
                  <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
                </button>
+               {isCanvasLocked && (
+                 <span
+                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-700 shadow-sm"
+                   title="The graph is read-only. Click the closed padlock in the bottom-left corner to unlock editing."
+                 >
+                   <span aria-hidden="true">🔒</span>
+                   Read-only
+                 </span>
+               )}
                 <button
                   type="button"
                   onClick={() => void handleExportImage()}
@@ -1921,7 +2017,11 @@ export default function DependencyViewsPanel({
 
              <div className={`absolute top-3 right-3 z-10 rounded-2xl border border-white/70 bg-white/95 p-3 shadow-lg backdrop-blur-sm ${isCompact ? 'w-64' : 'w-72'}`}>
                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Edge Actions</p>
-               {selectedEdge && selectedEdgeLabel ? (
+               {isCanvasLocked ? (
+                 <p className="mt-2 text-xs leading-relaxed text-amber-700">
+                   Graph is read-only. Click the closed padlock in the bottom-left corner to edit nodes and edges again.
+                 </p>
+               ) : selectedEdge && selectedEdgeLabel ? (
                  <>
                   <p className="mt-2 text-sm font-semibold text-slate-800 leading-snug">
                     {selectedEdgeLabel.from}
@@ -1989,6 +2089,8 @@ export default function DependencyViewsPanel({
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               nodesDraggable={false}
+              nodesConnectable={!isCanvasLocked}
+              elementsSelectable={!isCanvasLocked}
               panOnDrag={[1]}
               selectionOnDrag={false}
               zoomOnDoubleClick={false}
@@ -2000,7 +2102,11 @@ export default function DependencyViewsPanel({
             >
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
-              <Controls className="!rounded-xl !shadow-md !border-0 !bg-white" />
+              <CanvasInteractivitySync locked={isCanvasLocked} />
+              <Controls
+                className="!rounded-xl !shadow-md !border-0 !bg-white"
+                onInteractiveChange={(interactive) => setIsCanvasLocked(!interactive)}
+              />
             </ReactFlow>
 
             {nodes.length === 0 && (
