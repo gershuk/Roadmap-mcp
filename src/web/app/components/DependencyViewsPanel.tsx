@@ -8,6 +8,7 @@ import {
   NodeToolbar,
   Position,
   MarkerType,
+  getSmoothStepPath,
   useNodesState,
   useEdgesState,
   useStoreApi,
@@ -20,10 +21,11 @@ import {
   type NodeMouseHandler,
   type OnConnect,
   type OnEdgesDelete,
+  type OnNodeDrag,
   type EdgeMouseHandler,
   type ReactFlowInstance,
 } from '@xyflow/react';
-import ELK, { type ElkEdgeSection, type ElkExtendedEdge, type ElkNode, type ElkPoint, type ElkPort, type LayoutOptions } from 'elkjs/lib/elk.bundled.js';
+import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elkjs/lib/elk.bundled.js';
 import { toPng } from 'html-to-image';
 
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
@@ -106,7 +108,6 @@ interface TagItem {
 }
 
 interface LayoutedEdgeData extends Record<string, unknown> {
-  path: string;
   sourceStatus: string;
 }
 
@@ -213,20 +214,29 @@ type TaskFlowNode = Node<TaskNodeData, 'taskNode'>;
 
 // ─── Constants
 
-const DISPLAY_MODE_CONFIG: Record<DisplayMode, { nodeWidth: number; nodeHeight: number; layerXGap: number; layerYGap: number }> = {
+interface LayoutConfig {
+  nodeWidth: number;
+  nodeHeight: number;
+  layerXGap: number;
+  nodeGap: number;
+}
+
+const DISPLAY_MODE_CONFIG: Record<DisplayMode, LayoutConfig> = {
   compact: {
     nodeWidth: 276,
-    nodeHeight: 108,
-    layerXGap: 78,
-    layerYGap: 144,
+    nodeHeight: 144,
+    layerXGap: 88,
+    nodeGap: 48,
   },
   detailed: {
     nodeWidth: 328,
-    nodeHeight: 168,
-    layerXGap: 88,
-    layerYGap: 220,
+    nodeHeight: 184,
+    layerXGap: 96,
+    nodeGap: 56,
   },
 };
+
+const DRAG_HANDLE_CLASS = 'dependency-node-drag-handle';
 
 const PRIORITY_COLORS: Record<string, string> = {
   critical: '#dc2626',
@@ -255,56 +265,6 @@ const STATUS_MENU_ITEMS: SelectMenuItem[] = [
   { value: 'review', label: 'Review', color: '#f59e0b' },
   { value: 'done', label: 'Done', color: '#10b981' },
 ];
-
-function buildRoundedOrthogonalPath(points: ElkPoint[], radius = 12): string {
-  if (points.length === 0) {
-    return '';
-  }
-
-  if (points.length === 1) {
-    return `M ${points[0].x},${points[0].y}`;
-  }
-
-  const commands: string[] = [`M ${points[0].x},${points[0].y}`];
-
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1];
-    const current = points[index];
-    const next = points[index + 1];
-
-    if (!next) {
-      commands.push(`L ${current.x},${current.y}`);
-      continue;
-    }
-
-    const incomingDx = current.x - previous.x;
-    const incomingDy = current.y - previous.y;
-    const outgoingDx = next.x - current.x;
-    const outgoingDy = next.y - current.y;
-    const incomingLength = Math.hypot(incomingDx, incomingDy);
-    const outgoingLength = Math.hypot(outgoingDx, outgoingDy);
-
-    if (incomingLength === 0 || outgoingLength === 0) {
-      commands.push(`L ${current.x},${current.y}`);
-      continue;
-    }
-
-    const segmentRadius = Math.min(radius, incomingLength / 2, outgoingLength / 2);
-    const beforeX = current.x - (incomingDx / incomingLength) * segmentRadius;
-    const beforeY = current.y - (incomingDy / incomingLength) * segmentRadius;
-    const afterX = current.x + (outgoingDx / outgoingLength) * segmentRadius;
-    const afterY = current.y + (outgoingDy / outgoingLength) * segmentRadius;
-
-    commands.push(`L ${beforeX},${beforeY}`);
-    commands.push(`Q ${current.x},${current.y} ${afterX},${afterY}`);
-  }
-
-  return commands.join(' ');
-}
-
-function getSectionPoints(section: ElkEdgeSection): ElkPoint[] {
-  return [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
-}
 
 function getEdgePalette(status: string, isSelected: boolean): {
   stroke: string;
@@ -353,18 +313,17 @@ function getEdgePalette(status: string, isSelected: boolean): {
   }
 }
 
-function buildElkLayoutOptions(config: {
-  nodeWidth: number;
-  nodeHeight: number;
-  layerXGap: number;
-  layerYGap: number;
-}): LayoutOptions {
+function buildElkLayoutOptions(config: LayoutConfig): LayoutOptions {
+  const nodeGap = Math.max(config.nodeGap, 32);
+
   return {
     'elk.algorithm': 'layered',
     'elk.direction': 'RIGHT',
     'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.separateConnectedComponents': 'false',
     'elk.layered.spacing.nodeNodeBetweenLayers': String(Math.max(config.layerXGap, 48)),
-    'elk.spacing.nodeNode': String(Math.max(config.layerYGap - config.nodeHeight + 48, 64)),
+    'elk.spacing.nodeNode': String(nodeGap),
+    'elk.spacing.componentComponent': String(nodeGap),
     'elk.spacing.edgeEdge': '12',
     'elk.spacing.edgeNode': '14',
     'elk.layered.spacing.edgeNodeBetweenLayers': '14',
@@ -375,64 +334,35 @@ function buildElkLayoutOptions(config: {
     'elk.layered.unnecessaryBendpoints': 'true',
     'elk.layered.highDegreeNodes.treatment': 'true',
     'elk.layered.highDegreeNodes.threshold': '6',
-    'elk.portConstraints': 'FIXED_ORDER',
   };
 }
 
-async function computeAutoLayout(
-  nodes: TaskFlowNode[],
+function hasStoredPosition(node: ViewNode): boolean {
+  return Number.isFinite(node.x) && Number.isFinite(node.y) && (node.x !== 0 || node.y !== 0);
+}
+
+async function computeAutoLayoutPositions(
+  nodeIds: string[],
   viewEdges: ViewEdge[],
-  taskMap: Map<string, TaskItem>,
-  selectedEdgeId: string | null,
-  config: { nodeWidth: number; nodeHeight: number; layerXGap: number; layerYGap: number }
-): Promise<{ nodes: TaskFlowNode[]; edges: TaskFlowEdge[] }> {
-  const portsByNode = new Map<string, { in: ElkPort; out: ElkPort }>();
-  const elkNodes: ElkNode[] = nodes.map((node) => {
-    const ports = {
-      in: {
-        id: `${node.id}__in`,
-        width: 12,
-        height: 12,
-        layoutOptions: {
-          'elk.port.side': 'WEST',
-          'elk.port.index': '0',
-        },
-      },
-      out: {
-        id: `${node.id}__out`,
-        width: 12,
-        height: 12,
-        layoutOptions: {
-          'elk.port.side': 'EAST',
-          'elk.port.index': '1',
-        },
-      },
-    };
-    portsByNode.set(node.id, ports);
-    return {
-      id: node.id,
-      width: config.nodeWidth,
-      height: config.nodeHeight,
-      layoutOptions: {
-        'elk.portConstraints': 'FIXED_ORDER',
-      },
-      ports: [ports.in, ports.out],
-    };
-  });
+  config: LayoutConfig
+): Promise<Record<string, { x: number; y: number }>> {
+  if (nodeIds.length === 0) {
+    return {};
+  }
 
-  const elkEdges: ElkExtendedEdge[] = viewEdges.flatMap((edge) => {
-    const sourcePorts = portsByNode.get(edge.fromTaskId);
-    const targetPorts = portsByNode.get(edge.toTaskId);
-    if (!sourcePorts || !targetPorts) {
-      return [];
-    }
-
-    return [{
+  const visibleIds = new Set(nodeIds);
+  const elkNodes: ElkNode[] = nodeIds.map((id) => ({
+    id,
+    width: config.nodeWidth,
+    height: config.nodeHeight,
+  }));
+  const elkEdges: ElkExtendedEdge[] = viewEdges
+    .filter((edge) => visibleIds.has(edge.fromTaskId) && visibleIds.has(edge.toTaskId))
+    .map((edge) => ({
       id: edge.id,
-      sources: [sourcePorts.out.id],
-      targets: [targetPorts.in.id],
-    }];
-  });
+      sources: [edge.fromTaskId],
+      targets: [edge.toTaskId],
+    }));
 
   const layoutedGraph = await elk.layout({
     id: 'dependency-view-root',
@@ -441,75 +371,40 @@ async function computeAutoLayout(
     edges: elkEdges,
   });
 
-  const layoutedNodeMap = new Map<string, ElkNode>(
-    (layoutedGraph.children ?? []).map((layoutedNode: ElkNode) => [layoutedNode.id, layoutedNode])
-  );
-  const finalNodes = nodes.map((node) => {
-    const layoutedNode = layoutedNodeMap.get(node.id);
-    if (!layoutedNode || layoutedNode.x === undefined || layoutedNode.y === undefined) {
-      return node;
+  const positions: Record<string, { x: number; y: number }> = {};
+  for (const child of layoutedGraph.children ?? []) {
+    if (child.x === undefined || child.y === undefined) {
+      continue;
     }
+    positions[child.id] = { x: Math.round(child.x), y: Math.round(child.y) };
+  }
 
-    return {
-      ...node,
-      position: { x: layoutedNode.x, y: layoutedNode.y },
-    };
-  });
-
-  const finalEdges: TaskFlowEdge[] = elkEdges.map((edge) => {
-    const originalEdge = viewEdges.find((viewEdge) => viewEdge.id === edge.id);
-    const layoutedEdge = (layoutedGraph.edges ?? []).find((layoutedItem: ElkExtendedEdge) => layoutedItem.id === edge.id);
-    const section = layoutedEdge?.sections?.[0];
-    const points = section ? getSectionPoints(section) : [];
-    const sourceTaskStatus = originalEdge ? (taskMap.get(originalEdge.fromTaskId)?.status ?? 'todo') : 'todo';
-    const palette = getEdgePalette(sourceTaskStatus, selectedEdgeId === edge.id);
-
-    let edgePath = points.length >= 2 ? buildRoundedOrthogonalPath(points) : '';
-
-    // Fallback: ELK occasionally returns no section for an edge, so connect the nodes directly
-    if (!edgePath) {
-      const sourceNode = finalNodes.find((n) => n.id === originalEdge?.fromTaskId);
-      const targetNode = finalNodes.find((n) => n.id === originalEdge?.toTaskId);
-      if (sourceNode && targetNode) {
-        const sx = sourceNode.position.x + config.nodeWidth;
-        const sy = sourceNode.position.y + config.nodeHeight / 2;
-        const tx = targetNode.position.x;
-        const ty = targetNode.position.y + config.nodeHeight / 2;
-        edgePath = `M ${sx},${sy} L ${tx},${ty}`;
-      }
-    }
-
-    return {
-      id: edge.id,
-      source: originalEdge?.fromTaskId ?? '',
-      target: originalEdge?.toTaskId ?? '',
-      type: 'layoutedEdge',
-      selected: selectedEdgeId === edge.id,
-      markerEnd: { type: MarkerType.ArrowClosed, color: palette.stroke },
-      animated: palette.animated,
-      style: {
-        stroke: palette.stroke,
-        strokeWidth: palette.strokeWidth,
-        opacity: palette.opacity,
-      },
-      data: {
-        path: edgePath,
-        sourceStatus: sourceTaskStatus,
-      },
-    };
-  });
-
-  return {
-    nodes: finalNodes,
-    edges: finalEdges,
-  };
+  return positions;
 }
 
-function LayoutedEdgeComponent({ id, data, markerEnd, style, interactionWidth }: EdgeProps<TaskFlowEdge>) {
-  const path = typeof data?.path === 'string' ? data.path : '';
-  if (!path) {
-    return null;
-  }
+function LayoutedEdgeComponent({
+  id,
+  data,
+  markerEnd,
+  style,
+  interactionWidth,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+}: EdgeProps<TaskFlowEdge>) {
+  const [path] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+    borderRadius: 16,
+    offset: 18,
+  });
 
   const sourceStatus = typeof data?.sourceStatus === 'string' ? data.sourceStatus : 'todo';
   const stroke = typeof style?.stroke === 'string' ? style.stroke : '#94a3b8';
@@ -716,7 +611,7 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
       />
       {/* Priority / Status header */}
       <div
-        className="px-4 py-2.5"
+        className={`px-4 py-2.5 ${isLocked ? '' : `${DRAG_HANDLE_CLASS} cursor-grab active:cursor-grabbing`}`}
         style={{ backgroundColor: `${color}15` }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -875,7 +770,7 @@ function CanvasInteractivitySync({ locked }: { locked: boolean }) {
 
   useEffect(() => {
     store.setState({
-      nodesDraggable: false,
+      nodesDraggable: !locked,
       nodesConnectable: !locked,
       elementsSelectable: !locked,
     });
@@ -954,6 +849,7 @@ export default function DependencyViewsPanel({
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
   const [isCanvasLocked, setIsCanvasLocked] = useState(false);
+  const [isAutoLayouting, setIsAutoLayouting] = useState(false);
 
   // ReactFlow state
   const [nodes, setNodes, onNodesChange] = useNodesState<TaskFlowNode>([]);
@@ -970,6 +866,9 @@ export default function DependencyViewsPanel({
   const reactFlowWrapperRef = useRef<HTMLDivElement | null>(null);
   const reactFlowInstanceRef = useRef<ReactFlowInstance<TaskFlowNode, Edge> | null>(null);
   const isCanvasLockedRef = useRef(isCanvasLocked);
+  const isDraggingNodeRef = useRef(false);
+  const positionSavePendingRef = useRef(false);
+  const pendingRebuildRef = useRef(false);
   projectIdRef.current = projectId;
   selectedGraphIdRef.current = selectedGraphId;
   selectedEdgeIdRef.current = selectedEdgeId;
@@ -1228,6 +1127,99 @@ export default function DependencyViewsPanel({
       setIsLoading(false);
     })();
   }, [projectId, selectedGraphId, refreshTick, viewReloadTick]);
+
+  const persistNodePositions = useCallback(async (positions: Record<string, { x: number; y: number }>) => {
+    const pid = projectIdRef.current;
+    const gid = selectedGraphIdRef.current;
+    const entries = Object.entries(positions)
+      .filter(([, position]) => Number.isFinite(position.x) && Number.isFinite(position.y))
+      .map(([taskId, position]) => ({ taskId, x: Math.round(position.x), y: Math.round(position.y) }));
+
+    if (!pid || !gid || entries.length === 0) {
+      return;
+    }
+
+    positionSavePendingRef.current = true;
+    try {
+      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nodes: entries }),
+      });
+      const payload = await res.json() as {
+        success?: boolean;
+        data?: DependencyView | DependencyViewMutationResponse;
+      };
+      const nextView = normalizeDependencyView(payload.data);
+      if (res.ok && payload.success && nextView && projectIdRef.current === pid && selectedGraphIdRef.current === gid) {
+        setCurrentView(nextView);
+      }
+    } finally {
+      positionSavePendingRef.current = false;
+      if (pendingRebuildRef.current) {
+        pendingRebuildRef.current = false;
+        setViewReloadTick((tick) => tick + 1);
+      }
+    }
+  }, []);
+
+  const handleNodeDragStart: OnNodeDrag = useCallback(() => {
+    isDraggingNodeRef.current = true;
+  }, []);
+
+  const handleNodeDragStop: OnNodeDrag = useCallback((_event, node) => {
+    isDraggingNodeRef.current = false;
+    if (isCanvasLockedRef.current) {
+      return;
+    }
+
+    const position = {
+      x: Math.max(1, Math.round(node.position.x)),
+      y: Math.max(1, Math.round(node.position.y)),
+    };
+    setCurrentView((view) => (view
+      ? {
+          ...view,
+          nodes: view.nodes.map((item) => (
+            item.taskId === node.id ? { ...item, x: position.x, y: position.y } : item
+          )),
+        }
+      : view));
+    void persistNodePositions({ [node.id]: position });
+  }, [persistNodePositions]);
+
+  const handleAutoLayout = useCallback(async () => {
+    const view = currentView;
+    if (!view || isCanvasLockedRef.current) {
+      return;
+    }
+
+    const taskIds = new Set(tasks.map((task) => task.id));
+    const nodeIds = view.nodes
+      .filter((node) => taskIds.has(node.taskId) && visibleTaskIdSet.has(node.taskId))
+      .map((node) => node.taskId);
+    if (nodeIds.length === 0) {
+      return;
+    }
+
+    setIsAutoLayouting(true);
+    try {
+      const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode]);
+      setCurrentView({
+        ...view,
+        nodes: view.nodes.map((node) => {
+          const position = positions[node.taskId];
+          return position ? { ...node, x: position.x, y: position.y } : node;
+        }),
+      });
+      await persistNodePositions(positions);
+      window.setTimeout(() => {
+        reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 260 });
+      }, 0);
+    } finally {
+      setIsAutoLayouting(false);
+    }
+  }, [currentView, displayMode, persistNodePositions, tasks, visibleTaskIdSet]);
 
   // Stable callbacks via refs
   const handleAddNext = useCallback((taskId: string) => {
@@ -1559,66 +1551,122 @@ export default function DependencyViewsPanel({
 
   // Rebuild ReactFlow graph whenever the view or task list changes
   useEffect(() => {
+    if (isDraggingNodeRef.current || positionSavePendingRef.current) {
+      pendingRebuildRef.current = true;
+      return;
+    }
+
     if (!currentView) {
       setNodes([]);
       setEdges([]);
       setSelectedEdgeId(null);
       return;
     }
+
     const taskMap = new Map(tasks.map((t) => [t.id, t]));
     const layoutConfig = DISPLAY_MODE_CONFIG[displayMode];
-    const rawNodes: TaskFlowNode[] = currentView.nodes
-      .filter((n) => taskMap.has(n.taskId) && visibleTaskIdSet.has(n.taskId))
-      .map((n) => {
-        const task = taskMap.get(n.taskId) as TaskItem;
-        const blockingTasks = currentView.edges
-          .filter((edge) => edge.toTaskId === n.taskId)
-          .map((edge) => taskMap.get(edge.fromTaskId))
-          .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
-          .filter((upstreamTask) => upstreamTask.status !== 'done');
+    const visibleViewNodes = currentView.nodes.filter(
+      (node) => taskMap.has(node.taskId) && visibleTaskIdSet.has(node.taskId)
+    );
+    const visibleViewNodeIds = new Set(visibleViewNodes.map((node) => node.taskId));
+
+    const buildNodes = (positions: Map<string, { x: number; y: number }>): TaskFlowNode[] => visibleViewNodes.map((n) => {
+      const task = taskMap.get(n.taskId) as TaskItem;
+      const blockingTasks = currentView.edges
+        .filter((edge) => edge.toTaskId === n.taskId)
+        .map((edge) => taskMap.get(edge.fromTaskId))
+        .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
+        .filter((upstreamTask) => upstreamTask.status !== 'done');
+
+      return {
+        id: n.taskId,
+        type: 'taskNode' as const,
+        position: positions.get(n.taskId) ?? { x: 0, y: 0 },
+        dragHandle: `.${DRAG_HANDLE_CLASS}`,
+        selected: n.taskId === selectedNodeId,
+        data: {
+          task,
+          tagMap,
+          isDone: task.status === 'done',
+          isReady: blockingTasks.length === 0,
+          blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
+          displayMode,
+          onAddNext: handleAddNext,
+          onDeleteTask: handleDeleteTaskRequest,
+          onClearSelection: handleClearSelection,
+          onStatusChange: handleTaskStatusChange,
+          onPriorityChange: handleTaskPriorityChange,
+          onEditTask: handleTaskEditOpen,
+          isStatusUpdating: updatingTaskIds.has(n.taskId),
+          isLocked: isCanvasLocked,
+        } as unknown as TaskNodeData,
+      };
+    });
+
+    const viewEdges: TaskFlowEdge[] = currentView.edges
+      .filter((edge) => visibleViewNodeIds.has(edge.fromTaskId) && visibleViewNodeIds.has(edge.toTaskId))
+      .map((edge) => {
+        const sourceTaskStatus = taskMap.get(edge.fromTaskId)?.status ?? 'todo';
+        const palette = getEdgePalette(sourceTaskStatus, selectedEdgeId === edge.id);
 
         return {
-          id: n.taskId,
-          type: 'taskNode' as const,
-          position: { x: 0, y: 0 },
-          selected: n.taskId === selectedNodeId,
+          id: edge.id,
+          source: edge.fromTaskId,
+          target: edge.toTaskId,
+          type: 'layoutedEdge',
+          selected: selectedEdgeId === edge.id,
+          markerEnd: { type: MarkerType.ArrowClosed, color: palette.stroke },
+          animated: palette.animated,
+          style: {
+            stroke: palette.stroke,
+            strokeWidth: palette.strokeWidth,
+            opacity: palette.opacity,
+          },
           data: {
-            task,
-            tagMap,
-            isDone: task.status === 'done',
-            isReady: blockingTasks.length === 0,
-            blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
-            displayMode,
-            onAddNext: handleAddNext,
-            onDeleteTask: handleDeleteTaskRequest,
-            onClearSelection: handleClearSelection,
-            onStatusChange: handleTaskStatusChange,
-            onPriorityChange: handleTaskPriorityChange,
-            onEditTask: handleTaskEditOpen,
-            isStatusUpdating: updatingTaskIds.has(n.taskId),
-            isLocked: isCanvasLocked,
-          } as unknown as TaskNodeData,
+            sourceStatus: sourceTaskStatus,
+          },
         };
       });
+
+    const storedPositions = new Map<string, { x: number; y: number }>();
+    let needsAutoLayout = false;
+    for (const node of visibleViewNodes) {
+      if (hasStoredPosition(node)) {
+        storedPositions.set(node.taskId, { x: node.x, y: node.y });
+      } else {
+        needsAutoLayout = true;
+      }
+    }
+
+    if (!needsAutoLayout) {
+      setNodes(buildNodes(storedPositions));
+      setEdges(viewEdges);
+      return;
+    }
+
     let isCancelled = false;
 
     void (async () => {
-      const layouted = rawNodes.length > 0
-        ? await computeAutoLayout(rawNodes, currentView.edges, taskMap, selectedEdgeId, layoutConfig)
-        : { nodes: rawNodes, edges: [] as TaskFlowEdge[] };
+      const computed = await computeAutoLayoutPositions([...visibleViewNodeIds], currentView.edges, layoutConfig);
 
       if (isCancelled) {
         return;
       }
 
-      setNodes(layouted.nodes);
-      setEdges(layouted.edges);
+      const positions = new Map<string, { x: number; y: number }>();
+      for (const taskId of visibleViewNodeIds) {
+        positions.set(taskId, computed[taskId] ?? storedPositions.get(taskId) ?? { x: 0, y: 0 });
+      }
+
+      setNodes(buildNodes(positions));
+      setEdges(viewEdges);
+      void persistNodePositions(Object.fromEntries(positions));
     })();
 
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -1989,6 +2037,16 @@ export default function DependencyViewsPanel({
                 >
                  <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleAutoLayout()}
+                  disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
+                  title={isCanvasLocked ? 'Unlock the canvas padlock to relayout the graph' : 'Arrange all nodes with the automatic layout'}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-indigo-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400 disabled:hover:shadow-sm"
+                >
+                  <span className={`text-indigo-500 text-sm leading-none ${isAutoLayouting ? 'animate-spin' : ''}`}>✦</span>
+                  {isAutoLayouting ? 'Layouting...' : 'Auto layout'}
+                </button>
                {isCanvasLocked && (
                  <span
                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-700 shadow-sm"
@@ -2069,7 +2127,7 @@ export default function DependencyViewsPanel({
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">
                   {isCompact
                     ? 'Click a node or edge to select it. Double-click opens its description.'
-                    : 'Click a node or edge to select it, double-click to open its description, Delete removes the selected item. Pan the canvas with the middle mouse button.'}
+                    : 'Click a node or edge to select it, double-click to open its description, Delete removes the selected item. Drag a node by its header; pan the canvas with the middle mouse button.'}
                 </p>
               )}
             </div>
@@ -2086,16 +2144,19 @@ export default function DependencyViewsPanel({
               onNodeDoubleClick={handleNodeDoubleClick}
               onEdgeDoubleClick={handleEdgeDoubleClick}
               onPaneClick={handleClearSelection}
+              onNodeDragStart={handleNodeDragStart}
+              onNodeDragStop={handleNodeDragStop}
               onInit={(instance) => {
                 reactFlowInstanceRef.current = instance;
               }}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
-              nodesDraggable={false}
+              nodesDraggable={!isCanvasLocked}
               nodesConnectable={!isCanvasLocked}
               elementsSelectable={!isCanvasLocked}
               panOnDrag={[1]}
               selectionOnDrag={false}
+              selectNodesOnDrag={false}
               zoomOnDoubleClick={false}
               fitView
               fitViewOptions={{ padding: 0.2 }}
