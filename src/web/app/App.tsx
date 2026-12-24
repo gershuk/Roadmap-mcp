@@ -5,6 +5,7 @@ import TagBadge from './components/TagBadge.js';
 import TagFilter from './components/TagFilter.js';
 import TagSelector from './components/TagSelector.js';
 import DependencyViewsPanel from './components/DependencyViewsPanel.js';
+import SelectMenu, { type SelectMenuItem } from './components/SelectMenu.js';
 import TagManagerModal from './components/modals/TagManagerModal.js';
 
 interface Project {
@@ -57,6 +58,20 @@ interface Tag {
   createdAt?: string;
   taskCount?: number;
 }
+
+const PRIORITY_MENU_ITEMS: SelectMenuItem[] = [
+  { value: 'critical', label: 'Critical', color: '#dc2626' },
+  { value: 'high', label: 'High', color: '#d97706' },
+  { value: 'medium', label: 'Medium', color: '#3b82f6' },
+  { value: 'low', label: 'Low', color: '#10b981' },
+];
+
+const STATUS_MENU_ITEMS: SelectMenuItem[] = [
+  { value: 'todo', label: 'TODO', color: '#94a3b8' },
+  { value: 'in-progress', label: 'In Progress', color: '#3b82f6' },
+  { value: 'review', label: 'Review', color: '#f59e0b' },
+  { value: 'done', label: 'Done', color: '#10b981' },
+];
 
 type CardMode = 'compact' | 'detailed';
 type StatusFilter = 'all' | 'active' | 'completed';
@@ -1480,29 +1495,49 @@ const App: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-                  <select
+                  <SelectMenu
+                    label="Set Status"
                     value={editingTask.status}
-                    onChange={(e) => setEditingTask({ ...editingTask, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="todo">Todo</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="review">Review</option>
-                    <option value="done">Done</option>
-                  </select>
+                    items={STATUS_MENU_ITEMS}
+                    onSelect={(value) => setEditingTask({ ...editingTask, status: value })}
+                    menuWidth={200}
+                    triggerClassName="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-300"
+                    trigger={
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: STATUS_MENU_ITEMS.find((item) => item.value === editingTask.status)?.color ?? '#cbd5e1' }}
+                        />
+                        {STATUS_MENU_ITEMS.find((item) => item.value === editingTask.status)?.label ?? editingTask.status}
+                        <svg aria-hidden="true" className="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    }
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Priority</label>
-                  <select
+                  <SelectMenu
+                    label="Set Priority"
                     value={editingTask.priority}
-                    onChange={(e) => setEditingTask({ ...editingTask, priority: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
+                    items={PRIORITY_MENU_ITEMS}
+                    onSelect={(value) => setEditingTask({ ...editingTask, priority: value })}
+                    menuWidth={200}
+                    triggerClassName="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-300"
+                    trigger={
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: PRIORITY_MENU_ITEMS.find((item) => item.value === editingTask.priority)?.color ?? '#cbd5e1' }}
+                        />
+                        {PRIORITY_MENU_ITEMS.find((item) => item.value === editingTask.priority)?.label ?? editingTask.priority}
+                        <svg aria-hidden="true" className="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    }
+                  />
                 </div>
               </div>
               

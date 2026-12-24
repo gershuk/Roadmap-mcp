@@ -28,6 +28,7 @@ import { toPng } from 'html-to-image';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
 import TaskDescriptionModal, { type TaskTagOption, type TaskUpdatePatch } from './TaskDescriptionModal.js';
+import SelectMenu, { type SelectMenuItem } from './SelectMenu.js';
 import TaskFormFields, { type TaskFormValues } from './TaskFormFields.js';
 import EdgeDescriptionModal from './EdgeDescriptionModal.js';
 
@@ -234,7 +235,19 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
   'done': { label: 'Done', cls: 'bg-emerald-100 text-emerald-700' },
 };
 
-const STATUS_OPTIONS: TaskStatus[] = ['todo', 'in-progress', 'review', 'done'];
+const PRIORITY_MENU_ITEMS: SelectMenuItem[] = [
+  { value: 'critical', label: 'Critical', color: PRIORITY_COLORS.critical },
+  { value: 'high', label: 'High', color: PRIORITY_COLORS.high },
+  { value: 'medium', label: 'Medium', color: PRIORITY_COLORS.medium },
+  { value: 'low', label: 'Low', color: PRIORITY_COLORS.low },
+];
+
+const STATUS_MENU_ITEMS: SelectMenuItem[] = [
+  { value: 'todo', label: 'TODO', color: '#94a3b8' },
+  { value: 'in-progress', label: 'In Progress', color: '#3b82f6' },
+  { value: 'review', label: 'Review', color: '#f59e0b' },
+  { value: 'done', label: 'Done', color: '#10b981' },
+];
 
 function buildRoundedOrthogonalPath(points: ElkPoint[], radius = 12): string {
   if (points.length === 0) {
@@ -565,10 +578,6 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const onPriorityChange = data.onPriorityChange as (taskId: string, priority: string) => void;
   const onEditTask = data.onEditTask as (taskId: string) => void;
   const isStatusUpdating = data.isStatusUpdating as boolean;
-  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
-  const [menuStyle, setMenuStyle] = useState<{ top: number; left: number; width: number } | null>(null);
-  const statusButtonRef = useRef<HTMLButtonElement | null>(null);
-  const statusMenuRef = useRef<HTMLDivElement | null>(null);
   const color = PRIORITY_COLORS[task.priority] ?? '#3b82f6';
   const status = STATUS_CONFIG[task.status] ?? { label: task.status, cls: 'bg-slate-100 text-slate-600' };
   const layout = DISPLAY_MODE_CONFIG[displayMode];
@@ -613,88 +622,12 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
       }
     : baseSurfaceStyle;
 
-  const updateMenuPosition = useCallback(() => {
-    const button = statusButtonRef.current;
-    if (!button) {
-      return;
-    }
-
-    const rect = button.getBoundingClientRect();
-    const width = Math.max(rect.width + 48, 176);
-    setMenuStyle({
-      top: rect.bottom + 10,
-      left: Math.max(12, rect.right - width),
-      width,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!isStatusMenuOpen) {
-      return;
-    }
-
-    updateMenuPosition();
-
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-
-      if (statusButtonRef.current?.contains(target) || statusMenuRef.current?.contains(target)) {
-        return;
-      }
-
-      setIsStatusMenuOpen(false);
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsStatusMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('resize', updateMenuPosition);
-    window.addEventListener('scroll', updateMenuPosition, true);
-    window.addEventListener('keydown', handleEscape);
-
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('resize', updateMenuPosition);
-      window.removeEventListener('scroll', updateMenuPosition, true);
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isStatusMenuOpen, updateMenuPosition]);
-
-  useEffect(() => {
-    if (isStatusUpdating) {
-      setIsStatusMenuOpen(false);
-    }
-  }, [isStatusUpdating]);
-
-  const handleStatusToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    if (isStatusUpdating) {
-      return;
-    }
-
-    if (!isStatusMenuOpen) {
-      updateMenuPosition();
-    }
-    setIsStatusMenuOpen((value) => !value);
-  };
-
   const handleStatusSelect = async (nextStatus: TaskStatus) => {
     if (nextStatus === task.status) {
-      setIsStatusMenuOpen(false);
       return;
     }
 
-    const success = await onStatusChange(task.id, nextStatus);
-    if (success) {
-      setIsStatusMenuOpen(false);
-    }
+    await onStatusChange(task.id, nextStatus);
   };
 
   const readinessIcon = isDone
@@ -779,25 +712,25 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         style={{ backgroundColor: `${color}15` }}
       >
         <div className="flex items-start justify-between gap-3">
-          <select
+          <SelectMenu
+            label="Set Priority"
             value={task.priority}
+            items={PRIORITY_MENU_ITEMS}
+            onSelect={(value) => onPriorityChange(task.id, value)}
             disabled={isStatusUpdating}
-            onChange={(event) => {
-              event.stopPropagation();
-              onPriorityChange(task.id, event.target.value);
-            }}
-            onClick={(event) => event.stopPropagation()}
-            onDoubleClick={(event) => event.stopPropagation()}
             title="Change task priority"
-            aria-label="Change task priority"
-            className={`nodrag nopan cursor-pointer appearance-none rounded-lg bg-transparent pt-1 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-200 ${isStatusUpdating ? 'opacity-60' : ''}`}
-            style={{ color }}
-          >
-            <option value="low">low</option>
-            <option value="medium">medium</option>
-            <option value="high">high</option>
-            <option value="critical">critical</option>
-          </select>
+            ariaLabel="Change task priority"
+            menuWidth={192}
+            triggerClassName={`flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest transition-opacity ${isStatusUpdating ? 'cursor-wait opacity-60' : 'cursor-pointer hover:opacity-80'}`}
+            trigger={(
+              <span className="flex items-center gap-1" style={{ color }}>
+                {task.priority}
+                <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                </svg>
+              </span>
+            )}
+          />
           <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
             <span
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${readinessBadge.cls}`}
@@ -806,21 +739,25 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
               {readinessIcon}
               {readinessBadge.label}
             </span>
-            <button
-              ref={statusButtonRef}
-              type="button"
-              onClick={handleStatusToggle}
+            <SelectMenu
+              label="Set Status"
+              value={task.status}
+              items={STATUS_MENU_ITEMS}
+              onSelect={(value) => void handleStatusSelect(value as TaskStatus)}
               disabled={isStatusUpdating}
-              className={`nodrag nopan inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
-              aria-haspopup="menu"
-              aria-expanded={isStatusMenuOpen}
               title="Change task status"
-            >
-              {status.label}
-              <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+              ariaLabel="Change task status"
+              menuWidth={192}
+              triggerClassName={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
+              trigger={(
+                <>
+                  {status.label}
+                  <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </>
+              )}
+            />
           </div>
         </div>
       </div>
@@ -897,43 +834,6 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         style={{ background: '#10b981', width: 10, height: 10, border: '2px solid white' }}
       />
       </div>
-      {isStatusMenuOpen && menuStyle && createPortal(
-        <div
-          ref={statusMenuRef}
-          className="rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md"
-          style={{
-            position: 'fixed',
-            top: menuStyle.top,
-            left: menuStyle.left,
-            width: menuStyle.width,
-            zIndex: 80,
-          }}
-        >
-          <p className="px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-slate-400">Set Status</p>
-          <div className="space-y-1">
-            {STATUS_OPTIONS.map((option) => {
-              const optionConfig = STATUS_CONFIG[option];
-              const isCurrent = option === task.status;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => void handleStatusSelect(option)}
-                  disabled={isStatusUpdating}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${isCurrent ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'} disabled:cursor-wait disabled:opacity-60`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${optionConfig.cls}`} />
-                    <span>{optionConfig.label}</span>
-                  </span>
-                  {isCurrent && <span className="text-[10px] font-black uppercase tracking-wide">Current</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>,
-        document.body
-      )}
     </>
   );
 }
