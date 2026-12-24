@@ -12,6 +12,7 @@ import {
   useNodesState,
   useEdgesState,
   useStoreApi,
+  useUpdateNodeInternals,
   type Node,
   type Edge,
   type EdgeProps,
@@ -779,6 +780,19 @@ function CanvasInteractivitySync({ locked }: { locked: boolean }) {
   return null;
 }
 
+function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, locked }: { nodeIdsKey: string; displayMode: DisplayMode; locked: boolean }) {
+  const updateNodeInternals = useUpdateNodeInternals();
+
+  useEffect(() => {
+    if (!nodeIdsKey) {
+      return;
+    }
+    updateNodeInternals(nodeIdsKey.split('|'));
+  }, [nodeIdsKey, displayMode, locked, updateNodeInternals]);
+
+  return null;
+}
+
 // ─── Main Component
 
 export default function DependencyViewsPanel({
@@ -869,6 +883,10 @@ export default function DependencyViewsPanel({
   const isDraggingNodeRef = useRef(false);
   const positionSavePendingRef = useRef(false);
   const pendingRebuildRef = useRef(false);
+  const isAutoLayoutingRef = useRef(false);
+  const measuredModeKeyRef = useRef('');
+  const nodesRef = useRef<TaskFlowNode[]>([]);
+  nodesRef.current = nodes;
   projectIdRef.current = projectId;
   selectedGraphIdRef.current = selectedGraphId;
   selectedEdgeIdRef.current = selectedEdgeId;
@@ -878,6 +896,7 @@ export default function DependencyViewsPanel({
     [tags]
   );
   const visibleTaskIdSet = useMemo(() => new Set(visibleTaskIds), [visibleTaskIds]);
+  const nodeIdsKey = useMemo(() => nodes.map((node) => node.id).join('|'), [nodes]);
 
   // Load graphs when projectId changes
   useEffect(() => {
@@ -1173,10 +1192,10 @@ export default function DependencyViewsPanel({
       return;
     }
 
-    const position = {
-      x: Math.max(1, Math.round(node.position.x)),
-      y: Math.max(1, Math.round(node.position.y)),
-    };
+    const position = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
+    if (position.x === 0 && position.y === 0) {
+      position.y = 1;
+    }
     setCurrentView((view) => (view
       ? {
           ...view,
@@ -1190,7 +1209,7 @@ export default function DependencyViewsPanel({
 
   const handleAutoLayout = useCallback(async () => {
     const view = currentView;
-    if (!view || isCanvasLockedRef.current) {
+    if (!view || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
       return;
     }
 
@@ -1202,6 +1221,7 @@ export default function DependencyViewsPanel({
       return;
     }
 
+    isAutoLayoutingRef.current = true;
     setIsAutoLayouting(true);
     try {
       const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode]);
@@ -1217,6 +1237,7 @@ export default function DependencyViewsPanel({
         reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 260 });
       }, 0);
     } finally {
+      isAutoLayoutingRef.current = false;
       setIsAutoLayouting(false);
     }
   }, [currentView, displayMode, persistNodePositions, tasks, visibleTaskIdSet]);
@@ -1570,6 +1591,13 @@ export default function DependencyViewsPanel({
     );
     const visibleViewNodeIds = new Set(visibleViewNodes.map((node) => node.taskId));
 
+    // React Flow resets node measurements (and hides the node) when a rebuilt node loses `measured`,
+    // and the resize observer does not re-fire for unchanged sizes, so carry the measurements over.
+    const measurementModeKey = `${displayMode}:${isCanvasLocked ? 'locked' : 'editable'}`;
+    const canReuseMeasurements = measuredModeKeyRef.current === measurementModeKey;
+    measuredModeKeyRef.current = measurementModeKey;
+    const previousNodesById = new Map(nodesRef.current.map((node) => [node.id, node]));
+
     const buildNodes = (positions: Map<string, { x: number; y: number }>): TaskFlowNode[] => visibleViewNodes.map((n) => {
       const task = taskMap.get(n.taskId) as TaskItem;
       const blockingTasks = currentView.edges
@@ -1577,12 +1605,14 @@ export default function DependencyViewsPanel({
         .map((edge) => taskMap.get(edge.fromTaskId))
         .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
         .filter((upstreamTask) => upstreamTask.status !== 'done');
+      const previousNode = canReuseMeasurements ? previousNodesById.get(n.taskId) : undefined;
 
       return {
         id: n.taskId,
         type: 'taskNode' as const,
         position: positions.get(n.taskId) ?? { x: 0, y: 0 },
         dragHandle: `.${DRAG_HANDLE_CLASS}`,
+        measured: previousNode?.measured,
         selected: n.taskId === selectedNodeId,
         data: {
           task,
@@ -2167,6 +2197,7 @@ export default function DependencyViewsPanel({
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
               <CanvasInteractivitySync locked={isCanvasLocked} />
+              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} locked={isCanvasLocked} />
               <Controls
                 className="!rounded-xl !shadow-md !border-0 !bg-white"
                 onInteractiveChange={(interactive) => setIsCanvasLocked(!interactive)}
