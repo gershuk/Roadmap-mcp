@@ -299,6 +299,7 @@ Notes:
 - The marker file is `.roadmap-skill.json` with `{ "projectId": "proj_…" }` and lives in the user's workspace folder, not in the roadmap-skill storage.
 - Resolution walks up from the given path (a file path is resolved to its folder) and the nearest marker wins, so a marker in a nested subfolder overrides a marker in a parent folder.
 - `resolve_project` fails with `NOT_FOUND` when no marker exists or the referenced project is missing, and with `VALIDATION_ERROR` when the marker JSON is invalid.
+- A folder without a marker is treated as not linked: agents should not use roadmap-skill there at all, except when the user explicitly asks to create or link a project for that folder.
 
 ### Web Workspace Tools
 

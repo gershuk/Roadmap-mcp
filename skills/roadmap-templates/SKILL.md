@@ -7,6 +7,10 @@ description: Starts projects from reusable templates and manages template librar
 
 Use this skill when roadmap work involves reusable starting points: project templates and task templates.
 
+## Prerequisite
+
+Use this skill only in a folder linked to a roadmap project: `resolve_project` must find a `.roadmap-skill.json` marker in the working directory or its parents. If no marker exists, do not use the roadmap-skill MCP at all and tell the user the folder is not linked.
+
 ## Scope
 
 This skill handles:

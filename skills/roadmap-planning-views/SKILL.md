@@ -7,6 +7,10 @@ description: Creates and organizes focused planning views from a subset of roadm
 
 Use this skill when roadmap work shifts from backlog management to graph-based planning.
 
+## Prerequisite
+
+Use this skill only in a folder linked to a roadmap project: `resolve_project` must find a `.roadmap-skill.json` marker in the working directory or its parents. If no marker exists, do not use the roadmap-skill MCP at all and tell the user the folder is not linked.
+
 ## Scope
 
 This skill handles:

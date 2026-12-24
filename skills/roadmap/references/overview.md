@@ -54,7 +54,9 @@ Resource listings return concrete URIs for the projects and dependency views tha
 
 ## Workspace markers
 
-A repository or folder can carry a `.roadmap-skill.json` marker with the project id. `resolve_project` walks up from a folder to the nearest marker (nested markers win over parent folders) and returns the project, while `link_workspace` writes or replaces a marker. Use it before guessing a project from folder or repo names.
+A repository or folder can carry a `.roadmap-skill.json` marker with the project id. `resolve_project` walks up from a folder to the nearest marker (nested markers win over parent folders) and returns the project, while `link_workspace` writes or replaces a marker.
+
+Hard rule: use roadmap-skill only in a folder that resolves to a marker. If `resolve_project` finds no marker, do not use the MCP at all (no tools, prompts or resources) and tell the user the folder is not linked; the only exception is an explicit user request to create or link a project for that folder.
 
 ## Core execution tools
 

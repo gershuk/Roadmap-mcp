@@ -11,6 +11,16 @@ Use this skill as the lightweight entry point for roadmap-skill.
 
 `roadmap-skill` is a local-first roadmap MCP for managing projects, tasks, tags, planning views, and a browser-based workspace. The MCP already contains the detailed tool, prompt, and resource descriptions, so this skill should stay brief and focus on routing.
 
+## Hard rule: linked workspaces only
+
+Use this MCP only in a folder that is linked to a roadmap project — that is, a `.roadmap-skill.json` marker exists in the folder or in one of its parent folders.
+
+1. Call `resolve_project` with the working directory first.
+2. Marker found: work normally with roadmap-skill tools, prompts and resources.
+3. No marker found: do not use roadmap-skill at all this session — no tool calls, prompts or resources. Tell the user the folder is not linked to a roadmap project and stop.
+
+Only exception: when the user explicitly asks to create or link a roadmap project for the folder, you may call `list_projects` and `link_workspace` (or `create_project`) to create the marker; after that the normal rule applies.
+
 ## How to route work
 
 - Use `roadmap-task-flow` for capturing tasks, enriching task details, tagging work, or reprioritizing a backlog.
@@ -24,7 +34,7 @@ The roadmap project for a workspace folder is stored in a `.roadmap-skill.json` 
 
 - Call `resolve_project` with the working directory before guessing from names.
 - Use `link_workspace` to create or replace a marker for a folder.
-- If no marker exists, fall back to `list_projects` and ask the user when several projects are plausible.
+- If no marker exists, do not use roadmap-skill at all (see the hard rule above); only link the folder when the user explicitly asks for it.
 
 ## Default approach
 
