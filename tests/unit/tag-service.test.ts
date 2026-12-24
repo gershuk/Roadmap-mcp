@@ -42,7 +42,6 @@ describe('TagService', () => {
         createdAt: now,
         updatedAt: now,
       },
-      milestones: [],
       tasks: [],
       tags: [],
     };

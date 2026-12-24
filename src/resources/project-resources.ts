@@ -39,7 +39,7 @@ export const projectResourceTemplates: ResourceTemplate[] = [
     uriTemplate: 'roadmap://project/{projectId}',
     name: 'Project Details',
     mimeType: 'application/json',
-    description: 'Returns detailed information about a specific project including tasks, milestones, tags and dependency view summaries',
+    description: 'Returns detailed information about a specific project including tasks, tags and dependency view summaries',
   },
   {
     uriTemplate: 'roadmap://project/{projectId}/tasks',
@@ -156,7 +156,6 @@ async function getProjectListResource(uri: string): Promise<TextResourceContents
       status: p.project.status,
       projectType: p.project.projectType,
       taskCount: p.taskCount,
-      milestoneCount: p.milestoneCount,
       updatedAt: p.project.updatedAt,
     })),
     totalCount: projects.length,
@@ -186,7 +185,6 @@ async function getProjectDetailsResource(
 
   const data = {
     project: projectData.project,
-    milestones: projectData.milestones,
     tasks: projectData.tasks,
     tags: projectData.tags,
     dependencyViews: dependencyViews.map(view => ({
@@ -200,7 +198,6 @@ async function getProjectDetailsResource(
     })),
     stats: {
       taskCount: projectData.tasks.length,
-      milestoneCount: projectData.milestones.length,
       tagCount: projectData.tags.length,
       dependencyViewCount: dependencyViews.length,
       completedTasks: projectData.tasks.filter(t => t.status === 'done').length,
@@ -278,10 +275,6 @@ async function getProjectProgressResource(
 
   const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  const milestones = projectData.milestones;
-  const completedMilestones = milestones.filter(m => m.completedAt !== null).length;
-  const milestoneProgress = milestones.length > 0 ? Math.round((completedMilestones / milestones.length) * 100) : 0;
-
   // Calculate overdue tasks
   const now = new Date().toISOString();
   const overdueTasks = tasks.filter(t => 
@@ -314,11 +307,6 @@ async function getProjectProgressResource(
       review: reviewTasks,
       todo: todoTasks,
       completionPercentage,
-    },
-    milestoneProgress: {
-      total: milestones.length,
-      completed: completedMilestones,
-      percentage: milestoneProgress,
     },
     overdueTasks: {
       count: overdueTasks.length,

@@ -124,11 +124,13 @@ Main public entities:
 
 Relationship summary:
 
-- a project owns tasks, tags, milestones, and dependency views
+- a project owns tasks, tags and dependency views
 - a task belongs to exactly one project
 - a task stores tag references by tag ID
 - a dependency view belongs to one project and references tasks by task ID
 - dependency edges connect two task IDs inside a dependency view
+
+Planned but not implemented yet: milestones are described in `docs/future-features.md`.
 
 ## Interaction Model
 
@@ -154,4 +156,5 @@ Agents should prioritize these files when grounding on the repository:
 - `docs/architecture.md`
 - `docs/tool-interface-standard.md`
 - `docs/mcp-surface.md`
+- `docs/future-features.md`
 - `AGENTS.md`

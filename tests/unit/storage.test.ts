@@ -49,7 +49,6 @@ class TestableProjectStorage {
     const projectData: ProjectData = {
       version: 1,
       project,
-      milestones: [],
       tasks: [],
       tags: [],
       dependencyViews: [],
@@ -110,14 +109,14 @@ class TestableProjectStorage {
     }
   }
 
-  async listProjects(): Promise<Array<{ project: Project; taskCount: number; milestoneCount: number }>> {
+  async listProjects(): Promise<Array<{ project: Project; taskCount: number }>> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
     const files = await fs.readdir(this.storageDir);
     const jsonFiles = files.filter((f) => f.endsWith('.json'));
 
-    const projects: Array<{ project: Project; taskCount: number; milestoneCount: number }> = [];
+    const projects: Array<{ project: Project; taskCount: number }> = [];
 
     for (const file of jsonFiles) {
       try {
@@ -126,7 +125,6 @@ class TestableProjectStorage {
         projects.push({
           project: data.project,
           taskCount: data.tasks.length,
-          milestoneCount: data.milestones.length,
         });
       } catch {
         continue;
@@ -236,7 +234,6 @@ describe('ProjectStorage', () => {
       expect(result.project.updatedAt).toBeDefined();
       expect(result.tasks).toEqual([]);
       expect(result.tags).toEqual([]);
-      expect(result.milestones).toEqual([]);
       expect(result.version).toBe(1);
     });
 
@@ -426,7 +423,7 @@ describe('ProjectStorage', () => {
       expect(projects[1].project.name).toBe('Project 1');
     });
 
-    it('should include task and milestone counts', async () => {
+    it('should include task counts', async () => {
       const input: CreateProjectInput = {
         name: 'Project with Tasks',
         description: 'A project',
@@ -469,19 +466,6 @@ describe('ProjectStorage', () => {
             completedAt: new Date().toISOString(),
           },
         ];
-        projectData.milestones = [
-          {
-            id: 'milestone_1',
-            projectId: created.project.id,
-            title: 'Milestone 1',
-            description: 'Description',
-            targetDate: '2026-06-01',
-            completedAt: null,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ];
-
         const filePath = storage.getFilePath(created.project.id);
         await writeJsonFile(filePath, projectData);
       }
@@ -490,7 +474,6 @@ describe('ProjectStorage', () => {
 
       expect(projects.length).toBe(1);
       expect(projects[0].taskCount).toBe(2);
-      expect(projects[0].milestoneCount).toBe(1);
     });
 
     it('should skip invalid JSON files', async () => {
@@ -990,8 +973,7 @@ describe('ProjectStorage', () => {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         },
-        milestones: [],
-        tasks: [],
+          tasks: [],
         tags: [],
         dependencyViews: [],
       };

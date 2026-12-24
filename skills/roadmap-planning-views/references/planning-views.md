@@ -19,7 +19,7 @@ Use planning views to represent:
 
 - a near-term execution slice
 - a future work slice
-- a milestone or release-focused graph
+- a release or deadline-focused graph
 - a focused area of the project that needs dependency clarity
 
 ## Important limitation

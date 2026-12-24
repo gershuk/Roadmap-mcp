@@ -20,7 +20,6 @@ interface Project {
 interface ProjectSummary {
   project: Project;
   taskCount: number;
-  milestoneCount: number;
   dependencyViewCount?: number;
 }
 
@@ -845,7 +844,6 @@ const App: React.FC = () => {
           setProjects(prev => [...prev, {
             project: result.data,
             taskCount: 0,
-            milestoneCount: 0
           }]);
           setIsCreateProjectOpen(false);
           setNewProject({

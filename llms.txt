@@ -9,6 +9,7 @@ Roadmap Skill is a local-first roadmap workspace for humans and AI agents. It pr
 - [docs/architecture.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/architecture.md): System architecture, storage model, public surfaces, and component responsibilities
 - [docs/tool-interface-standard.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/tool-interface-standard.md): Public MCP tool invocation rules, input conventions, and output contracts
 - [docs/mcp-surface.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/mcp-surface.md): Complete MCP surface: tools, resources, resource templates, and prompts
+- [docs/future-features.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/future-features.md): Parked ideas that are not implemented yet, starting with milestones
 - [AGENTS.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/AGENTS.md): Development conventions, commands, testing, and release workflow
 - [CHANGELOG.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/CHANGELOG.md): Version history and recent changes
 

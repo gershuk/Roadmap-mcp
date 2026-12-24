@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skills**: Added the `roadmap-templates` skill and refreshed routing, MCP mappings and web workspace notes across the existing skills
 - **Documentation**: Added `docs/mcp-surface.md` with the full tool, resource and prompt inventory and updated the tool standard, architecture overview, README files and `llms` docs
 
+### Removed
+- **Milestones**: Removed the unused milestone entity from the data model, storage summaries and resources, since it was never readable through tools or the UI; the feature is documented in `docs/future-features.md`
+
 ### Fixed
 - **Skill Docs**: Removed stale statements that project template tools are not registered
 

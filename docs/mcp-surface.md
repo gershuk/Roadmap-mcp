@@ -37,7 +37,7 @@ Resources are read-only JSON documents (`mimeType: application/json`). `resource
 
 | URI | Returns |
 | --- | --- |
-| `roadmap://projects` | All projects with id, name, status, type, task and milestone counts |
+| `roadmap://projects` | All projects with id, name, status, type and task counts |
 | `roadmap://project-templates` | Built-in and user project templates with task and tag counts |
 | `roadmap://task-templates` | Built-in and user task templates including markdown bodies |
 
@@ -47,9 +47,9 @@ Resources are read-only JSON documents (`mimeType: application/json`). `resource
 
 | URI | Returns |
 | --- | --- |
-| `roadmap://project/{projectId}` | Project, milestones, tasks, tags, dependency view summaries and stats |
+| `roadmap://project/{projectId}` | Project, tasks, tags, dependency view summaries and stats |
 | `roadmap://project/{projectId}/tasks` | Tasks grouped by status with a status summary |
-| `roadmap://project/{projectId}/progress` | Completion, milestone progress, overdue tasks and priority breakdown |
+| `roadmap://project/{projectId}/progress` | Completion, overdue tasks and priority breakdown |
 | `roadmap://project/{projectId}/dependency-views` | Dependency views with node, edge and described-edge counts |
 | `roadmap://project/{projectId}/dependency-views/{viewId}` | One view: nodes with task titles and coordinates, edges with titles and descriptions |
 

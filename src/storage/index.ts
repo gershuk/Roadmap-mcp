@@ -149,7 +149,6 @@ export class ProjectStorage {
     const projectData: ProjectData = {
       version: 1,
       project,
-      milestones: [],
       tasks: [],
       tags: [],
       dependencyViews: [],
@@ -234,14 +233,14 @@ export class ProjectStorage {
    * List all projects sorted by updatedAt (descending)
    * @returns Array of project summaries (project + metadata)
    */
-  async listProjects(): Promise<Array<{ project: Project; taskCount: number; milestoneCount: number }>> {
+  async listProjects(): Promise<Array<{ project: Project; taskCount: number }>> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
     const files = await fs.readdir(this.storageDir);
     const jsonFiles = files.filter((f) => f.endsWith('.json'));
 
-    const projects: Array<{ project: Project; taskCount: number; milestoneCount: number }> = [];
+    const projects: Array<{ project: Project; taskCount: number }> = [];
 
     for (const file of jsonFiles) {
       try {
@@ -250,7 +249,6 @@ export class ProjectStorage {
         projects.push({
           project: data.project,
           taskCount: data.tasks.length,
-          milestoneCount: data.milestones.length,
         });
       } catch {
         // Skip invalid files

@@ -128,7 +128,7 @@ export const listProjectsTool = {
 
 export const getProjectTool = {
   name: 'get_project',
-  description: 'Get a project by ID with all its data (tasks, tags, milestones). Tasks are returned as summaries by default; set verbose=true for full task data.',
+  description: 'Get a project by ID with all its data (tasks, tags, dependency views). Tasks are returned as summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     verbose: z.boolean().optional(),

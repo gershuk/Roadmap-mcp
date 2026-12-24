@@ -85,7 +85,6 @@ describe('dependency view tool read model', () => {
         createdAt: now,
         updatedAt: now,
       },
-      milestones: [],
       tasks: [],
       tags: [],
       dependencyViews: [],

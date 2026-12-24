@@ -181,7 +181,7 @@ Main entities:
 
 Relationship summary:
 
-- a project owns tasks, tags, milestones, and dependency views
+- a project owns tasks, tags and dependency views
 - a task belongs to one project
 - task tags store tag IDs
 - a dependency view references tasks by task ID

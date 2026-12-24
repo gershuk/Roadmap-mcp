@@ -102,7 +102,6 @@ describe('Tools', () => {
         createdAt: now,
         updatedAt: now,
       },
-      milestones: [],
       tasks: [],
       tags: [],
       dependencyViews: [],

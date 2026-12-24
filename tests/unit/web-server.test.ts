@@ -47,7 +47,7 @@ describe('Web Server API', () => {
     const projectData: ProjectData = {
       version: 1,
       project: { id: projectId, name: 'Test', description: '', projectType: 'kanban', status: 'active', startDate: '2026-01-01', targetDate: '2026-12-31', createdAt: now, updatedAt: now },
-      milestones: [], tasks: [], tags: [], dependencyViews: [],
+      tasks: [], tags: [], dependencyViews: [],
     };
     await ensureDir(tempDir);
     await writeJsonFile(path.join(tempDir, `${projectId}.json`), projectData);
@@ -754,8 +754,7 @@ describe('Web Server API', () => {
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
               },
-              milestones: [],
-              tasks: [],
+                      tasks: [],
               tags: [],
               dependencyViews: [],
             },

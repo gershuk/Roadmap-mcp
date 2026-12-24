@@ -244,7 +244,7 @@ export function getAutoPrioritizePrompt(projectId?: string): GetPromptResult {
 
 ### Conditions to Upgrade to High:
 - [ ] Due within 1 week
-- [ ] Prerequisite for important milestone
+- [ ] Prerequisite for an important release or deadline
 - [ ] Stuck in "in-progress" state for too long (over 3 days)
 - [ ] Affects work of multiple team members
 

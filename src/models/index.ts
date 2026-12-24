@@ -74,21 +74,9 @@ export interface Tag {
   createdAt: string; // ISO 8601 datetime string
 }
 
-export interface Milestone {
-  id: string;
-  projectId: string;
-  title: string;
-  description: string;
-  targetDate: string; // ISO 8601 date string
-  completedAt: string | null; // ISO 8601 datetime string or null
-  createdAt: string; // ISO 8601 datetime string
-  updatedAt: string; // ISO 8601 datetime string
-}
-
 export interface ProjectData {
   version: number;
   project: Project;
-  milestones: Milestone[];
   tasks: Task[];
   tags: Tag[];
   dependencyViews: DependencyView[];
@@ -200,13 +188,6 @@ export interface CreateTagInput {
   name: string;
   color?: string;
   description?: string;
-}
-
-export interface CreateMilestoneInput {
-  projectId: string;
-  title: string;
-  description: string;
-  targetDate: string;
 }
 
 
