@@ -1914,6 +1914,7 @@ export default function DependencyViewsPanel({
               nodesDraggable={false}
               panOnDrag={[1]}
               selectionOnDrag={false}
+              zoomOnDoubleClick={false}
               fitView
               fitViewOptions={{ padding: 0.2 }}
               minZoom={0.2}
