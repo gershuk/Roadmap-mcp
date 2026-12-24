@@ -291,10 +291,10 @@ const App: React.FC = () => {
     return () => query.removeEventListener('change', handleChange);
   }, []);
 
-  const isSidebarCollapsed = isDesktop && isProjectSidebarCollapsed;
+  const isSidebarCollapsed = isProjectSidebarCollapsed;
   const wasDesktopRef = useRef(isDesktop);
 
-  const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
+  const isGraphListCollapsedEffective = isGraphListCollapsed;
   const showGraphsToggle = workspaceMode === 'dependency' && Boolean(selectedProject) && isGraphListCollapsedEffective;
   const overlayToggleCount = (isSidebarCollapsed ? 1 : 0) + (showGraphsToggle ? 1 : 0);
 
@@ -1563,12 +1563,12 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-0 lg:flex-row">
         <aside
-          className={`flex min-h-[220px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/35 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[240px] lg:rounded-[28px] ${
+          className={`flex flex-shrink-0 flex-col overflow-hidden rounded-2xl bg-white/35 shadow-sm backdrop-blur-sm transition-all duration-300 lg:h-full lg:rounded-[28px] ${
             isSidebarCollapsed
-              ? 'lg:mr-0 lg:w-0 lg:border-0 lg:p-0 lg:opacity-0 lg:pointer-events-none'
-              : 'lg:mr-6 lg:w-60'
+              ? 'pointer-events-none mb-0 max-h-0 min-h-0 min-w-0 border-0 p-0 opacity-0 lg:mr-0 lg:w-0 lg:max-h-0 lg:min-h-0'
+              : 'mb-4 min-h-[220px] border border-white/60 p-3 sm:p-4 lg:mb-0 lg:mr-6 lg:min-h-[240px] lg:w-60'
           }`}
         >
           <div className="mb-3 flex shrink-0 items-center justify-between gap-2 sm:mb-4 lg:mb-6">
@@ -1577,7 +1577,7 @@ const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsProjectSidebarCollapsed(true)}
-                className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all"
                 title="Collapse project list"
                 aria-label="Collapse project list"
               >
@@ -1736,7 +1736,7 @@ const App: React.FC = () => {
           )}
           {workspaceMode === 'kanban' ? (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className={`mb-2 text-xs font-bold text-slate-400 sm:mb-4 ${overlayToggleCount > 0 ? 'lg:pl-14' : ''}`}>
+              <div className={`mb-2 text-xs font-bold text-slate-400 sm:mb-4 ${overlayToggleCount > 0 ? 'flex min-h-[36px] items-center pl-14' : ''}`}>
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 

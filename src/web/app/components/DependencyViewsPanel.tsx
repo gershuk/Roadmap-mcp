@@ -1013,19 +1013,7 @@ export default function DependencyViewsPanel({
     setItem(STORAGE_KEYS.SELECTED_GRAPH_BY_PROJECT, restSelections);
   }, [projectId, selectedGraphId]);
 
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 1024px)');
-    const handleChange = () => setIsDesktop(query.matches);
-    handleChange();
-    query.addEventListener('change', handleChange);
-    return () => query.removeEventListener('change', handleChange);
-  }, []);
-
-  const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
+  const isGraphListCollapsedEffective = isGraphListCollapsed;
 
   // Keep the graph fitted to the canvas when its size changes (window resize, orientation change, panel toggles)
   useEffect(() => {
@@ -2123,14 +2111,14 @@ export default function DependencyViewsPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-0">
+    <div className="flex min-h-0 flex-1 flex-col gap-0 lg:flex-row">
 
       {/* Sidebar */}
       <aside
-        className={`flex min-h-[160px] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/45 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 sm:p-4 lg:min-h-[200px] ${
+        className={`flex flex-shrink-0 flex-col overflow-hidden rounded-2xl bg-white/45 shadow-sm backdrop-blur-sm transition-all duration-300 ${
           isGraphListCollapsedEffective
-            ? 'lg:mr-0 lg:w-0 lg:border-0 lg:p-0 lg:opacity-0 lg:pointer-events-none'
-            : `lg:mr-4 ${isCompact ? 'lg:w-48' : 'lg:w-56'}`
+            ? 'pointer-events-none mb-0 max-h-0 min-h-0 min-w-0 border-0 p-0 opacity-0 lg:mr-0 lg:w-0 lg:max-h-0 lg:min-h-0'
+            : `mb-3 min-h-[160px] border border-white/60 p-3 sm:p-4 lg:mb-0 lg:mr-4 lg:min-h-[200px] ${isCompact ? 'lg:w-48' : 'lg:w-56'}`
         }`}
       >
         <div className="mb-4 flex shrink-0 items-center justify-between">
@@ -2144,7 +2132,7 @@ export default function DependencyViewsPanel({
             <button
               type="button"
               onClick={() => onGraphListCollapsedChange(true)}
-              className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all"
               title="Collapse graph list"
               aria-label="Collapse graph list"
             >
@@ -2236,7 +2224,7 @@ export default function DependencyViewsPanel({
         ) : (
           <>
             {/* Toolbar overlay */}
-             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${leadingOverlayCount >= 2 ? 'lg:left-24' : leadingOverlayCount === 1 ? 'lg:left-14' : ''}`}>
+             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${leadingOverlayCount >= 2 ? 'left-24' : leadingOverlayCount === 1 ? 'left-14' : ''}`}>
                 <button
                   type="button"
                   onClick={() => handleOpenAddTaskModal(null)}
