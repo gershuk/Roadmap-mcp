@@ -292,9 +292,26 @@ const App: React.FC = () => {
   }, []);
 
   const isSidebarCollapsed = isDesktop && isProjectSidebarCollapsed;
+  const wasDesktopRef = useRef(isDesktop);
+
   const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
   const showGraphsToggle = workspaceMode === 'dependency' && Boolean(selectedProject) && isGraphListCollapsedEffective;
   const overlayToggleCount = (isSidebarCollapsed ? 1 : 0) + (showGraphsToggle ? 1 : 0);
+
+  // When the workspace switches from desktop to a narrow layout, bring the graph canvas into view
+  useEffect(() => {
+    const wasDesktop = wasDesktopRef.current;
+    wasDesktopRef.current = isDesktop;
+
+    if (!wasDesktop || isDesktop || workspaceMode !== 'dependency' || !selectedProject) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      document.querySelector('main .roadmap-graph')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [isDesktop, workspaceMode, selectedProject]);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -1575,7 +1592,7 @@ const App: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="min-h-[150px] max-h-[40vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[96px]">
+          <div className="min-h-[150px] max-h-[40vh] flex-1 overflow-y-auto pr-1 lg:max-h-none lg:min-h-[96px]">
             <div className="space-y-1.5">
               <button
                 type="button"
@@ -1633,7 +1650,7 @@ const App: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="mt-3 grid max-h-[55%] min-h-[104px] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-4 lg:min-h-[88px] lg:grid-cols-1 lg:pt-4">
+          <div className="mt-3 grid max-h-[55%] min-h-[104px] grid-cols-2 gap-1.5 overflow-y-auto border-t border-slate-200/50 pt-3 sm:mt-4 lg:mt-4 lg:min-h-[88px] lg:grid-cols-1 lg:pt-4">
             <button
               type="button"
               onClick={() => setIsTagManagerOpen(true)}
@@ -1723,7 +1740,7 @@ const App: React.FC = () => {
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 
-              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
+              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
                 {KANBAN_COLUMNS.map(column => {
                   const columnTasks = getTasksByStatus(column);
                   const statusConfig = STATUS_CONFIG[column];
@@ -1761,7 +1778,7 @@ const App: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="min-h-[80px] flex-1 overflow-y-auto pr-1 space-y-2 transition-all duration-300 overscroll-contain">
+                      <div className="min-h-[80px] flex-1 overflow-y-auto pr-1 space-y-2 transition-all duration-300">
                         {columnTasks.map((taskItem, index) => (
                           <div
                             key={taskItem.task.id}

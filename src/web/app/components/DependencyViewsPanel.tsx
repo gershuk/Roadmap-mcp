@@ -1027,6 +1027,57 @@ export default function DependencyViewsPanel({
 
   const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
 
+  // Keep the graph fitted to the canvas when its size changes (window resize, orientation change, panel toggles)
+  useEffect(() => {
+    const element = reactFlowWrapperRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    let lastWidth = element.clientWidth;
+    let lastHeight = element.clientHeight;
+    let timer = 0;
+
+    const observer = new ResizeObserver(() => {
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      if (width === 0 || height === 0) {
+        return;
+      }
+      if (Math.abs(width - lastWidth) < 4 && Math.abs(height - lastHeight) < 4) {
+        return;
+      }
+
+      lastWidth = width;
+      lastHeight = height;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 200 });
+      }, 140);
+    });
+
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [projectId]);
+
+  // On narrow screens the canvas sits below the panels, so bring it into view when a graph is picked
+  useEffect(() => {
+    if (!selectedGraphId) {
+      return;
+    }
+    if (typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      reactFlowWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [selectedGraphId]);
+
   const syncGraphSummary = useCallback((view: DependencyView | null) => {
     if (!view) {
       return;
@@ -2108,7 +2159,7 @@ export default function DependencyViewsPanel({
           </div>
         </div>
 
-        <div className="min-h-[110px] max-h-[36vh] flex-1 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-[110px]">
+        <div className="min-h-[110px] max-h-[36vh] flex-1 overflow-y-auto pr-1 lg:max-h-none lg:min-h-[110px]">
           <div className="space-y-1.5">
             {graphs.length === 0 ? (
               <div className="py-10 text-center text-slate-400">
