@@ -35,7 +35,7 @@ Do not turn this skill into a planning methodology guide. Route backlog work to 
 - Edges: drag from a node handle to connect two tasks, click an edge to get its toolbar (edit description, reverse, delete), double-click an edge to edit its description. Edge descriptions appear as a small badge and expand to a text label on hover or selection.
 - Delete removes the selected item: a node deletes the task, an edge removes the dependency.
 - Pan the graph canvas with the middle mouse button; use the zoom controls in the lower-left corner.
-- Add Task and the node's + Next button open the task template picker: choose a template, press Next and fill in the task form (title, priority, status, due date, assignee, tags and the markdown description prefilled from the template) — "Back to templates" returns to the picker, "Create task" creates the task and adds it to the graph; "New template" saves a reusable markdown template.
+- Add Task and the node's + Next button open a dialog with two tabs. New task: pick a task template, press Next and fill in the task form (title, priority, status, due date, assignee, tags and the markdown description prefilled from the template) — "Back to templates" returns to the picker, "Create task" creates the task and adds it to the graph, "New template" saves a reusable markdown template. Existing task: pick a task of the same project that is not in this graph yet (for example one that already lives in another graph), so a task can belong to several graphs of one project.
 
 ## Recommended workflow
 

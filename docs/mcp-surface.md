@@ -32,6 +32,7 @@ Notes:
 - `resolve_project` walks up from a folder to the nearest `.roadmap-skill.json` marker (`{ "projectId": "proj_…" }`), so a marker in a nested subfolder wins over the parent folder; `link_workspace` writes or replaces that marker.
 - A folder without a marker is not linked: agents should not use roadmap-skill there at all (no tools, prompts or resources), except when the user explicitly asks to create or link a project for that folder.
 - A linked folder has one working project: agents should stay inside the resolved project and touch other projects only when the user explicitly asks to work across projects.
+- Dependency views accept only tasks of their own project: adding a task or an edge that references another project fails with `NOT_FOUND` (task not in project) or `VALIDATION_ERROR` (task not in the view), and the hydrated view never exposes foreign tasks.
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
 - Built-in templates are read-only: `create_task_template`, `save_task_as_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.

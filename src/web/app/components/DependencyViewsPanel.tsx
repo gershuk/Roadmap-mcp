@@ -1018,9 +1018,11 @@ export default function DependencyViewsPanel({
   const [taskTemplates, setTaskTemplates] = useState<TaskTemplateListItem[]>([]);
   const [isTaskTemplatesLoading, setIsTaskTemplatesLoading] = useState(false);
   const [selectedTemplateName, setSelectedTemplateName] = useState<string | null>(null);
-  const [addTaskStep, setAddTaskStep] = useState<'template' | 'form'>('template');
+  const [addTaskStep, setAddTaskStep] = useState<'template' | 'form' | 'existing'>('template');
   const [addTaskForm, setAddTaskForm] = useState<TaskFormValues | null>(null);
   const [isAddingFromTemplate, setIsAddingFromTemplate] = useState(false);
+  const [existingTaskQuery, setExistingTaskQuery] = useState('');
+  const [isAddingExistingTask, setIsAddingExistingTask] = useState(false);
   const [templateModalError, setTemplateModalError] = useState('');
   const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
   const [editingTemplateName, setEditingTemplateName] = useState<string | null>(null);
@@ -1097,6 +1099,14 @@ export default function DependencyViewsPanel({
   );
   const visibleTaskIdSet = useMemo(() => new Set(visibleTaskIds), [visibleTaskIds]);
   const nodeIdsKey = useMemo(() => nodes.map((node) => node.id).join('|'), [nodes]);
+
+  const existingTaskCandidates = useMemo(() => {
+    const nodeIds = new Set((currentView?.nodes ?? []).map((node) => node.taskId));
+    const query = existingTaskQuery.trim().toLowerCase();
+    return tasks
+      .filter((task) => !nodeIds.has(task.id))
+      .filter((task) => (query ? task.title.toLowerCase().includes(query) : true));
+  }, [currentView, tasks, existingTaskQuery]);
 
   // Load graphs when projectId changes
   useEffect(() => {
@@ -1300,6 +1310,7 @@ export default function DependencyViewsPanel({
     setSelectedTemplateName(null);
     setAddTaskStep('template');
     setAddTaskForm(null);
+    setExistingTaskQuery('');
     setTemplateModalError('');
   }, []);
 
@@ -1311,6 +1322,7 @@ export default function DependencyViewsPanel({
     setSelectedTemplateName(null);
     setAddTaskStep('template');
     setAddTaskForm(null);
+    setExistingTaskQuery('');
     setTemplateModalError('');
     setIsAddTaskOpen(true);
     void loadTaskTemplates();
@@ -1692,6 +1704,71 @@ export default function DependencyViewsPanel({
       setIsAddingFromTemplate(false);
     }
   }, [addTaskForm, addTaskSuccessorId]);
+
+  const handleAddExistingTask = useCallback(async (taskId: string) => {
+    if (isCanvasLockedRef.current || isAddingExistingTask) {
+      return;
+    }
+
+    const pid = projectIdRef.current;
+    const gid = selectedGraphIdRef.current;
+
+    if (!pid || !gid) {
+      setTemplateModalError('Pick a graph before adding tasks.');
+      return;
+    }
+
+    setIsAddingExistingTask(true);
+    setTemplateModalError('');
+
+    try {
+      const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId }),
+      });
+      const addPayload = await addRes.json() as {
+        success?: boolean;
+        data?: DependencyView | DependencyViewMutationResponse;
+        error?: string;
+      };
+      const addedView = normalizeDependencyView(addPayload.data);
+
+      if (!addRes.ok || !addPayload.success || !addedView) {
+        setTemplateModalError(addPayload.error ?? 'Failed to add the task to the graph');
+        return;
+      }
+
+      let updatedView: DependencyView | null = addedView;
+
+      if (addTaskSuccessorId && addTaskSuccessorId !== taskId) {
+        const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fromTaskId: addTaskSuccessorId, toTaskId: taskId }),
+        });
+        const edgePayload = await edgeRes.json() as {
+          success?: boolean;
+          data?: DependencyView | DependencyViewMutationResponse;
+        };
+        const nextView = normalizeDependencyView(edgePayload.data);
+        if (edgeRes.ok && edgePayload.success && nextView) {
+          updatedView = nextView;
+        }
+      }
+
+      if (updatedView) {
+        setCurrentView(updatedView);
+      }
+
+      resetAddTaskState();
+    } catch (error) {
+      console.error('Failed to add existing task:', error);
+      setTemplateModalError('Failed to add the task to the graph');
+    } finally {
+      setIsAddingExistingTask(false);
+    }
+  }, [addTaskSuccessorId, isAddingExistingTask, resetAddTaskState]);
 
   const openEditTemplate = useCallback((template: TaskTemplateListItem) => {
     setEditingTemplateName(template.name);
@@ -2639,15 +2716,45 @@ export default function DependencyViewsPanel({
               <h2 className="text-lg font-bold text-slate-900">
                 {addTaskStep === 'form'
                   ? `New task${selectedTemplateName ? ` from template "${selectedTemplateName}"` : ''}`
-                  : addTaskSuccessorId
-                    ? 'Add Next Task'
-                    : 'Add Task to Graph'}
+                  : addTaskStep === 'existing'
+                    ? addTaskSuccessorId
+                      ? 'Add Next Task from Project'
+                      : 'Add Existing Task to Graph'
+                    : addTaskSuccessorId
+                      ? 'Add Next Task'
+                      : 'Add Task to Graph'}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 {addTaskStep === 'form'
                   ? 'Fill in the task details: the task is created in the project and added to the graph.'
-                  : 'Pick a task template to start from, then fill in the task details.'}
+                  : addTaskStep === 'existing'
+                    ? 'Pick a task from this project that is not in this graph yet. A task can live in several graphs of the same project.'
+                    : 'Pick a task template to start from, then fill in the task details.'}
               </p>
+              {addTaskStep !== 'form' && (
+                <div className="mt-4 inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddTaskStep('template');
+                      setTemplateModalError('');
+                    }}
+                    className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'template' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    New task
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddTaskStep('existing');
+                      setTemplateModalError('');
+                    }}
+                    className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'existing' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    Existing task
+                  </button>
+                </div>
+              )}
             </div>
 
             {addTaskStep === 'template' ? (
@@ -2742,6 +2849,59 @@ export default function DependencyViewsPanel({
                     className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                   >
                     Next
+                  </button>
+                </div>
+              </>
+            ) : addTaskStep === 'existing' ? (
+              <>
+                <div className="px-6 pt-5">
+                  <input
+                    type="search"
+                    value={existingTaskQuery}
+                    onChange={(event) => setExistingTaskQuery(event.target.value)}
+                    placeholder="Search tasks in this project..."
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
+                  />
+                </div>
+                <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-4">
+                  {existingTaskCandidates.length === 0 ? (
+                    <p className="text-sm text-slate-400">
+                      {existingTaskQuery.trim()
+                        ? 'No matching tasks outside this graph.'
+                        : 'Every task of this project is already in this graph.'}
+                    </p>
+                  ) : (
+                    existingTaskCandidates.map((task) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => void handleAddExistingTask(task.id)}
+                        disabled={isAddingExistingTask}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-transparent px-4 py-3 text-left transition-all hover:border-emerald-200 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-slate-800">{task.title}</span>
+                          <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                            {task.status} · {task.priority}
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                          {isAddingExistingTask ? 'Adding...' : 'Add'}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+                {templateModalError && (
+                  <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
+                )}
+                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={resetAddTaskState}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                  >
+                    Cancel
                   </button>
                 </div>
               </>

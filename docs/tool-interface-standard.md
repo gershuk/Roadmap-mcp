@@ -235,6 +235,7 @@ Important behavior:
 - `list_dependency_views` returns compact summaries by default.
 - `verbose: true` returns raw dependency view structures with node layout and edge internals.
 - mutation tools return a compact summary with `changes` unless `verbose: true` is requested.
+- tasks cannot be mixed across projects: a view only accepts tasks of its own project, edges must reference nodes of that view, and cross-project task or edge ids are rejected with `NOT_FOUND` or `VALIDATION_ERROR`.
 
 ### Project Template Tools
 
