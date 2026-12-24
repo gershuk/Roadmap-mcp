@@ -128,6 +128,21 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string; bgColor: s
 
 const KANBAN_COLUMNS: TaskStatus[] = ['todo', 'in-progress', 'review', 'done'];
 
+const FolderToggleIcon: React.FC = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+  </svg>
+);
+
+const GraphToggleIcon: React.FC = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="19" cy="6" r="2" />
+    <circle cx="19" cy="18" r="2" />
+    <path d="M7 11l10-4M7 13l10 4" />
+  </svg>
+);
+
 const App: React.FC = () => {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
@@ -195,6 +210,9 @@ const App: React.FC = () => {
   const [isProjectSidebarCollapsed, setIsProjectSidebarCollapsed] = useState(
     () => getItem<boolean>(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED) ?? false
   );
+  const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
+    () => getItem<boolean>(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED) ?? false
+  );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const tasksRequestIdRef = useRef(0);
   const tagsRequestIdRef = useRef(0);
@@ -257,6 +275,10 @@ const App: React.FC = () => {
     setItem(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED, isProjectSidebarCollapsed);
   }, [isProjectSidebarCollapsed]);
 
+  useEffect(() => {
+    setItem(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED, isGraphListCollapsed);
+  }, [isGraphListCollapsed]);
+
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
   );
@@ -270,6 +292,9 @@ const App: React.FC = () => {
   }, []);
 
   const isSidebarCollapsed = isDesktop && isProjectSidebarCollapsed;
+  const isGraphListCollapsedEffective = isDesktop && isGraphListCollapsed;
+  const showGraphsToggle = workspaceMode === 'dependency' && Boolean(selectedProject) && isGraphListCollapsedEffective;
+  const overlayToggleCount = (isSidebarCollapsed ? 1 : 0) + (showGraphsToggle ? 1 : 0);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -1363,23 +1388,10 @@ const App: React.FC = () => {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-emerald-50/50 p-3 sm:p-6 lg:h-[100dvh] lg:overflow-hidden">
       <header className="mb-3 flex flex-col gap-3 sm:mb-5 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="leading-none">
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              Road<span className="text-emerald-500">map</span>
-            </h1>
-          </div>
-          {isSidebarCollapsed && (
-            <button
-              type="button"
-              onClick={() => setIsProjectSidebarCollapsed(false)}
-              className="hidden h-8 w-8 items-center justify-center rounded-xl border border-white/70 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md lg:flex"
-              title="Show projects"
-              aria-label="Show projects"
-            >
-              ☰
-            </button>
-          )}
+        <div className="shrink-0 leading-none">
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Road<span className="text-emerald-500">map</span>
+          </h1>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:flex-1 lg:justify-end">
           <span
@@ -1660,6 +1672,32 @@ const App: React.FC = () => {
               </div>
             </div>
           )}
+          {overlayToggleCount > 0 && (
+            <div className="absolute left-3 top-3 z-30 flex items-center gap-2">
+              {isSidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setIsProjectSidebarCollapsed(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
+                  title="Show projects"
+                  aria-label="Show projects"
+                >
+                  <FolderToggleIcon />
+                </button>
+              )}
+              {showGraphsToggle && (
+                <button
+                  type="button"
+                  onClick={() => setIsGraphListCollapsed(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
+                  title="Show graphs"
+                  aria-label="Show graphs"
+                >
+                  <GraphToggleIcon />
+                </button>
+              )}
+            </div>
+          )}
           {importStatus && (
             <div
               className={`absolute top-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 transition-all ${
@@ -1677,7 +1715,7 @@ const App: React.FC = () => {
           )}
           {workspaceMode === 'kanban' ? (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="mb-2 text-xs font-bold text-slate-400 sm:mb-4">
+              <div className={`mb-2 text-xs font-bold text-slate-400 sm:mb-4 ${overlayToggleCount > 0 ? 'lg:pl-14' : ''}`}>
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 
@@ -1746,6 +1784,9 @@ const App: React.FC = () => {
               onDeleteTask={deleteTaskById}
               onTaskUpdate={updateTaskFields}
               onCreateTag={createTagForProject}
+              isGraphListCollapsed={isGraphListCollapsed}
+              onGraphListCollapsedChange={setIsGraphListCollapsed}
+              leadingOverlayCount={overlayToggleCount}
               displayMode={cardMode}
               tags={tagsWithTaskCounts.map((tag) => ({
                 id: tag.id,

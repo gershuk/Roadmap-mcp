@@ -127,6 +127,9 @@ interface DependencyViewsPanelProps {
   onDeleteTask: (taskId: string) => Promise<boolean>;
   onTaskUpdate: (taskId: string, patch: TaskUpdatePatch) => Promise<boolean>;
   onCreateTag: (name: string) => Promise<TaskTagOption | null>;
+  isGraphListCollapsed: boolean;
+  onGraphListCollapsedChange: (collapsed: boolean) => void;
+  leadingOverlayCount?: number;
 }
 
 type SavedGraphSelections = Record<string, string>;
@@ -830,6 +833,9 @@ export default function DependencyViewsPanel({
   onDeleteTask,
   onTaskUpdate,
   onCreateTag,
+  isGraphListCollapsed,
+  onGraphListCollapsedChange,
+  leadingOverlayCount = 0,
 }: DependencyViewsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
@@ -882,9 +888,6 @@ export default function DependencyViewsPanel({
   const [isUpdatingEdge, setIsUpdatingEdge] = useState(false);
   const [viewReloadTick, setViewReloadTick] = useState(0);
   const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
-  const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
-    () => getItem<boolean>(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED) ?? false
-  );
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
   const [isCanvasLocked, setIsCanvasLocked] = useState(false);
@@ -1007,10 +1010,6 @@ export default function DependencyViewsPanel({
 
     setItem(STORAGE_KEYS.SELECTED_GRAPH_BY_PROJECT, restSelections);
   }, [projectId, selectedGraphId]);
-
-  useEffect(() => {
-    setItem(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED, isGraphListCollapsed);
-  }, [isGraphListCollapsed]);
 
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
@@ -2090,7 +2089,7 @@ export default function DependencyViewsPanel({
           <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
-              onClick={() => setIsGraphListCollapsed(true)}
+              onClick={() => onGraphListCollapsedChange(true)}
               className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 hover:text-slate-800 hover:shadow-sm transition-all lg:flex"
               title="Collapse graph list"
               aria-label="Collapse graph list"
@@ -2163,17 +2162,6 @@ export default function DependencyViewsPanel({
 
       {/* Main Canvas */}
       <div ref={reactFlowWrapperRef} className={`roadmap-graph relative min-h-[60vh] flex-1 overflow-hidden bg-slate-50 lg:min-h-0 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
-        {isGraphListCollapsedEffective && (
-          <button
-            type="button"
-            onClick={() => setIsGraphListCollapsed(false)}
-            className="absolute left-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-xl border border-slate-100 bg-white text-slate-500 shadow-sm transition-all hover:border-emerald-200 hover:text-emerald-800 hover:shadow-md"
-            title="Show graphs"
-            aria-label="Show graphs"
-          >
-            ☰
-          </button>
-        )}
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-slate-400">
@@ -2193,7 +2181,7 @@ export default function DependencyViewsPanel({
         ) : (
           <>
             {/* Toolbar overlay */}
-             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${isGraphListCollapsedEffective ? 'lg:left-14' : ''}`}>
+             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${leadingOverlayCount >= 2 ? 'lg:left-24' : leadingOverlayCount === 1 ? 'lg:left-14' : ''}`}>
                 <button
                   type="button"
                   onClick={() => handleOpenAddTaskModal(null)}
