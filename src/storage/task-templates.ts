@@ -132,6 +132,26 @@ export async function readTaskTemplatesFromDirectory(directory: string): Promise
 }
 
 /**
+ * Find a built-in task template by name
+ */
+export async function getBuiltinTaskTemplate(name: string): Promise<TaskTemplate | null> {
+  const normalizedName = normalizeTaskTemplateName(name);
+  if (!normalizedName) {
+    return null;
+  }
+
+  for (const directory of resolveBuiltinTaskTemplateDirs()) {
+    for (const template of await readTaskTemplatesFromDirectory(directory)) {
+      if (template.name === normalizedName) {
+        return template;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
  * List user task templates
  */
 export async function listUserTaskTemplates(storageDir: string = getStorageDir()): Promise<TaskTemplate[]> {

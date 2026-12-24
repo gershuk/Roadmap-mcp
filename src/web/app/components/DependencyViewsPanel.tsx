@@ -844,6 +844,9 @@ export default function DependencyViewsPanel({
   const [isAddingFromTemplate, setIsAddingFromTemplate] = useState(false);
   const [templateModalError, setTemplateModalError] = useState('');
   const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
+  const [editingTemplateName, setEditingTemplateName] = useState<string | null>(null);
+  const [editingGraph, setEditingGraph] = useState<{ id: string; name: string; description: string } | null>(null);
+  const [isSavingGraphEdit, setIsSavingGraphEdit] = useState(false);
   const [newTemplateForm, setNewTemplateForm] = useState<{
     name: string;
     title: string;
@@ -1449,6 +1452,92 @@ export default function DependencyViewsPanel({
     }
   }, [addTaskForm, addTaskSuccessorId]);
 
+  const openEditTemplate = useCallback((template: TaskTemplateListItem) => {
+    setEditingTemplateName(template.name);
+    setCreateTemplateError('');
+    setNewTemplateForm({
+      name: template.name,
+      title: template.title,
+      priority: template.priority,
+      description: template.description,
+    });
+    setIsCreateTemplateOpen(true);
+  }, []);
+
+  const handleDeleteTemplate = useCallback(async (name: string) => {
+    if (!window.confirm(`Delete task template "${name}"?`)) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/task-templates/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      const payload = await res.json() as { success?: boolean; error?: string };
+      if (!res.ok || !payload.success) {
+        alert(payload.error ?? 'Failed to delete template');
+        return;
+      }
+
+      if (selectedTemplateName === name) {
+        setSelectedTemplateName(null);
+      }
+      setEditingTemplateName(null);
+      setIsCreateTemplateOpen(false);
+      await loadTaskTemplates();
+    } catch (error) {
+      console.error('Failed to delete task template', error);
+      alert('Failed to delete template');
+    }
+  }, [loadTaskTemplates, selectedTemplateName]);
+
+  const handleUpdateGraph = useCallback(async () => {
+    if (!editingGraph) {
+      return;
+    }
+
+    const pid = projectIdRef.current;
+    const name = editingGraph.name.trim();
+    if (!pid || !name) {
+      return;
+    }
+
+    setIsSavingGraphEdit(true);
+    try {
+      const res = await fetch(`/api/projects/${pid}/dependency-views/${editingGraph.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description: editingGraph.description }),
+      });
+      const payload = await res.json() as {
+        success?: boolean;
+        data?: DependencyView | DependencyViewMutationResponse;
+        error?: string;
+      };
+      const nextView = normalizeDependencyView(payload.data);
+      if (!res.ok || !payload.success || !nextView) {
+        alert(payload.error ?? 'Failed to update graph');
+        return;
+      }
+
+      const description = editingGraph.description;
+      setGraphs((current) => {
+        const next = current.map((graph) => (
+          graph.id === editingGraph.id ? { ...graph, name, description } : graph
+        ));
+        onGraphsChange(next);
+        return next;
+      });
+      if (selectedGraphIdRef.current === editingGraph.id) {
+        setCurrentView(nextView);
+      }
+      setEditingGraph(null);
+    } catch (error) {
+      console.error('Failed to update graph', error);
+      alert('Failed to update graph');
+    } finally {
+      setIsSavingGraphEdit(false);
+    }
+  }, [editingGraph, onGraphsChange]);
+
   const handleSaveTemplate = useCallback(async () => {
     const name = newTemplateForm.name.trim();
     if (!name) {
@@ -1488,6 +1577,7 @@ export default function DependencyViewsPanel({
       await loadTaskTemplates();
       setSelectedTemplateName(payload.data.name);
       setIsCreateTemplateOpen(false);
+      setEditingTemplateName(null);
       setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
     } catch (error) {
       console.error('Failed to save task template:', error);
@@ -2036,17 +2126,31 @@ export default function DependencyViewsPanel({
                   )}
                 </button>
                 {!isGraphListCollapsed && (
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); void handleDeleteGraph(graph.id); }}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all rounded-lg hover:bg-rose-50"
-                    title="Delete graph"
-                    aria-label="Delete graph"
-                  >
-                    <svg aria-hidden="true" className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingGraph({ id: graph.id, name: graph.name, description: graph.description ?? '' });
+                      }}
+                      className="p-1.5 text-slate-300 hover:text-emerald-500 transition-all rounded-lg hover:bg-emerald-50"
+                      title="Edit graph"
+                      aria-label="Edit graph"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); void handleDeleteGraph(graph.id); }}
+                      className="p-1.5 text-slate-300 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-50"
+                      title="Delete graph"
+                      aria-label="Delete graph"
+                    >
+                      <svg aria-hidden="true" className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
@@ -2234,6 +2338,58 @@ export default function DependencyViewsPanel({
         )}
       </div>
 
+      {editingGraph && createPortal(
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-5 border-b border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900">Edit Dependency Graph</h2>
+              <p className="text-sm text-slate-500 mt-0.5">Rename the graph or change its description</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label htmlFor="dependency-graph-edit-name" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Graph Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="dependency-graph-edit-name"
+                  type="text"
+                  value={editingGraph.name}
+                  onChange={(e) => setEditingGraph({ ...editingGraph, name: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm transition-all"
+                />
+              </div>
+              <div>
+                <label htmlFor="dependency-graph-edit-description" className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
+                <textarea
+                  id="dependency-graph-edit-description"
+                  value={editingGraph.description}
+                  onChange={(e) => setEditingGraph({ ...editingGraph, description: e.target.value })}
+                  placeholder="Optional description…"
+                  rows={2}
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm resize-none transition-all"
+                />
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setEditingGraph(null)}
+                className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              >Cancel</button>
+              <button
+                type="button"
+                onClick={() => void handleUpdateGraph()}
+                disabled={!editingGraph.name.trim() || isSavingGraphEdit}
+                className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
+              >
+                {isSavingGraphEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {isCreateGraphOpen && createPortal(
         <div
           className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
@@ -2323,23 +2479,46 @@ export default function DependencyViewsPanel({
                       .find((line) => line && !line.startsWith('#')) ?? '';
 
                     return (
-                      <button
-                        key={template.name}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTemplateName(template.name);
-                          setTemplateModalError('');
-                        }}
-                        className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="truncate font-semibold text-slate-800">{template.name}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                            {template.source}
-                          </span>
-                        </div>
-                        {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
-                      </button>
+                      <div key={template.name} className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTemplateName(template.name);
+                            setTemplateModalError('');
+                          }}
+                          className={`min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-semibold text-slate-800">{template.name}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {template.source}
+                            </span>
+                          </div>
+                          {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
+                        </button>
+                        {template.source === 'user' && (
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditTemplate(template)}
+                              title="Edit template"
+                              aria-label={`Edit template ${template.name}`}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-emerald-200 hover:text-emerald-600"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteTemplate(template.name)}
+                              title="Delete template"
+                              aria-label={`Delete template ${template.name}`}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-rose-200 hover:text-rose-600"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -2352,6 +2531,7 @@ export default function DependencyViewsPanel({
                   <button
                     type="button"
                     onClick={() => {
+                      setEditingTemplateName(null);
                       setCreateTemplateError('');
                       setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
                       setIsCreateTemplateOpen(true);
@@ -2429,9 +2609,13 @@ export default function DependencyViewsPanel({
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="border-b border-slate-100 px-6 py-5">
-              <h2 className="text-lg font-bold text-slate-900">New Task Template</h2>
+              <h2 className="text-lg font-bold text-slate-900">
+                {editingTemplateName ? 'Edit Task Template' : 'New Task Template'}
+              </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Templates are stored next to your projects and can be reused in any project or from MCP.
+                {editingTemplateName
+                  ? 'Update the default title, priority and markdown body of this template.'
+                  : 'Templates are stored next to your projects and can be reused in any project or from MCP.'}
               </p>
             </div>
             <div className="space-y-4 p-6">
@@ -2445,7 +2629,8 @@ export default function DependencyViewsPanel({
                   value={newTemplateForm.name}
                   onChange={(event) => setNewTemplateForm({ ...newTemplateForm, name: event.target.value })}
                   placeholder="e.g. bugfix, feature, release"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  disabled={editingTemplateName !== null}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                   autoFocus
                 />
               </div>
@@ -2493,11 +2678,24 @@ export default function DependencyViewsPanel({
               </div>
               {createTemplateError && <p className="text-sm font-medium text-rose-600">{createTemplateError}</p>}
             </div>
-            <div className="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+            <div className="flex items-center gap-3 border-t border-slate-100 px-6 py-4">
+              {editingTemplateName && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteTemplate(editingTemplateName)}
+                  disabled={isSavingTemplate}
+                  className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                >
+                  Delete template
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setIsCreateTemplateOpen(false)}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                onClick={() => {
+                  setIsCreateTemplateOpen(false);
+                  setEditingTemplateName(null);
+                }}
+                className="ml-auto rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
               >
                 Cancel
               </button>

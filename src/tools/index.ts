@@ -36,6 +36,7 @@ export {
   addDependencyViewEdgeTool,
   updateDependencyViewEdgeTool,
   removeDependencyViewEdgeTool,
+  layoutDependencyViewTool,
   analyzeDependencyViewTool,
 } from './dependency-view-tools.js';
 

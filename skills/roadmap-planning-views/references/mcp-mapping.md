@@ -21,6 +21,7 @@ When the user has not clearly identified the project or candidate task subset, b
 - `add_dependency_view_edge`
 - `update_dependency_view_edge`
 - `remove_dependency_view_edge`
+- `layout_dependency_view`
 - `analyze_dependency_view`
 
 ## Edge descriptions

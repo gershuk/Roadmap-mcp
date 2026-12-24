@@ -38,6 +38,25 @@ interface AppMeta {
   repositoryUrl: string;
 }
 
+interface ProjectTemplateListItem {
+  name: string;
+  source: 'builtin' | 'user';
+  displayName: string;
+  description: string;
+  projectType: string;
+  taskCount: number;
+  tagCount: number;
+}
+
+interface ProjectTemplateDetail {
+  name: string;
+  source: 'builtin' | 'user';
+  description: string;
+  projectType: string;
+  tasks: Array<{ title: string; description: string; priority: string; tags: string[] }>;
+  tags: Array<{ name: string; color: string }>;
+}
+
 interface Task {
   id: string;
   title: string;
@@ -86,6 +105,7 @@ interface CreateTaskInput {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate?: string;
+  assignee?: string;
   tags: string[];
 }
 
@@ -135,6 +155,7 @@ const App: React.FC = () => {
     priority: 'medium' as 'critical' | 'high' | 'medium' | 'low',
     dueDate: '',
     showDueDate: false,
+    assignee: '',
     tags: [] as string[],
   });
   const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false);
@@ -151,6 +172,31 @@ const App: React.FC = () => {
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [editingProject, setEditingProject] = useState<{
+    id: string;
+    name: string;
+    description: string;
+    projectType: 'roadmap' | 'skill-tree' | 'kanban';
+    status: 'active' | 'completed' | 'archived';
+    startDate: string;
+    targetDate: string;
+  } | null>(null);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
+  const [projectTemplates, setProjectTemplates] = useState<ProjectTemplateListItem[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [expandedTemplateName, setExpandedTemplateName] = useState<string | null>(null);
+  const [templateDetails, setTemplateDetails] = useState<Record<string, ProjectTemplateDetail>>({});
+  const [applyTemplateName, setApplyTemplateName] = useState<string | null>(null);
+  const [applyTemplateForm, setApplyTemplateForm] = useState({
+    projectName: '',
+    description: '',
+    startDate: new Date().toISOString().split('T')[0],
+    targetDate: '',
+  });
+  const [saveTemplateForm, setSaveTemplateForm] = useState({ templateName: '', description: '' });
+  const [templateError, setTemplateError] = useState('');
+  const [isTemplateBusy, setIsTemplateBusy] = useState(false);
   const [isProjectSidebarCollapsed, setIsProjectSidebarCollapsed] = useState(
     () => getItem<boolean>(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED) ?? false
   );
@@ -170,6 +216,7 @@ const App: React.FC = () => {
       priority: 'medium',
       dueDate: '',
       showDueDate: false,
+      assignee: '',
       tags: [],
     });
   };
@@ -404,14 +451,19 @@ const App: React.FC = () => {
         return false;
       }
     }
+    const assigneeValue = (task.assignee ?? '').toLowerCase();
     if (searchKeyword.trim()) {
       const keyword = searchKeyword.toLowerCase();
       const matchTitle = task.title.toLowerCase().includes(keyword);
       const matchSummary = task.summary?.toLowerCase().includes(keyword) ?? false;
-      if (!matchTitle && !matchSummary) return false;
+      const matchAssignee = assigneeValue.includes(keyword);
+      if (!matchTitle && !matchSummary && !matchAssignee) return false;
+    }
+    if (assigneeFilter.trim()) {
+      if (!assigneeValue.includes(assigneeFilter.trim().toLowerCase())) return false;
     }
     return true;
-  }), [tasks, statusFilter, selectedTagIds, searchKeyword]);
+  }), [tasks, statusFilter, selectedTagIds, searchKeyword, assigneeFilter]);
 
   const visibleTaskIds = useMemo(
     () => filteredTasks.map(({ task }) => task.id),
@@ -491,6 +543,7 @@ const App: React.FC = () => {
           priority: editingTask.priority,
           tags: editingTask.tags,
           dueDate: editingTask.dueDate,
+          assignee: editingTask.assignee ?? null,
         }),
       });
 
@@ -776,6 +829,245 @@ const App: React.FC = () => {
     }
   };
 
+  const openEditProject = (project: Project) => {
+    setEditingProject({
+      id: project.id,
+      name: project.name,
+      description: project.description ?? '',
+      projectType: (project.projectType as 'roadmap' | 'skill-tree' | 'kanban') ?? 'roadmap',
+      status: (project.status as 'active' | 'completed' | 'archived') ?? 'active',
+      startDate: '',
+      targetDate: '',
+    });
+
+    void (async () => {
+      try {
+        const res = await fetch(`/api/projects/${project.id}`);
+        if (!res.ok) {
+          return;
+        }
+        const data = await res.json() as { project?: { startDate?: string; targetDate?: string } };
+        setEditingProject((current) => (current && current.id === project.id
+          ? {
+              ...current,
+              startDate: data.project?.startDate ?? current.startDate,
+              targetDate: data.project?.targetDate ?? current.targetDate,
+            }
+          : current));
+      } catch (error) {
+        console.error('Failed to load project details', error);
+      }
+    })();
+  };
+
+  const handleUpdateProject = async () => {
+    if (!editingProject) {
+      return;
+    }
+
+    const name = editingProject.name.trim();
+    if (!name) {
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/projects', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: editingProject.id,
+          name,
+          description: editingProject.description,
+          projectType: editingProject.projectType,
+          status: editingProject.status,
+          ...(editingProject.startDate ? { startDate: editingProject.startDate } : {}),
+          ...(editingProject.targetDate ? { targetDate: editingProject.targetDate } : {}),
+        }),
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const result = await response.json() as { success?: boolean; data?: { project?: Project } };
+      const updated = result.data?.project;
+      if (result.success && updated) {
+        setProjects((prev) => prev.map((item) => (
+          item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item
+        )));
+        setTasks((prev) => prev.map((item) => (
+          item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item
+        )));
+        setEditingProject(null);
+      }
+    } catch (error) {
+      console.error('Failed to update project:', error);
+    }
+  };
+
+  const loadProjectTemplates = useCallback(async () => {
+    setTemplatesLoading(true);
+    setTemplateError('');
+    try {
+      const res = await fetch('/api/project-templates');
+      const payload = await res.json() as { success?: boolean; data?: ProjectTemplateListItem[]; error?: string };
+      if (payload.success && Array.isArray(payload.data)) {
+        setProjectTemplates(payload.data);
+      } else {
+        setTemplateError(payload.error ?? 'Failed to load templates');
+      }
+    } catch (error) {
+      console.error('Failed to load project templates', error);
+      setTemplateError('Failed to load templates');
+    } finally {
+      setTemplatesLoading(false);
+    }
+  }, []);
+
+  const toggleTemplateDetails = async (name: string) => {
+    if (expandedTemplateName === name) {
+      setExpandedTemplateName(null);
+      return;
+    }
+
+    setExpandedTemplateName(name);
+    if (templateDetails[name]) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/project-templates/${encodeURIComponent(name)}`);
+      const payload = await res.json() as { success?: boolean; data?: ProjectTemplateDetail; error?: string };
+      if (payload.success && payload.data) {
+        setTemplateDetails((prev) => ({ ...prev, [name]: payload.data as ProjectTemplateDetail }));
+      } else {
+        setTemplateError(payload.error ?? 'Failed to load template');
+      }
+    } catch (error) {
+      console.error('Failed to load template details', error);
+      setTemplateError('Failed to load template');
+    }
+  };
+
+  const startApplyTemplate = (template: ProjectTemplateListItem) => {
+    setApplyTemplateName(template.name);
+    setApplyTemplateForm({
+      projectName: template.displayName || template.name,
+      description: template.description ?? '',
+      startDate: new Date().toISOString().split('T')[0],
+      targetDate: '',
+    });
+    setTemplateError('');
+  };
+
+  const handleApplyTemplate = async () => {
+    if (!applyTemplateName) {
+      return;
+    }
+
+    const projectName = applyTemplateForm.projectName.trim();
+    if (!projectName) {
+      setTemplateError('Project name is required.');
+      return;
+    }
+
+    setIsTemplateBusy(true);
+    setTemplateError('');
+    try {
+      const res = await fetch(`/api/project-templates/${encodeURIComponent(applyTemplateName)}/apply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectName,
+          description: applyTemplateForm.description,
+          startDate: applyTemplateForm.startDate || undefined,
+          targetDate: applyTemplateForm.targetDate || undefined,
+        }),
+      });
+      const payload = await res.json() as { success?: boolean; data?: { projectId?: string }; error?: string };
+      if (!res.ok || !payload.success) {
+        setTemplateError(payload.error ?? 'Failed to apply template');
+        return;
+      }
+
+      await loadProjects();
+      if (payload.data?.projectId) {
+        setSelectedProject(payload.data.projectId);
+      }
+      setApplyTemplateName(null);
+    } catch (error) {
+      console.error('Failed to apply template', error);
+      setTemplateError('Failed to apply template');
+    } finally {
+      setIsTemplateBusy(false);
+    }
+  };
+
+  const handleSaveProjectAsTemplate = async () => {
+    if (!selectedProject) {
+      return;
+    }
+
+    setIsTemplateBusy(true);
+    setTemplateError('');
+    try {
+      const res = await fetch('/api/project-templates/save-from-project', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: selectedProject,
+          templateName: saveTemplateForm.templateName.trim() || undefined,
+          description: saveTemplateForm.description.trim() || undefined,
+        }),
+      });
+      const payload = await res.json() as { success?: boolean; error?: string };
+      if (!res.ok || !payload.success) {
+        setTemplateError(payload.error ?? 'Failed to save template');
+        return;
+      }
+
+      setSaveTemplateForm({ templateName: '', description: '' });
+      await loadProjectTemplates();
+    } catch (error) {
+      console.error('Failed to save project as template', error);
+      setTemplateError('Failed to save template');
+    } finally {
+      setIsTemplateBusy(false);
+    }
+  };
+
+  const handleDeleteProjectTemplate = async (name: string) => {
+    if (!window.confirm(`Delete template "${name}"?`)) {
+      return;
+    }
+
+    setTemplateError('');
+    try {
+      const res = await fetch(`/api/project-templates/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      const payload = await res.json() as { success?: boolean; error?: string };
+      if (!res.ok || !payload.success) {
+        setTemplateError(payload.error ?? 'Failed to delete template');
+        return;
+      }
+
+      setTemplateDetails((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+      if (expandedTemplateName === name) {
+        setExpandedTemplateName(null);
+      }
+      if (applyTemplateName === name) {
+        setApplyTemplateName(null);
+      }
+      await loadProjectTemplates();
+    } catch (error) {
+      console.error('Failed to delete template', error);
+      setTemplateError('Failed to delete template');
+    }
+  };
+
   const createTaskForProject = async ({
     projectId,
     title,
@@ -783,6 +1075,7 @@ const App: React.FC = () => {
     status,
     priority,
     dueDate,
+    assignee,
     tags,
   }: CreateTaskInput): Promise<Task | null> => {
     const response = await fetch('/api/tasks', {
@@ -795,6 +1088,7 @@ const App: React.FC = () => {
         status: normalizeStatus(status),
         priority,
         dueDate,
+        assignee: assignee || undefined,
         tags,
       }),
     });
@@ -892,6 +1186,7 @@ const App: React.FC = () => {
         status: createTaskStatus,
         priority: newTaskForm.priority,
         dueDate: newTaskForm.dueDate || undefined,
+        assignee: newTaskForm.assignee.trim() || undefined,
         tags: newTaskForm.tags,
       });
       resetNewTaskForm();
@@ -1048,14 +1343,21 @@ const App: React.FC = () => {
           </div>
         )}
 
-        <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-50">
+        <div className="flex items-center justify-between gap-2 mt-1 pt-1 border-t border-slate-50">
           <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter truncate max-w-[100px]">{project.name}</span>
-          {task.dueDate && (
-            <div className="flex items-center gap-1 text-[10px] text-slate-400 font-bold">
-              <span>📅</span>
-              <span>{new Date(task.dueDate).toLocaleDateString([], {month: 'short', day: 'numeric'})}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2 min-w-0">
+            {task.assignee && (
+              <span className="text-[10px] text-slate-500 font-bold truncate max-w-[90px]" title={`Assignee: ${task.assignee}`}>
+                🧑 {task.assignee}
+              </span>
+            )}
+            {task.dueDate && (
+              <div className="flex items-center gap-1 text-[10px] text-slate-400 font-bold">
+                <span>📅</span>
+                <span>{new Date(task.dueDate).toLocaleDateString([], {month: 'short', day: 'numeric'})}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {cardMode === 'detailed' && task.summary && (
@@ -1185,6 +1487,17 @@ const App: React.FC = () => {
               className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-40 shadow-inner"
             />
           </div>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🧑</span>
+            <input
+              type="text"
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              placeholder="Assignee..."
+              title="Filter tasks by assignee"
+              className="pl-8 pr-3 py-1.5 text-sm bg-white/50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all w-36 shadow-inner"
+            />
+          </div>
         </div>
       </header>
 
@@ -1251,17 +1564,30 @@ const App: React.FC = () => {
                     </div>
                   </button>
                   {!isProjectSidebarCollapsed && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteProject(p.project.id);
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
-                      title="Delete Project"
-                    >
-                      ✕
-                    </button>
+                    <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditProject(p.project);
+                        }}
+                        className="p-1.5 text-slate-300 hover:text-emerald-500 transition-all"
+                        title="Edit Project"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteProject(p.project.id);
+                        }}
+                        className="p-1.5 text-slate-300 hover:text-red-500 transition-all"
+                        title="Delete Project"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -1279,6 +1605,22 @@ const App: React.FC = () => {
             >
               <span className="text-lg group-hover:scale-125 transition-transform">🏷️</span>
               {!isProjectSidebarCollapsed && <span>Manage Tags</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsTemplatesOpen(true);
+                setTemplateError('');
+                setApplyTemplateName(null);
+                void loadProjectTemplates();
+              }}
+              className={`w-full flex items-center text-sm font-semibold text-slate-600 hover:bg-white/50 rounded-xl transition-all group ${
+                isProjectSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
+              }`}
+              title={isProjectSidebarCollapsed ? 'Project Templates' : undefined}
+            >
+              <span className="text-lg group-hover:scale-125 transition-transform">📦</span>
+              {!isProjectSidebarCollapsed && <span>Project Templates</span>}
             </button>
             <button
               type="button"
@@ -1401,7 +1743,7 @@ const App: React.FC = () => {
                           onClick={() => {
                             setCreateTaskStatus(column);
                             setTaskFormError('');
-                            setNewTaskForm({ title: '', description: '', priority: 'medium', dueDate: '', showDueDate: false, tags: [] });
+                            setNewTaskForm({ title: '', description: '', priority: 'medium', dueDate: '', showDueDate: false, assignee: '', tags: [] });
                             setIsCreateTaskModalOpen(true);
                           }}
                           className="w-8 h-8 flex items-center justify-center text-emerald-500 hover:text-emerald-600 hover:bg-white rounded-xl transition-all shadow-sm hover:shadow-md active:scale-90"
@@ -1542,11 +1884,26 @@ const App: React.FC = () => {
               </div>
               
               <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Assignee</label>
+                <input
+                  type="text"
+                  value={editingTask.assignee ?? ''}
+                  onChange={(e) => setEditingTask({ ...editingTask, assignee: e.target.value })}
+                  placeholder="Who is working on it?"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">Tags</label>
                 <TagSelector
                   tags={tags}
                   selectedTagIds={editingTask.tags || []}
                   onChange={(newTagIds) => setEditingTask({ ...editingTask, tags: newTagIds })}
+                  onCreateTag={selectedProject ? async (name) => {
+                    const created = await createTagForProject(name);
+                    return created ? { id: created.id, name: created.name, color: created.color } : null;
+                  } : undefined}
                 />
               </div>
 
@@ -1644,11 +2001,26 @@ const App: React.FC = () => {
               </div>
 
               <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Assignee</label>
+                <input
+                  type="text"
+                  value={newTaskForm.assignee}
+                  onChange={(e) => setNewTaskForm({ ...newTaskForm, assignee: e.target.value })}
+                  placeholder="Who is working on it?"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">Tags</label>
                 <TagSelector
                   tags={tags}
                   selectedTagIds={newTaskForm.tags}
                   onChange={(newTagIds) => setNewTaskForm({ ...newTaskForm, tags: newTagIds })}
+                  onCreateTag={selectedProject ? async (name) => {
+                    const created = await createTagForProject(name);
+                    return created ? { id: created.id, name: created.name, color: created.color } : null;
+                  } : undefined}
                 />
               </div>
 
@@ -1673,6 +2045,296 @@ const App: React.FC = () => {
               >
                 Create Task
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingProject && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fadeIn"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setEditingProject(null);
+            }
+          }}
+        >
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp">
+            <div className="p-6 border-b border-slate-100">
+              <h2 className="text-xl font-semibold text-slate-900">Edit Project</h2>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
+                <input
+                  type="text"
+                  value={editingProject.name}
+                  onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                <textarea
+                  value={editingProject.description}
+                  onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                  <select
+                    value={editingProject.projectType}
+                    onChange={(e) => setEditingProject({ ...editingProject, projectType: e.target.value as 'roadmap' | 'skill-tree' | 'kanban' })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="roadmap">Roadmap</option>
+                    <option value="skill-tree">Skill Tree</option>
+                    <option value="kanban">Kanban</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                  <select
+                    value={editingProject.status}
+                    onChange={(e) => setEditingProject({ ...editingProject, status: e.target.value as 'active' | 'completed' | 'archived' })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
+                  <input
+                    type="date"
+                    value={editingProject.startDate}
+                    onChange={(e) => setEditingProject({ ...editingProject, startDate: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Target Date</label>
+                  <input
+                    type="date"
+                    value={editingProject.targetDate}
+                    onChange={(e) => setEditingProject({ ...editingProject, targetDate: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-6 border-t border-slate-100 flex justify-end gap-3">
+              <button
+                onClick={() => setEditingProject(null)}
+                className="px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void handleUpdateProject()}
+                disabled={!editingProject.name.trim()}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors font-medium"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isTemplatesOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fadeIn"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsTemplatesOpen(false);
+            }
+          }}
+        >
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-slideUp">
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Project Templates</h2>
+                <p className="mt-1 text-sm text-slate-500">Built-in templates are read-only. User templates can be applied or deleted.</p>
+              </div>
+              <button
+                onClick={() => setIsTemplatesOpen(false)}
+                className="rounded-lg p-1 text-slate-300 transition-all hover:bg-rose-50 hover:text-rose-500"
+                aria-label="Close project templates"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-6 space-y-5">
+              {selectedProject && (
+                <div className="rounded-xl border border-slate-200 p-4">
+                  <p className="text-sm font-semibold text-slate-800">Save current project as a template</p>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={saveTemplateForm.templateName}
+                      onChange={(e) => setSaveTemplateForm({ ...saveTemplateForm, templateName: e.target.value })}
+                      placeholder="Template name (defaults to project name)"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                    <input
+                      type="text"
+                      value={saveTemplateForm.description}
+                      onChange={(e) => setSaveTemplateForm({ ...saveTemplateForm, description: e.target.value })}
+                      placeholder="Description"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveProjectAsTemplate()}
+                    disabled={isTemplateBusy}
+                    className="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                  >
+                    Save as template
+                  </button>
+                </div>
+              )}
+
+              {templateError && (
+                <p className="text-sm font-medium text-rose-600">{templateError}</p>
+              )}
+
+              {templatesLoading && <p className="text-sm text-slate-400">Loading templates...</p>}
+              {!templatesLoading && projectTemplates.length === 0 && (
+                <p className="text-sm text-slate-400">No templates available.</p>
+              )}
+
+              <div className="space-y-3">
+                {projectTemplates.map((template) => (
+                  <div key={template.name} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate font-semibold text-slate-900">{template.displayName || template.name}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                            {template.source}
+                          </span>
+                        </div>
+                        {template.description && (
+                          <p className="mt-1 text-xs text-slate-500">{template.description}</p>
+                        )}
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {template.name} · {template.projectType} · {template.taskCount} tasks · {template.tagCount} tags
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void toggleTemplateDetails(template.name)}
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+                        >
+                          {expandedTemplateName === template.name ? 'Hide' : 'View'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startApplyTemplate(template)}
+                          className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 transition-colors"
+                        >
+                          Apply
+                        </button>
+                        {template.source === 'user' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteProjectTemplate(template.name)}
+                            className="rounded-lg bg-rose-500 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-600 transition-colors"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {expandedTemplateName === template.name && templateDetails[template.name] && (
+                      <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">
+                        {templateDetails[template.name].tags.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {templateDetails[template.name].tags.map((tag) => (
+                              <TagBadge key={tag.name} name={tag.name} color={tag.color} size="sm" className="rounded-lg font-bold" />
+                            ))}
+                          </div>
+                        )}
+                        <ul className="space-y-1">
+                          {templateDetails[template.name].tasks.map((task, index) => (
+                            <li key={`${template.name}-${index}`} className="flex items-center gap-2 text-xs text-slate-600">
+                              <span className="text-slate-300">•</span>
+                              <span className="truncate">{task.title}</span>
+                              <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-500">
+                                {task.priority}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {applyTemplateName === template.name && (
+                      <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">
+                        <p className="text-xs font-semibold text-slate-700">Create a project from this template</p>
+                        <input
+                          type="text"
+                          value={applyTemplateForm.projectName}
+                          onChange={(e) => setApplyTemplateForm({ ...applyTemplateForm, projectName: e.target.value })}
+                          placeholder="Project name"
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                        <input
+                          type="text"
+                          value={applyTemplateForm.description}
+                          onChange={(e) => setApplyTemplateForm({ ...applyTemplateForm, description: e.target.value })}
+                          placeholder="Description"
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="text-xs text-slate-500">
+                            Start date
+                            <input
+                              type="date"
+                              value={applyTemplateForm.startDate}
+                              onChange={(e) => setApplyTemplateForm({ ...applyTemplateForm, startDate: e.target.value })}
+                              className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                          </label>
+                          <label className="text-xs text-slate-500">
+                            Target date
+                            <input
+                              type="date"
+                              value={applyTemplateForm.targetDate}
+                              onChange={(e) => setApplyTemplateForm({ ...applyTemplateForm, targetDate: e.target.value })}
+                              className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                          </label>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setApplyTemplateName(null)}
+                            className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleApplyTemplate()}
+                            disabled={isTemplateBusy || !applyTemplateForm.projectName.trim()}
+                            className="px-3 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Create project
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

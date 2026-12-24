@@ -225,6 +225,7 @@ Defined in `src/tools/dependency-view-tools.ts`.
 | `add_dependency_view_edge` | `projectId`, `viewId`, `fromTaskId`, `toTaskId` | mutation summary with `changes` |
 | `update_dependency_view_edge` | `projectId`, `viewId`, `edgeId`, optional task endpoints | mutation summary with `changes` |
 | `remove_dependency_view_edge` | `projectId`, `viewId`, `edgeId` | mutation summary with `changes` |
+| `layout_dependency_view` | `projectId`, `viewId`, `verbose?` | mutation summary with `changes` |
 | `analyze_dependency_view` | `projectId`, `viewId` | dependency analysis |
 
 Important behavior:

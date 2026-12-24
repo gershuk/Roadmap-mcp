@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
 import { DependencyViewService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
+import { ProjectTemplateService } from '../services/project-template-service.js';
 import { ProjectChangeFeed } from './change-feed.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -398,6 +399,95 @@ export function createServer(port: number = 7860): Promise<Server> {
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.get('/api/task-templates/:name', async (req, res) => {
+      try {
+        const result = await TaskTemplateService.get(req.params.name);
+        if (!result.success) {
+          res.status(result.code === 'NOT_FOUND' ? 404 : 400).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.get('/api/project-templates', async (_req, res) => {
+      try {
+        const result = await ProjectTemplateService.list();
+        if (!result.success) {
+          res.status(500).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.get('/api/project-templates/:name', async (req, res) => {
+      try {
+        const result = await ProjectTemplateService.get(req.params.name);
+        if (!result.success) {
+          res.status(result.code === 'NOT_FOUND' ? 404 : 400).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.post('/api/project-templates/:name/apply', async (req, res) => {
+      try {
+        const result = await ProjectTemplateService.apply({
+          templateName: req.params.name,
+          projectName: req.body?.projectName,
+          projectId: req.body?.projectId,
+          description: req.body?.description,
+          startDate: req.body?.startDate,
+          targetDate: req.body?.targetDate,
+        });
+        if (!result.success) {
+          res.status(result.code === 'NOT_FOUND' ? 404 : 400).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.post('/api/project-templates/save-from-project', async (req, res) => {
+      try {
+        const result = await ProjectTemplateService.saveProject({
+          projectId: req.body?.projectId,
+          templateName: req.body?.templateName,
+          description: req.body?.description,
+        });
+        if (!result.success) {
+          res.status(result.code === 'NOT_FOUND' ? 404 : 400).json({ success: false, error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
+      } catch (error) {
+        res.status(500).json({ success: false, error: (error as Error).message });
+      }
+    });
+
+    app.delete('/api/project-templates/:name', async (req, res) => {
+      try {
+        const result = await ProjectTemplateService.remove(req.params.name);
+        if (!result.success) {
+          res.status(result.code === 'NOT_FOUND' ? 404 : 400).json({ success: false, error: result.error });
           return;
         }
         res.json({ success: true, data: result.data });

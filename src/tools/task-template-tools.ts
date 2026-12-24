@@ -39,7 +39,7 @@ export const getTaskTemplateTool = {
 
 export const createTaskTemplateTool = {
   name: 'create_task_template',
-  description: 'Create or overwrite a user task template. The description is the markdown body of tasks created from this template; keep it atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification.',
+  description: 'Create or overwrite a user task template. Built-in task templates are read-only and cannot be overwritten. The description is the markdown body of tasks created from this template; keep it atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification.',
   inputSchema: z.object({
     name: z.string().min(1, 'Template name is required'),
     description: z.string().min(1, 'Template description is required'),
@@ -58,7 +58,7 @@ export const createTaskTemplateTool = {
 
 export const deleteTaskTemplateTool = {
   name: 'delete_task_template',
-  description: 'Delete a user task template by name.',
+  description: 'Delete a user task template by name. Built-in task templates cannot be deleted.',
   inputSchema: z.object({
     name: z.string().min(1, 'Template name is required'),
   }),

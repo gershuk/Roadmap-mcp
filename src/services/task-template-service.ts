@@ -2,6 +2,7 @@ import type { Task, TaskPriority } from '../models/index.js';
 import { storage } from '../storage/index.js';
 import {
   deleteUserTaskTemplate,
+  getBuiltinTaskTemplate,
   getUserTaskTemplate,
   listUserTaskTemplates,
   normalizeTaskTemplateName,
@@ -122,6 +123,15 @@ export const TaskTemplateService = {
         return { success: false, error: 'Template description is required', code: 'VALIDATION_ERROR' };
       }
 
+      const builtinTemplate = await getBuiltinTaskTemplate(normalizedName);
+      if (builtinTemplate) {
+        return {
+          success: false,
+          error: `Built-in task template '${normalizedName}' cannot be modified`,
+          code: 'VALIDATION_ERROR',
+        };
+      }
+
       const template = await saveUserTaskTemplate(storage.getStorageDir(), {
         ...input,
         name: normalizedName,
@@ -149,6 +159,14 @@ export const TaskTemplateService = {
 
       const deleted = await deleteUserTaskTemplate(storage.getStorageDir(), normalizedName);
       if (!deleted) {
+        const builtinTemplate = await getBuiltinTaskTemplate(normalizedName);
+        if (builtinTemplate) {
+          return {
+            success: false,
+            error: `Built-in task template '${normalizedName}' cannot be deleted`,
+            code: 'VALIDATION_ERROR',
+          };
+        }
         return { success: false, error: `Task template '${name}' not found`, code: 'NOT_FOUND' };
       }
 

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { DependencyView, Task, TaskSummary } from '../models/index.js';
 import type { DependencyViewMutationChanges, DependencyViewMutationResult } from '../services/types.js';
-import { DependencyViewService, TaskService } from '../services/index.js';
+import { DependencyViewService, TaskService, computeDependencyViewLayout } from '../services/index.js';
 import { storage } from '../storage/index.js';
 
 const dependencyViewService = new DependencyViewService(storage);
@@ -573,6 +573,47 @@ export const updateDependencyViewEdgeTool = {
       success: true,
       data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
     };
+  },
+};
+
+export const layoutDependencyViewTool = {
+  name: 'layout_dependency_view',
+  description: 'Recompute the automatic node layout (layered, left to right) for a dependency planning view and persist the new x/y coordinates of every node. Returns summary plus changed ids by default; set verbose=true for full data.',
+  inputSchema: z.object({
+    projectId: z.string().min(1, 'Project ID is required'),
+    viewId: z.string().min(1, 'View ID is required'),
+    verbose: z.boolean().optional(),
+  }),
+  async execute(input: { projectId: string; viewId: string; verbose?: boolean }) {
+    const viewResult = await dependencyViewService.get(input.projectId, input.viewId);
+    if (!viewResult.success) {
+      return viewResult;
+    }
+
+    try {
+      const view = viewResult.data;
+      const positions = await computeDependencyViewLayout(view.nodes, view.edges);
+      const nodes = view.nodes.map((node) => ({
+        taskId: node.taskId,
+        x: positions[node.taskId]?.x ?? node.x,
+        y: positions[node.taskId]?.y ?? node.y,
+      }));
+
+      const result = await dependencyViewService.batchUpdateNodes(input.projectId, input.viewId, { nodes });
+      if (!result.success) {
+        return result;
+      }
+
+      return {
+        success: true,
+        data: input.verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to layout dependency view',
+      };
+    }
   },
 };
 
