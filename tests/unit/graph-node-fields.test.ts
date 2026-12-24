@@ -1,0 +1,108 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtemp, rm } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
+
+import { storage } from '../../src/storage/index.js';
+import {
+  addTaskToDependencyViewTool,
+  createDependencyViewTool,
+  createTaskTool,
+  createTagTool,
+  updateDependencyViewNodeTool,
+  updateTaskTool,
+} from '../../src/tools/index.js';
+
+describe('graph node fields through MCP tools', () => {
+  let tempDir: string;
+  let projectId: string;
+
+  beforeEach(async () => {
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-graph-node-fields-'));
+    Object.defineProperty(storage, 'storageDir', { value: join(tempDir, 'projects'), writable: true, configurable: true });
+    await storage.ensureDirectory();
+
+    const project = await storage.createProject({
+      name: 'Graph fields project',
+      description: 'Project for graph node field tests',
+      projectType: 'kanban',
+      startDate: '2026-01-01',
+      targetDate: '2026-12-31',
+    });
+    projectId = project.project.id;
+  });
+
+  afterEach(async () => {
+    await rm(tempDir, { recursive: true, force: true });
+  });
+
+  async function createTask(title: string): Promise<string> {
+    const result = await createTaskTool.execute({
+      projectId,
+      title,
+      description: '## Goal\nTest goal',
+      priority: 'medium',
+      tags: [],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return '';
+    return (result.data as { id: string }).id;
+  }
+
+  it('creates tags and assigns priority and tags to a graph node', async () => {
+    const taskId = await createTask('Node task');
+
+    const tagResult = await createTagTool.execute({ projectId, name: 'backend' });
+    expect(tagResult.success).toBe(true);
+    if (!tagResult.success) return;
+    const tagId = (tagResult.data as { id: string }).id;
+
+    const viewResult = await createDependencyViewTool.execute({ projectId, name: 'Main graph' });
+    expect(viewResult.success).toBe(true);
+    if (!viewResult.success) return;
+    const viewId = (viewResult.data as { id: string }).id;
+
+    const addResult = await addTaskToDependencyViewTool.execute({ projectId, viewId, taskId });
+    expect(addResult.success).toBe(true);
+
+    const nodeResult = await updateDependencyViewNodeTool.execute({
+      projectId,
+      viewId,
+      taskId,
+      priority: 'high',
+      tags: [tagId],
+    });
+    expect(nodeResult.success).toBe(true);
+
+    const task = await storage.readProject(projectId);
+    const updatedTask = task?.tasks.find((item) => item.id === taskId);
+    expect(updatedTask?.priority).toBe('high');
+    expect(updatedTask?.tags).toEqual([tagId]);
+  });
+
+  it('updates title, description, status, assignee and due date through update_task', async () => {
+    const taskId = await createTask('Editable task');
+
+    const result = await updateTaskTool.execute({
+      projectId,
+      taskId,
+      title: 'Renamed task',
+      description: '# Renamed task\n\n## Goal\nNew goal',
+      status: 'in-progress',
+      priority: 'critical',
+      assignee: 'vlad',
+      dueDate: '2026-06-01',
+      tags: [],
+    });
+    expect(result.success).toBe(true);
+
+    const task = await storage.readProject(projectId);
+    const updatedTask = task?.tasks.find((item) => item.id === taskId);
+    expect(updatedTask?.title).toBe('Renamed task');
+    expect(updatedTask?.summary).toBe('New goal');
+    expect(updatedTask?.status).toBe('in-progress');
+    expect(updatedTask?.priority).toBe('critical');
+    expect(updatedTask?.assignee).toBe('vlad');
+    expect(updatedTask?.dueDate).toBe('2026-06-01');
+  });
+});

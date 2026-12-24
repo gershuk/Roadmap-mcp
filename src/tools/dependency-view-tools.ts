@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { DependencyView, Task, TaskSummary } from '../models/index.js';
 import type { DependencyViewMutationChanges, DependencyViewMutationResult } from '../services/types.js';
-import { DependencyViewService } from '../services/index.js';
+import { DependencyViewService, TaskService } from '../services/index.js';
 import { storage } from '../storage/index.js';
 
 const dependencyViewService = new DependencyViewService(storage);
@@ -307,7 +307,7 @@ export const addTaskToDependencyViewTool = {
 
 export const updateDependencyViewNodeTool = {
   name: 'update_dependency_view_node',
-  description: 'Update a task node layout or note inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Update a task node inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) that are shown on the node. Pass at least one field. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -316,6 +316,8 @@ export const updateDependencyViewNodeTool = {
     y: z.number().optional(),
     collapsed: z.boolean().optional(),
     note: NullableString.optional(),
+    priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+    tags: z.array(z.string()).optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: {
@@ -326,24 +328,68 @@ export const updateDependencyViewNodeTool = {
     y?: number;
     collapsed?: boolean;
     note?: string | null;
+    priority?: 'low' | 'medium' | 'high' | 'critical';
+    tags?: string[];
     verbose?: boolean;
   }) {
-    const { projectId, viewId, taskId, verbose, ...nodeData } = input;
+    const { projectId, viewId, taskId, verbose, priority, tags, ...nodeData } = input;
+    const hasNodeFields = Object.keys(nodeData).length > 0;
+    const hasTaskFields = priority !== undefined || tags !== undefined;
+
+    if (!hasNodeFields && !hasTaskFields) {
+      return {
+        success: false,
+        error: 'At least one node field to update is required',
+        code: 'VALIDATION_ERROR',
+      };
+    }
+
+    let updatedTask: Task | null = null;
+    if (hasTaskFields) {
+      const taskResult = await TaskService.update(projectId, taskId, { priority, tags });
+      if (!taskResult.success) {
+        return taskResult;
+      }
+      updatedTask = taskResult.data;
+    }
+
+    if (!hasNodeFields) {
+      const viewResult = await dependencyViewService.get(projectId, viewId);
+      if (!viewResult.success) {
+        return viewResult;
+      }
+
+      return {
+        success: true,
+        data: verbose
+          ? viewResult.data
+          : {
+              id: viewResult.data.id,
+              projectId: viewResult.data.projectId,
+              taskId,
+              task: updatedTask ? toTaskSummary(updatedTask) : null,
+            },
+      };
+    }
+
     const result = await dependencyViewService.updateNode(projectId, viewId, taskId, nodeData);
     if (!result.success) {
       return result;
     }
 
+    const baseData = verbose ? result.data.view : toDependencyViewMutationResult(result.data);
     return {
       success: true,
-      data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: updatedTask && !verbose
+        ? { ...baseData, task: toTaskSummary(updatedTask) }
+        : baseData,
     };
   },
 };
 
 export const batchUpdateDependencyViewNodesTool = {
   name: 'batch_update_dependency_view_nodes',
-  description: 'Update multiple task node layouts or notes inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Update multiple task nodes inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) shown on each node. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -353,6 +399,8 @@ export const batchUpdateDependencyViewNodesTool = {
       y: z.number().optional(),
       collapsed: z.boolean().optional(),
       note: NullableString.optional(),
+      priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+      tags: z.array(z.string()).optional(),
     })).min(1, 'At least one node update is required'),
     verbose: z.boolean().optional(),
   }),
@@ -365,11 +413,48 @@ export const batchUpdateDependencyViewNodesTool = {
       y?: number;
       collapsed?: boolean;
       note?: string | null;
+      priority?: 'low' | 'medium' | 'high' | 'critical';
+      tags?: string[];
     }>;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, verbose, ...nodeData } = input;
-    const result = await dependencyViewService.batchUpdateNodes(projectId, viewId, nodeData);
+    const { projectId, viewId, verbose, nodes } = input;
+    const nodeUpdates: Array<{
+      taskId: string;
+      x?: number;
+      y?: number;
+      collapsed?: boolean;
+      note?: string | null;
+    }> = [];
+
+    for (const node of nodes) {
+      const { taskId, priority, tags, ...nodeFields } = node;
+
+      if (priority !== undefined || tags !== undefined) {
+        const taskResult = await TaskService.update(projectId, taskId, { priority, tags });
+        if (!taskResult.success) {
+          return taskResult;
+        }
+      }
+
+      if (Object.keys(nodeFields).length > 0) {
+        nodeUpdates.push({ taskId, ...nodeFields });
+      }
+    }
+
+    if (nodeUpdates.length === 0) {
+      const viewResult = await dependencyViewService.get(projectId, viewId);
+      if (!viewResult.success) {
+        return viewResult;
+      }
+
+      return {
+        success: true,
+        data: verbose ? viewResult.data : toDependencyViewSummary(viewResult.data),
+      };
+    }
+
+    const result = await dependencyViewService.batchUpdateNodes(projectId, viewId, { nodes: nodeUpdates });
     if (!result.success) {
       return result;
     }

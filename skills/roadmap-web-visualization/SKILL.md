@@ -26,6 +26,8 @@ Do not turn this skill into a planning methodology guide. Route backlog work to 
 - Delete removes the selected item: a node deletes the task, an edge removes the dependency.
 - Pan the graph canvas with the middle mouse button.
 - Add Task and the node's + Next button open the task template picker: choose a template, set the title, and the task is created from the template and added to the graph; "New template" saves a reusable markdown template.
+- The priority label on a graph node is a dropdown: change the task priority right on the canvas. In detailed mode the node also shows a "+ Tag" chip; selecting a node shows an Edit button in its toolbar.
+- Double-clicking a node opens the task file with an Edit button that switches to the editor: title, priority, status, due date, assignee, tags (toggle existing tags or create a new tag inline) and the markdown description.
 
 ## Recommended workflow
 

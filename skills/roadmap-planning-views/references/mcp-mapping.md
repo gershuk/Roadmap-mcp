@@ -27,6 +27,13 @@ When the user has not clearly identified the project or candidate task subset, b
 
 Every dependency edge carries its own `description` that explains why the dependency exists. Pass it when calling `add_dependency_view_edge` and update it with `update_dependency_view_edge`.
 
+## Node priority and tags
+
+A graph node shows its task, so the values live on the task:
+
+- `update_task` (or `create_task`) assigns `priority`, existing tag IDs (`tags`), title, status, due date and assignee; create missing tags first with `create_tag` / `list_tags`.
+- `update_dependency_view_node` and `batch_update_dependency_view_nodes` also accept `priority` and `tags` per node and forward them to the task, so a node can be tagged and reprioritised without a separate call.
+
 ## Adding new tasks to a graph
 
 - `create_task_from_template` creates the task in the project from a reusable task template, then `add_task_to_dependency_view` places it in the view.

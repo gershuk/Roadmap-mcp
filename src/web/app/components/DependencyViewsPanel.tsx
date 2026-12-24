@@ -27,7 +27,7 @@ import { toPng } from 'html-to-image';
 
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
-import TaskDescriptionModal from './TaskDescriptionModal.js';
+import TaskDescriptionModal, { type TaskTagOption, type TaskUpdatePatch } from './TaskDescriptionModal.js';
 import EdgeDescriptionModal from './EdgeDescriptionModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
@@ -120,6 +120,8 @@ interface DependencyViewsPanelProps {
   onGraphsChange: (graphs: GraphSummary[]) => void;
   onTaskStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
   onDeleteTask: (taskId: string) => Promise<boolean>;
+  onTaskUpdate: (taskId: string, patch: TaskUpdatePatch) => Promise<boolean>;
+  onCreateTag: (name: string) => Promise<TaskTagOption | null>;
 }
 
 type SavedGraphSelections = Record<string, string>;
@@ -181,6 +183,8 @@ interface TaskNodeData extends Record<string, unknown> {
   onDeleteTask: (taskId: string) => void;
   onClearSelection: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => Promise<boolean>;
+  onPriorityChange: (taskId: string, priority: string) => void;
+  onEditTask: (taskId: string) => void;
   isStatusUpdating: boolean;
 }
 
@@ -545,6 +549,8 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
   const displayMode = data.displayMode as DisplayMode;
   const onAddNext = data.onAddNext as (id: string) => void;
   const onStatusChange = data.onStatusChange as (taskId: string, status: TaskStatus) => Promise<boolean>;
+  const onPriorityChange = data.onPriorityChange as (taskId: string, priority: string) => void;
+  const onEditTask = data.onEditTask as (taskId: string) => void;
   const isStatusUpdating = data.isStatusUpdating as boolean;
   const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -725,6 +731,17 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
             type="button"
             onClick={(event) => {
               event.stopPropagation();
+              onEditTask(task.id);
+            }}
+            title="Edit task"
+            className="rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-600"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
               onDeleteTask(task.id);
             }}
             title="Delete task"
@@ -749,9 +766,25 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         style={{ backgroundColor: `${color}15` }}
       >
         <div className="flex items-start justify-between gap-3">
-          <span className="pt-1 text-[10px] font-black uppercase tracking-widest" style={{ color }}>
-            {task.priority}
-          </span>
+          <select
+            value={task.priority}
+            disabled={isStatusUpdating}
+            onChange={(event) => {
+              event.stopPropagation();
+              onPriorityChange(task.id, event.target.value);
+            }}
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
+            title="Change task priority"
+            aria-label="Change task priority"
+            className={`nodrag nopan cursor-pointer appearance-none rounded-lg bg-transparent pt-1 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-200 ${isStatusUpdating ? 'opacity-60' : ''}`}
+            style={{ color }}
+          >
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="critical">critical</option>
+          </select>
           <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
             <span
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${readinessBadge.cls}`}
@@ -784,8 +817,8 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
         {task.summary && (
           <p className={`text-xs text-slate-400 mt-1 leading-relaxed ${isCompact ? 'line-clamp-1' : 'line-clamp-3'}`}>{task.summary}</p>
         )}
-        {!isCompact && task.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
+        {!isCompact && (
+          <div className="mt-2 flex flex-wrap items-center gap-1">
             {task.tags.map((tagId) => {
               const tag = tagMap[tagId];
               if (!tag) {
@@ -802,6 +835,18 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
                 />
               );
             })}
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditTask(task.id);
+              }}
+              onDoubleClick={(event) => event.stopPropagation()}
+              title="Edit tags and task details"
+              className="nodrag nopan rounded-lg border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 transition-colors hover:border-emerald-400 hover:text-emerald-600"
+            >
+              + Tag
+            </button>
           </div>
         )}
       </div>
@@ -896,6 +941,8 @@ export default function DependencyViewsPanel({
   onGraphsChange,
   onTaskStatusChange,
   onDeleteTask,
+  onTaskUpdate,
+  onCreateTag,
 }: DependencyViewsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
@@ -930,7 +977,11 @@ export default function DependencyViewsPanel({
   const [createTemplateError, setCreateTemplateError] = useState('');
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [descriptionTask, setDescriptionTask] = useState<{ id: string; title: string } | null>(null);
+  const [descriptionTask, setDescriptionTask] = useState<{
+    id: string;
+    title: string;
+    startInEdit?: boolean;
+  } | null>(null);
   const [edgeDescription, setEdgeDescription] = useState<{
     id: string;
     from: string;
@@ -1233,6 +1284,28 @@ export default function DependencyViewsPanel({
     }
   }, [onTaskStatusChange]);
 
+  const handleTaskPriorityChange = useCallback(async (taskId: string, priority: string) => {
+    setUpdatingTaskIds((current) => {
+      const next = new Set(current);
+      next.add(taskId);
+      return next;
+    });
+    try {
+      await onTaskUpdate(taskId, { priority });
+    } finally {
+      setUpdatingTaskIds((current) => {
+        const next = new Set(current);
+        next.delete(taskId);
+        return next;
+      });
+    }
+  }, [onTaskUpdate]);
+
+  const handleTaskEditOpen = useCallback((taskId: string) => {
+    const task = tasks.find((item) => item.id === taskId);
+    setDescriptionTask({ id: taskId, title: task?.title ?? taskId, startInEdit: true });
+  }, [tasks]);
+
   const handleCreateTaskFromTemplate = useCallback(async () => {
     const pid = projectIdRef.current;
     const gid = selectedGraphIdRef.current;
@@ -1486,6 +1559,8 @@ export default function DependencyViewsPanel({
             onDeleteTask: handleDeleteTaskRequest,
             onClearSelection: handleClearSelection,
             onStatusChange: handleTaskStatusChange,
+            onPriorityChange: handleTaskPriorityChange,
+            onEditTask: handleTaskEditOpen,
             isStatusUpdating: updatingTaskIds.has(n.taskId),
           } as unknown as TaskNodeData,
         };
@@ -1508,7 +1583,7 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
+  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteTaskRequest, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -2236,7 +2311,11 @@ export default function DependencyViewsPanel({
           projectId={projectId}
           taskId={descriptionTask.id}
           title={descriptionTask.title}
+          tags={tags}
+          startInEdit={descriptionTask.startInEdit}
           onClose={() => setDescriptionTask(null)}
+          onSaveTask={onTaskUpdate}
+          onCreateTag={onCreateTag}
         />
       )}
 

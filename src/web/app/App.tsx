@@ -552,6 +552,87 @@ const App: React.FC = () => {
     }
   }, [tasks]);
 
+  const updateTaskFields = useCallback(async (
+    taskId: string,
+    patch: {
+      title?: string;
+      description?: string;
+      status?: string;
+      priority?: string;
+      tags?: string[];
+      dueDate?: string | null;
+      assignee?: string | null;
+    }
+  ): Promise<boolean> => {
+    const target = tasks.find((item) => item.task.id === taskId);
+    if (!target) {
+      return false;
+    }
+
+    try {
+      const response = await fetch('/api/tasks', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: target.project.id,
+          taskId,
+          ...patch,
+        }),
+      });
+
+      if (!response.ok) {
+        return false;
+      }
+
+      const payload = await response.json() as { success?: boolean; data?: Task };
+      if (!payload.success || !payload.data) {
+        return false;
+      }
+
+      const savedTask = payload.data;
+      setTasks((prev) => prev.map((item) =>
+        item.task.id === taskId
+          ? { ...item, task: { ...item.task, ...savedTask, status: normalizeStatus(savedTask.status) } }
+          : item
+      ));
+      return true;
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      return false;
+    }
+  }, [tasks]);
+
+  const createTagForProject = useCallback(async (name: string): Promise<Tag | null> => {
+    const projectId = selectedProject;
+    if (!projectId) {
+      return null;
+    }
+
+    try {
+      const response = await fetch(`/api/projects/${projectId}/tags`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const payload = await response.json() as { success?: boolean; data?: Tag };
+      if (!payload.success || !payload.data) {
+        return null;
+      }
+
+      const createdTag = payload.data;
+      setTags((prev) => (prev.some((tag) => tag.id === createdTag.id) ? prev : [...prev, createdTag]));
+      return createdTag;
+    } catch (error) {
+      console.error('Failed to create tag:', error);
+      return null;
+    }
+  }, [selectedProject]);
+
   const handleDeleteProject = async (projectId: string) => {
     if (!confirm('Are you sure you want to delete this project? All tasks will be deleted.')) return;
 
@@ -1339,6 +1420,8 @@ const App: React.FC = () => {
               onGraphsChange={setGraphViews}
               onTaskStatusChange={updateTaskStatus}
               onDeleteTask={deleteTaskById}
+              onTaskUpdate={updateTaskFields}
+              onCreateTag={createTagForProject}
               displayMode={cardMode}
               tags={tagsWithTaskCounts.map((tag) => ({
                 id: tag.id,
