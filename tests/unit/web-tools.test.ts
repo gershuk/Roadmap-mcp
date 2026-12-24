@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createServer } from 'net';
+import { createServer as createNetServer } from 'net';
 
 vi.mock('open', () => ({
   default: vi.fn().mockResolvedValue(undefined),
@@ -8,30 +8,25 @@ vi.mock('open', () => ({
 import open from 'open';
 import { closeWebInterfaceTool, openWebInterfaceTool } from '../../src/tools/web-tools.js';
 
-async function getAvailablePort(): Promise<number> {
-  return await new Promise<number>((resolve, reject) => {
-    const server = createServer();
+function portFromUrl(url: string): number {
+  return Number(new URL(url).port);
+}
 
+async function holdOccupiedPort(): Promise<{ port: number; release: () => Promise<void> }> {
+  const server = createNetServer();
+  await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-
-      if (!address || typeof address !== 'object') {
-        server.close(() => reject(new Error('Failed to get available port')));
-        return;
-      }
-
-      const port = address.port;
-      server.close((error) => {
-        if (error) {
-          reject(error);
-          return;
-        }
-
-        resolve(port);
-      });
-    });
+    server.listen(0, '127.0.0.1', () => resolve());
   });
+  const address = server.address();
+  const port = address && typeof address === 'object' ? address.port : 0;
+  return {
+    port,
+    release: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
 }
 
 describe('web tools', () => {
@@ -41,9 +36,9 @@ describe('web tools', () => {
   });
 
   it('should open browser again when server is already running on same port', async () => {
-    const port = await getAvailablePort();
+    const first = await openWebInterfaceTool.execute({ port: 0 });
+    const port = portFromUrl(first.url);
 
-    const first = await openWebInterfaceTool.execute({ port });
     const second = await openWebInterfaceTool.execute({ port });
 
     expect(first.url).toBe(`http://localhost:${port}`);
@@ -53,51 +48,32 @@ describe('web tools', () => {
   });
 
   it('should fail when requesting a different port while server is running', async () => {
-    const portA = await getAvailablePort();
-    const portB = await getAvailablePort();
+    const first = await openWebInterfaceTool.execute({ port: 0 });
+    const runningPort = portFromUrl(first.url);
 
-    await openWebInterfaceTool.execute({ port: portA });
-
-    await expect(openWebInterfaceTool.execute({ port: portB })).rejects.toThrow(
-      `Web interface is already running on port ${portA}`,
+    await expect(openWebInterfaceTool.execute({ port: 0 })).rejects.toThrow(
+      `Web interface is already running on port ${runningPort}`,
     );
   });
 
   it('should close running server and allow opening again', async () => {
-    const port = await getAvailablePort();
-
-    await openWebInterfaceTool.execute({ port });
+    await openWebInterfaceTool.execute({ port: 0 });
     const closeResult = await closeWebInterfaceTool.execute();
-    const reopen = await openWebInterfaceTool.execute({ port });
+    const reopen = await openWebInterfaceTool.execute({ port: 0 });
 
     expect(closeResult).toEqual({ message: 'Web interface stopped' });
-    expect(reopen.url).toBe(`http://localhost:${port}`);
+    expect(reopen.url).toMatch(/^http:\/\/localhost:\d+$/);
   });
 
   it('should fail with clear message when requested port is occupied', async () => {
-    const occupiedPort = await getAvailablePort();
-    const holder = createServer();
-
-    await new Promise<void>((resolve, reject) => {
-      holder.once('error', reject);
-      holder.listen(occupiedPort, '127.0.0.1', () => resolve());
-    });
+    const holder = await holdOccupiedPort();
 
     try {
-      await expect(openWebInterfaceTool.execute({ port: occupiedPort })).rejects.toThrow(
-        `Failed to start web interface: Port ${occupiedPort} is already in use`,
+      await expect(openWebInterfaceTool.execute({ port: holder.port })).rejects.toThrow(
+        `Failed to start web interface: Port ${holder.port} is already in use`,
       );
     } finally {
-      await new Promise<void>((resolve, reject) => {
-        holder.close((error) => {
-          if (error) {
-            reject(error);
-            return;
-          }
-
-          resolve();
-        });
-      });
+      await holder.release();
     }
   });
 });

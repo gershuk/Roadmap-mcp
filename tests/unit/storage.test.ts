@@ -10,201 +10,20 @@ import type {
   UpdateProjectInput,
   TaskSearchFilters,
 } from '../../src/models/index.js';
-import { ProjectStorage } from '../../src/storage/index.js';
+import { ProjectStorage, storage } from '../../src/storage/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
-
-class TestableProjectStorage {
-  private storageDir: string;
-
-  constructor(storageDir: string) {
-    this.storageDir = storageDir;
-  }
-
-  async ensureDirectory(): Promise<void> {
-    await ensureDir(this.storageDir);
-  }
-
-  getFilePath(projectId: string): string {
-    return path.join(this.storageDir, `${projectId}.json`);
-  }
-
-  async createProject(input: CreateProjectInput): Promise<ProjectData> {
-    await this.ensureDirectory();
-
-    const now = new Date().toISOString();
-    const projectId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-
-    const project: Project = {
-      id: projectId,
-      name: input.name,
-      description: input.description,
-      projectType: input.projectType,
-      status: 'active',
-      startDate: input.startDate,
-      targetDate: input.targetDate,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const projectData: ProjectData = {
-      version: 1,
-      project,
-      tasks: [],
-      tags: [],
-      dependencyViews: [],
-    };
-
-    const filePath = this.getFilePath(projectId);
-    await writeJsonFile(filePath, projectData);
-
-    return projectData;
-  }
-
-  async readProject(projectId: string): Promise<ProjectData | null> {
-    try {
-      const filePath = this.getFilePath(projectId);
-      return await readJsonFile<ProjectData>(filePath);
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('ENOENT')) {
-        return null;
-      }
-      throw error;
-    }
-  }
-
-  async updateProject(
-    projectId: string,
-    input: UpdateProjectInput
-  ): Promise<ProjectData | null> {
-    const projectData = await this.readProject(projectId);
-    if (!projectData) {
-      return null;
-    }
-
-    const now = new Date().toISOString();
-
-    projectData.project = {
-      ...projectData.project,
-      ...input,
-      updatedAt: now,
-    };
-
-    const filePath = this.getFilePath(projectId);
-    await writeJsonFile(filePath, projectData);
-
-    return projectData;
-  }
-
-  async deleteProject(projectId: string): Promise<boolean> {
-    try {
-      const filePath = this.getFilePath(projectId);
-      const fs = await import('fs/promises');
-      await fs.unlink(filePath);
-      return true;
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('ENOENT')) {
-        return false;
-      }
-      throw error;
-    }
-  }
-
-  async listProjects(): Promise<Array<{ project: Project; taskCount: number }>> {
-    await this.ensureDirectory();
-
-    const fs = await import('fs/promises');
-    const files = await fs.readdir(this.storageDir);
-    const jsonFiles = files.filter((f) => f.endsWith('.json'));
-
-    const projects: Array<{ project: Project; taskCount: number }> = [];
-
-    for (const file of jsonFiles) {
-      try {
-        const filePath = path.join(this.storageDir, file);
-        const data = await readJsonFile<ProjectData>(filePath);
-        projects.push({
-          project: data.project,
-          taskCount: data.tasks.length,
-        });
-      } catch {
-        continue;
-      }
-    }
-
-    return projects.sort(
-      (a, b) => new Date(b.project.updatedAt).getTime() - new Date(a.project.updatedAt).getTime()
-    );
-  }
-
-  async searchTasks(
-    filters: TaskSearchFilters
-  ): Promise<Array<{ task: any; project: Project }>> {
-    await this.ensureDirectory();
-
-    const fs = await import('fs/promises');
-    const files = await fs.readdir(this.storageDir);
-    const jsonFiles = files.filter((f) => f.endsWith('.json'));
-
-    const results: Array<{ task: any; project: Project }> = [];
-
-    for (const file of jsonFiles) {
-      try {
-        const filePath = path.join(this.storageDir, file);
-        const data = await readJsonFile<ProjectData>(filePath);
-
-        if (filters.projectId && data.project.id !== filters.projectId) {
-          continue;
-        }
-
-        for (const task of data.tasks) {
-          if (filters.status && task.status !== filters.status) {
-            continue;
-          }
-          if (filters.priority && task.priority !== filters.priority) {
-            continue;
-          }
-          if (filters.assignee && task.assignee !== filters.assignee) {
-            continue;
-          }
-          if (filters.dueBefore && task.dueDate && task.dueDate > filters.dueBefore) {
-            continue;
-          }
-          if (filters.dueAfter && task.dueDate && task.dueDate < filters.dueAfter) {
-            continue;
-          }
-          if (
-            filters.tags &&
-            filters.tags.length > 0 &&
-            !filters.tags.some((tag) => task.tags.includes(tag))
-          ) {
-            continue;
-          }
-          if (
-            filters.searchText &&
-            !task.title.toLowerCase().includes(filters.searchText.toLowerCase()) &&
-            !task.description.toLowerCase().includes(filters.searchText.toLowerCase())
-          ) {
-            continue;
-          }
-
-          results.push({ task, project: data.project });
-        }
-      } catch {
-        continue;
-      }
-    }
-
-    return results;
-  }
-}
 
 describe('ProjectStorage', () => {
   let tempDir: string;
-  let storage: TestableProjectStorage;
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-test-'));
-    storage = new TestableProjectStorage(tempDir);
+    Object.defineProperty(storage, 'storageDir', {
+      value: tempDir,
+      writable: true,
+      configurable: true,
+    });
+    await storage.ensureDirectory();
   });
 
   afterEach(async () => {
@@ -592,7 +411,10 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ status: 'done' });
+      const doneExcludedByDefault = await storage.searchTasks({ status: 'done' });
+      expect(doneExcludedByDefault).toHaveLength(0);
+
+      const results = await storage.searchTasks({ status: 'done', includeCompleted: true });
 
       expect(results.length).toBe(1);
       expect(results[0].task.status).toBe('done');

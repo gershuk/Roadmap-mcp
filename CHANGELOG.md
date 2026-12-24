@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-25
 
 ### Added
 - **MCP Resources**: Resources now include `roadmap://project-templates`, `roadmap://task-templates` and single-template resources for every existing template, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
@@ -21,16 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP Prompts**: Added `build-planning-view`, `refine-planning-view`, `start-from-template` and `split-task` prompts
 
 ### Changed
+- **MCP Version**: The MCP server now reports the version from `package.json` instead of a stale hardcoded value
+- **Startup**: `open_web_interface` accepts `port: 0` to pick a free port and returns the actual bound port in the URL
+- **Dependencies**: Removed unused `dagre`, `uuid` and their type packages
 - **Resource Payloads**: `roadmap://project/{projectId}` now includes dependency view summaries and a `dependencyViewCount` stat
 - **Prompt Behavior**: `suggest-tasks` uses `analyze_dependency_view` when planning views exist and all project-scoped prompts try `resolve_project` before guessing the project
 - **Skills**: Added hard rules for picking the next task from dependency readiness in the task-flow and planning-view skills, added the `roadmap-templates` skill, refreshed routing, MCP mappings and web workspace notes across the existing skills, and covered the new skill in the Claude skill verification scenario
 - **Documentation**: Added `docs/mcp-surface.md` with the full tool, resource and prompt inventory and updated the tool standard, architecture overview, README files and `llms` docs
 
 ### Removed
+- **Test Script**: Dropped the `test:integration` script that pointed to a non-existent tests folder
 - **Milestones**: Removed the unused milestone entity from the data model, storage summaries and resources, since it was never readable through tools or the UI; the feature is documented in `docs/future-features.md`
 
 ### Fixed
 - **Skill Docs**: Removed stale statements that project template tools are not registered
+- **Graph Links**: The UI "+ Next" flow now asks for an optional reason and stores it as the new edge description
+- **Test Flakiness**: Tests start web servers on ephemeral ports instead of probing a free port first, which removes a port race between parallel test files
+- **Storage Tests**: The storage test suite now exercises the real `ProjectStorage` instead of a drifting copy
 
 ## [0.3.0] - 2026-03-14
 

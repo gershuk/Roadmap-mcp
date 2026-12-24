@@ -3,7 +3,6 @@ import { mkdtemp, rm } from 'fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createServer as createNetServer } from 'net';
 import type { Server } from 'http';
 import type { ProjectData } from '../../src/models/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
@@ -16,19 +15,6 @@ const packageMetadata = require('../../package.json') as {
   homepage?: string;
 };
 
-async function getAvailablePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const s = createNetServer();
-    s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
-      const addr = s.address();
-      if (!addr || typeof addr !== 'object') { s.close(() => reject(new Error('no addr'))); return; }
-      const port = addr.port;
-      s.close((err) => err ? reject(err) : resolve(port));
-    });
-  });
-}
-
 describe('Web Server API', () => {
   let tempDir: string;
   let server: Server;
@@ -37,7 +23,6 @@ describe('Web Server API', () => {
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-web-test-'));
-    port = await getAvailablePort();
 
     const { storage } = await import('../../src/storage/index.js');
     Object.defineProperty(storage, 'storageDir', { value: tempDir, writable: true, configurable: true });
@@ -53,7 +38,9 @@ describe('Web Server API', () => {
     await writeJsonFile(path.join(tempDir, `${projectId}.json`), projectData);
 
     const { createServer } = await import('../../src/web/server.js');
-    server = await createServer(port);
+    server = await createServer(0);
+    const address = server.address();
+    port = address && typeof address === 'object' ? address.port : 0;
   });
 
   afterEach(async () => {
@@ -114,11 +101,12 @@ describe('Web Server API', () => {
     });
 
     it('GET should list tags', async () => {
-      await fetch(api(`/api/projects/${projectId}/tags`), {
+      const createRes = await fetch(api(`/api/projects/${projectId}/tags`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Feature', color: '#00FF00' }),
       });
+      expect(createRes.status).toBe(200);
 
       const res = await fetch(api(`/api/projects/${projectId}/tags`));
       expect(res.status).toBe(200);

@@ -17,6 +17,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { zodToJsonSchema } from "zod-to-json-schema";
+import { createRequire } from "module";
 
 import { storage } from "./storage/index.js";
 
@@ -126,11 +127,21 @@ const allTools = [
 
 const toolMap = new Map(allTools.map((tool) => [tool.name, tool]));
 
+function resolveServerVersion(): string {
+	try {
+		const require = createRequire(import.meta.url);
+		const packageJson = require("../package.json") as { version?: string };
+		return packageJson.version ?? "0.0.0";
+	} catch {
+		return "0.0.0";
+	}
+}
+
 export function createServer(): Server {
 	const server = new Server(
 		{
 			name: "roadmap-skill",
-			version: "0.2.1",
+			version: resolveServerVersion(),
 		},
 		{
 			capabilities: {

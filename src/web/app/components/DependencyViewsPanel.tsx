@@ -1023,6 +1023,7 @@ export default function DependencyViewsPanel({
   const [isAddingFromTemplate, setIsAddingFromTemplate] = useState(false);
   const [existingTaskQuery, setExistingTaskQuery] = useState('');
   const [isAddingExistingTask, setIsAddingExistingTask] = useState(false);
+  const [addTaskLinkDescription, setAddTaskLinkDescription] = useState('');
   const [templateModalError, setTemplateModalError] = useState('');
   const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
   const [editingTemplateName, setEditingTemplateName] = useState<string | null>(null);
@@ -1311,6 +1312,7 @@ export default function DependencyViewsPanel({
     setAddTaskStep('template');
     setAddTaskForm(null);
     setExistingTaskQuery('');
+    setAddTaskLinkDescription('');
     setTemplateModalError('');
   }, []);
 
@@ -1323,6 +1325,7 @@ export default function DependencyViewsPanel({
     setAddTaskStep('template');
     setAddTaskForm(null);
     setExistingTaskQuery('');
+    setAddTaskLinkDescription('');
     setTemplateModalError('');
     setIsAddTaskOpen(true);
     void loadTaskTemplates();
@@ -1677,7 +1680,11 @@ export default function DependencyViewsPanel({
         const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fromTaskId: addTaskSuccessorId, toTaskId: taskId }),
+          body: JSON.stringify({
+            fromTaskId: addTaskSuccessorId,
+            toTaskId: taskId,
+            description: addTaskLinkDescription.trim() || undefined,
+          }),
         });
         const edgePayload = await edgeRes.json() as {
           success: boolean;
@@ -1703,7 +1710,7 @@ export default function DependencyViewsPanel({
     } finally {
       setIsAddingFromTemplate(false);
     }
-  }, [addTaskForm, addTaskSuccessorId]);
+  }, [addTaskForm, addTaskSuccessorId, addTaskLinkDescription]);
 
   const handleAddExistingTask = useCallback(async (taskId: string) => {
     if (isCanvasLockedRef.current || isAddingExistingTask) {
@@ -1745,7 +1752,11 @@ export default function DependencyViewsPanel({
         const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fromTaskId: addTaskSuccessorId, toTaskId: taskId }),
+          body: JSON.stringify({
+            fromTaskId: addTaskSuccessorId,
+            toTaskId: taskId,
+            description: addTaskLinkDescription.trim() || undefined,
+          }),
         });
         const edgePayload = await edgeRes.json() as {
           success?: boolean;
@@ -1768,7 +1779,7 @@ export default function DependencyViewsPanel({
     } finally {
       setIsAddingExistingTask(false);
     }
-  }, [addTaskSuccessorId, isAddingExistingTask, resetAddTaskState]);
+  }, [addTaskSuccessorId, addTaskLinkDescription, isAddingExistingTask, resetAddTaskState]);
 
   const openEditTemplate = useCallback((template: TaskTemplateListItem) => {
     setEditingTemplateName(template.name);
@@ -2892,6 +2903,21 @@ export default function DependencyViewsPanel({
                     ))
                   )}
                 </div>
+                {addTaskSuccessorId && (
+                  <div className="px-6 pb-3">
+                    <label htmlFor="task-existing-link-description" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                      Reason for the link (optional)
+                    </label>
+                    <input
+                      id="task-existing-link-description"
+                      type="text"
+                      value={addTaskLinkDescription}
+                      onChange={(event) => setAddTaskLinkDescription(event.target.value)}
+                      placeholder="Why this task comes after the current one"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
+                    />
+                  </div>
+                )}
                 {templateModalError && (
                   <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
                 )}
@@ -2919,6 +2945,21 @@ export default function DependencyViewsPanel({
                   )}
                   {templateModalError && (
                     <p className="mt-3 text-sm font-medium text-rose-600">{templateModalError}</p>
+                  )}
+                  {addTaskSuccessorId && (
+                    <div className="mt-4">
+                      <label htmlFor="task-create-link-description" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                        Reason for the link (optional)
+                      </label>
+                      <input
+                        id="task-create-link-description"
+                        type="text"
+                        value={addTaskLinkDescription}
+                        onChange={(event) => setAddTaskLinkDescription(event.target.value)}
+                        placeholder="Why this task comes after the current one"
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
+                      />
+                    </div>
                   )}
                 </div>
 

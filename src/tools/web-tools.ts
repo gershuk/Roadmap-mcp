@@ -51,12 +51,12 @@ export const openWebInterfaceTool = {
     properties: {
       port: {
         type: 'number',
-        description: 'Port to run the web interface on (default: 7860)',
+        description: 'Port to run the web interface on (default: 7860, 0 picks a free port)',
       },
     },
   },
   async execute(args: { port?: number }) {
-    const requestedPort = args.port || 7860;
+    const requestedPort = args.port ?? 7860;
 
     if (activeServer) {
       const runningPort = getServerPort(activeServer) ?? activePort;
@@ -74,11 +74,10 @@ export const openWebInterfaceTool = {
       };
     }
 
-    const url = `http://localhost:${requestedPort}`;
-
     try {
       activeServer = await createServer(requestedPort);
-      activePort = requestedPort;
+      activePort = getServerPort(activeServer) ?? requestedPort;
+      const url = `http://localhost:${activePort}`;
       await openBrowser(url);
 
       return {

@@ -713,7 +713,9 @@ export function createServer(port: number = 7860): Promise<Server> {
       void storage.migrateTaskDescriptions().catch((error) => {
         console.error('[roadmap-skill] Failed to migrate task descriptions:', error);
       });
-      console.error(`Web interface server running at http://localhost:${port}`);
+      const address = server.address();
+      const boundPort = address && typeof address === 'object' ? address.port : port;
+      console.error(`Web interface server running at http://localhost:${boundPort}`);
       resolve(server);
     });
 

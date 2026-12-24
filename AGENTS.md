@@ -55,7 +55,6 @@ npm run typecheck        # Run TypeScript type checking without emitting
 # Testing
 npm run test             # Run tests in watch mode
 npm run test:unit        # Run unit tests once
-npm run test:integration # Run integration tests once
 
 # Run a single test file
 npx vitest run tests/unit/storage.test.ts
