@@ -23,6 +23,11 @@ Only exception: when the user explicitly asks to create or link a roadmap projec
 
 Project scope: work only with the project resolved from the marker. Do not list, read or edit tasks, tags, graphs or templates of other projects unless the user explicitly asks to work across projects.
 
+## Hard rule: read the full task text
+
+1. Call `get_next_tasks` to pick the next task.
+2. Always call `get_task` with the same project ID and the task ID to read the full task text (`descriptionContent`) before planning, recommending or starting that task. The recommendation and list tools return summaries only.
+
 ## How to route work
 
 - Use `roadmap-task-flow` for capturing tasks, enriching task details, tagging work, or reprioritizing a backlog.

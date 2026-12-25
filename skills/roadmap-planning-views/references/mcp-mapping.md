@@ -72,6 +72,8 @@ A graph node shows its task, so the values live on the task:
 
 `analyze_graph` computes ready and blocked tasks from the graph, and `get_next_tasks` exposes the same readiness as a ranked recommendation list for the project (or for all active projects). Calling `get_next_tasks` is mandatory whenever the user asks what to do next rather than only which layer comes first; use both together and pass the resolved `projectId`.
 
+Once a task is picked from `get_next_tasks`, always call `get_task` with the same `projectId` and the task's `taskId` to read the full task text (`descriptionContent`) before planning or starting the work; the recommendation returns a summary only.
+
 ## Boundary reminder
 
 If the user is still only cleaning up backlog items, task metadata, or general priorities, route back to `roadmap-task-flow`.
