@@ -110,7 +110,12 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({ isOpen, onClose, proj
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-slideUp">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Manage Tags"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-slideUp"
+      >
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-white">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Manage Tags</h2>

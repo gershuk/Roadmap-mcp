@@ -62,6 +62,9 @@ npm run typecheck        # Run TypeScript type checking without emitting
 # Testing
 npm run test             # Run tests in watch mode
 npm run test:unit        # Run unit tests once
+npm run test:e2e         # Frontend E2E tests (Playwright, builds and runs an isolated server on port 7870)
+npm run test:e2e:ui      # Frontend E2E tests in Playwright UI mode
+npx playwright install chromium  # Install the Playwright browser once (or use system Chromium)
 
 # Run a single test file
 npx vitest run tests/unit/storage.test.ts
@@ -185,6 +188,9 @@ async create(input: CreateProjectInput): Promise<ServiceResult<ProjectData>> {
 - Use `describe`/`it` blocks for organizing tests
 - Use `beforeEach`/`afterEach` for setup/teardown
 - Tests should be independent and not rely on execution order
+- Frontend E2E tests live in `tests/e2e/` and use Playwright (`playwright.config.ts`); `tests/e2e/server.mjs` starts the built app on port 7870 with an isolated temporary `HOME` storage, and `npm run test:e2e` builds before running
+- Playwright uses a system Chromium when available (`PLAYWRIGHT_CHROMIUM_EXECUTABLE` overrides the path) or the browser installed with `npx playwright install chromium`
+- Prefer stable role/label selectors; the web UI exposes dialog roles and labels for forms and kanban actions
 
 Example:
 
@@ -295,8 +301,8 @@ Before releasing a new version, ensure:
 ### CI/CD Flow
 
 - On every push and pull request to `main`/`master`, GitHub Actions:
-  1. Runs `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node.js 20.x and 22.x
-  2. Builds the Docker image (`docker build -t roadmap-mcp:ci .`)
+  1. Runs `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node.js 20.x and 22.x, plus a frontend E2E job with Playwright Chromium (`npm run test:e2e`) on Node.js 22.x
+  2. Builds the Docker image (`docker build -t roadmap-mcp:ci .`) after the unit and E2E jobs pass
 - Nothing is published to npm; users run the container (`docker compose up -d --build`).
 
 ### Development Commands
@@ -311,6 +317,7 @@ npm run dev:full       # Build, then start both dev servers
 npm run build          # Full build
 npm run typecheck      # TypeScript check
 npm run test:unit      # Unit tests
+npm run test:e2e       # Frontend E2E tests (Playwright)
 npm run format         # Format the repository
 npm run format:check   # Verify formatting
 

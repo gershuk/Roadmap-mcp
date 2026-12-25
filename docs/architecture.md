@@ -46,6 +46,7 @@ Roadmap-mcp/
 ├── scripts/copy-assets.mjs            # copies built-in templates and MCP defaults into dist/assets
 ├── skills/                            # agent skill pack (distributed through git)
 ├── tests/unit/                        # Vitest unit tests
+├── tests/e2e/                         # Playwright frontend E2E tests with an isolated test server
 ├── docs/                              # architecture, MCP surface, web workspace, installation
 ├── Dockerfile                         # multi-stage image (build + node:22-alpine runtime)
 ├── docker-compose.yml                 # service on port 7860 with the roadmap-data volume
@@ -223,11 +224,11 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 - The package is private: it is not published to npm.
 - `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist` (including `dist/assets/`) and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
-- CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, followed by a `docker build` job.
+- CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, a Playwright E2E job (`npm run test:e2e` on Node 22.x with Chromium), followed by a `docker build` job.
 
 ## Testing
 
-Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, graph layout and isolation, graph node fields, next-task ranking, backups, workspace markers, MCP surface (tools, resources, prompts), the MCP server over `InMemoryTransport`, the HTTP app (`RoadmapApp` with REST and MCP over Streamable HTTP) and the web server API and change feed. `npm run typecheck`, `npm run test:unit` and `npm run format:check` are the required checks.
+Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, graph layout and isolation, graph node fields, next-task ranking, backups, workspace markers, MCP surface (tools, resources, prompts), the MCP server over `InMemoryTransport`, the HTTP app (`RoadmapApp` with REST and MCP over Streamable HTTP) and the web server API and change feed. `npm run typecheck`, `npm run test:unit` and `npm run format:check` are the required checks. Playwright frontend E2E tests live in `tests/e2e/` (`playwright.config.ts` + `tests/e2e/server.mjs`), start the built app on port 7870 with a temporary `HOME` storage and run with `npm run test:e2e` (build + tests).
 
 ## Extending
 

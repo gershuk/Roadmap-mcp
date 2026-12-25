@@ -1571,6 +1571,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedProject(p.project.id)}
+                    aria-label={`Open project ${p.project.name}`}
                     className={`w-full rounded-xl transition-all duration-300 ${selectedProject === p.project.id ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} text-left px-4 py-3`}
                   >
                     <div className="flex items-center justify-between">
@@ -1748,6 +1749,7 @@ const App: React.FC = () => {
                             });
                             setIsCreateTaskModalOpen(true);
                           }}
+                          aria-label={`Add task to ${statusConfig.label}`}
                           className="w-8 h-8 flex items-center justify-center text-emerald-500 hover:text-emerald-600 hover:bg-white rounded-xl transition-all shadow-sm hover:shadow-md active:scale-90"
                         >
                           <span className="text-xl font-bold">+</span>
@@ -1813,7 +1815,12 @@ const App: React.FC = () => {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slideUp">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Task"
+            className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slideUp"
+          >
             <div className="p-6 border-b border-slate-100">
               <h2 className="text-xl font-semibold text-slate-900">Edit Task</h2>
             </div>
@@ -1841,6 +1848,7 @@ const App: React.FC = () => {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                   <SelectMenu
                     label="Set Status"
+                    ariaLabel="Task status"
                     value={editingTask.status}
                     items={STATUS_MENU_ITEMS}
                     onSelect={(value) => setEditingTask({ ...editingTask, status: value as TaskStatus })}
@@ -1866,6 +1874,7 @@ const App: React.FC = () => {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Priority</label>
                   <SelectMenu
                     label="Set Priority"
+                    ariaLabel="Task priority"
                     value={editingTask.priority}
                     items={PRIORITY_MENU_ITEMS}
                     onSelect={(value) => setEditingTask({ ...editingTask, priority: value as TaskPriority })}
@@ -1959,7 +1968,12 @@ const App: React.FC = () => {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create New Task"
+            className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp"
+          >
             <div className="p-6 border-b border-slate-100">
               <h2 className="text-xl font-semibold text-slate-900">Create New Task</h2>
             </div>
@@ -2171,7 +2185,12 @@ const App: React.FC = () => {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-slideUp">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Project Templates"
+            className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-slideUp"
+          >
             <div className="p-6 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-slate-900">Project Templates</h2>
@@ -2361,7 +2380,12 @@ const App: React.FC = () => {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create New Project"
+            className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp"
+          >
             <div className="p-6 border-b border-slate-100">
               <h2 className="text-xl font-semibold text-slate-900">Create New Project</h2>
             </div>
