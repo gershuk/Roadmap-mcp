@@ -13,5 +13,6 @@ export default defineConfig([
     bundle: true,
     minify: false,
     shims: true,
+    onSuccess: 'node scripts/copy-assets.mjs',
   },
 ]);

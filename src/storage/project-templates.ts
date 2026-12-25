@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import type { LoadedProjectTemplate, ProjectTemplateMetadata, SavedProjectTemplate } from '../models/index.js';
 
-import { getUserTemplatesDir, resolveBuiltinTemplateDirs } from './paths.js';
+import { getBuiltinTemplatesDir, getUserTemplatesDir } from './paths.js';
 
 const TEMPLATE_EXTENSION = '.json';
 const BUILTIN_PROJECT_TEMPLATE_SUBDIR = 'project';
@@ -74,13 +74,8 @@ async function readTemplatesFromDirectory(directory: string, source: 'builtin' |
  * List built-in project templates shipped with the package
  */
 export async function listBuiltinProjectTemplates(): Promise<LoadedProjectTemplate[]> {
-  const templates: LoadedProjectTemplate[] = [];
-
-  for (const directory of resolveBuiltinTemplateDirs()) {
-    templates.push(...(await readTemplatesFromDirectory(path.join(directory, BUILTIN_PROJECT_TEMPLATE_SUBDIR), 'builtin')));
-  }
-
-  return templates;
+  const directory = path.join(getBuiltinTemplatesDir(), BUILTIN_PROJECT_TEMPLATE_SUBDIR);
+  return readTemplatesFromDirectory(directory, 'builtin');
 }
 
 /**
@@ -92,15 +87,9 @@ export async function getBuiltinProjectTemplate(name: string): Promise<LoadedPro
     return null;
   }
 
-  for (const directory of resolveBuiltinTemplateDirs()) {
-    const entries = await readTemplatesFromDirectory(path.join(directory, BUILTIN_PROJECT_TEMPLATE_SUBDIR), 'builtin');
-    const match = entries.find((entry) => entry.name === normalizedName);
-    if (match) {
-      return match;
-    }
-  }
-
-  return null;
+  const directory = path.join(getBuiltinTemplatesDir(), BUILTIN_PROJECT_TEMPLATE_SUBDIR);
+  const entries = await readTemplatesFromDirectory(directory, 'builtin');
+  return entries.find((entry) => entry.name === normalizedName) ?? null;
 }
 
 /**

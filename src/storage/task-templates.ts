@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import type { SaveTaskTemplateInput, TaskPriority, TaskTemplate } from '../models/index.js';
 
-import { resolveBuiltinTemplateDirs } from './paths.js';
+import { getBuiltinTemplatesDir } from './paths.js';
 
 const TEMPLATE_EXTENSION = '.json';
 const TASK_TEMPLATE_SUBDIR = 'task-templates';
@@ -32,10 +32,10 @@ function resolveTaskTemplatesDir(storageDir: string): string {
 }
 
 /**
- * Resolve built-in task template directories shipped with the package
+ * Resolve the built-in task templates directory shipped with the package
  */
-export function resolveBuiltinTaskTemplateDirs(): string[] {
-  return resolveBuiltinTemplateDirs().map((directory) => path.join(directory, BUILTIN_TASK_TEMPLATE_SUBDIR));
+export function getBuiltinTaskTemplatesDir(): string {
+  return path.join(getBuiltinTemplatesDir(), BUILTIN_TASK_TEMPLATE_SUBDIR);
 }
 
 function resolveTemplateFilePath(directory: string, name: string): string {
@@ -117,13 +117,7 @@ export async function readTaskTemplatesFromDirectory(directory: string): Promise
  * List built-in task templates shipped with the package
  */
 export async function listBuiltinTaskTemplates(): Promise<TaskTemplate[]> {
-  const templates: TaskTemplate[] = [];
-
-  for (const directory of resolveBuiltinTaskTemplateDirs()) {
-    templates.push(...(await readTaskTemplatesFromDirectory(directory)));
-  }
-
-  return templates;
+  return readTaskTemplatesFromDirectory(getBuiltinTaskTemplatesDir());
 }
 
 /**
@@ -135,11 +129,9 @@ export async function getBuiltinTaskTemplate(name: string): Promise<TaskTemplate
     return null;
   }
 
-  for (const directory of resolveBuiltinTaskTemplateDirs()) {
-    for (const template of await readTaskTemplatesFromDirectory(directory)) {
-      if (template.name === normalizedName) {
-        return template;
-      }
+  for (const template of await readTaskTemplatesFromDirectory(getBuiltinTaskTemplatesDir())) {
+    if (template.name === normalizedName) {
+      return template;
     }
   }
 

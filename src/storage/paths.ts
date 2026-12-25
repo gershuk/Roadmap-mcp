@@ -1,8 +1,7 @@
-import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { createRequire } from 'module';
-import { fileURLToPath } from 'url';
+
+import { resolveAssetDir } from '../runtime-paths.js';
 
 /**
  * Get the storage directory for Roadmap-mcp projects
@@ -22,37 +21,8 @@ export function getUserTemplatesDir(storageDir: string = getStorageDir()): strin
 }
 
 /**
- * Resolve candidate directories with built-in templates shipped with the package
- * (project and task templates live in src/storage/builtin-templates/)
+ * Get the directory with built-in project and task templates shipped with the package
  */
-export function resolveBuiltinTemplateDirs(): string[] {
-  return resolvePackageDirs('src', 'storage', 'builtin-templates');
-}
-
-/**
- * Resolve candidate directory paths for a top-level folder shipped with the package
- */
-function resolvePackageDirs(...segments: string[]): string[] {
-  const candidates: string[] = [];
-
-  try {
-    const require = createRequire(import.meta.url);
-    const packageRoot = path.dirname(require.resolve('../../package.json'));
-    candidates.push(path.join(packageRoot, ...segments));
-  } catch {
-    // package.json is not resolvable in bundled builds
-  }
-
-  try {
-    const currentDir = path.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path.join(currentDir, ...segments));
-    candidates.push(path.join(currentDir, '..', ...segments));
-    candidates.push(path.join(currentDir, '..', '..', ...segments));
-  } catch {
-    // import.meta.url is unavailable
-  }
-
-  candidates.push(path.join(process.cwd(), ...segments));
-
-  return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index && fs.existsSync(candidate));
+export function getBuiltinTemplatesDir(): string {
+  return resolveAssetDir('builtinTemplates');
 }

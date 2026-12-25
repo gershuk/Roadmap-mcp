@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { Resource, ResourceTemplate } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpDefaultDirs } from '../paths.js';
+import { resolveAssetDir } from '../../runtime-paths.js';
 
 /**
  * Resource definitions live in JSON files in the built-in MCP defaults directory (src/mcp/defaults/resources)
@@ -81,8 +81,8 @@ const resourceFileSchema = z
 
 let cache: ResourceRegistry | null = null;
 
-function resolveResourceDirs(): string[] {
-  return resolveBuiltinMcpDefaultDirs().map((directory) => path.join(directory, RESOURCES_SUBDIR));
+function resolveResourceDir(): string {
+  return path.join(resolveAssetDir('mcpDefaults'), RESOURCES_SUBDIR);
 }
 
 function escapeRegExp(value: string): string {
@@ -136,26 +136,15 @@ function loadRegistry(): ResourceRegistry {
   }
 
   const loaded = new Map<string, ResourceDefinition>();
+  const directory = resolveResourceDir();
+  const fileNames = fs
+    .readdirSync(directory)
+    .filter((entry) => entry.endsWith(RESOURCES_EXTENSION))
+    .sort();
 
-  for (const directory of resolveResourceDirs()) {
-    let entries: string[];
-
-    try {
-      entries = fs.readdirSync(directory);
-    } catch {
-      continue;
-    }
-
-    const fileNames = entries.filter((entry) => entry.endsWith(RESOURCES_EXTENSION)).sort();
-
-    for (const fileName of fileNames) {
-      const definition = parseResourceFile(path.join(directory, fileName));
-
-      // The first defaults directory wins, so the package definitions take precedence
-      if (!loaded.has(definition.id)) {
-        loaded.set(definition.id, definition);
-      }
-    }
+  for (const fileName of fileNames) {
+    const definition = parseResourceFile(path.join(directory, fileName));
+    loaded.set(definition.id, definition);
   }
 
   const definitions = Array.from(loaded.values()).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));

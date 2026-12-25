@@ -25,6 +25,7 @@ This document is the reference for the system architecture, data model, storage 
 Roadmap-mcp/
 ├── src/
 │   ├── app.ts                         # RoadmapApp (owns the HTTP server with UI, REST and /mcp) and the process entry
+│   ├── runtime-paths.ts               # runtime asset lookup (app root, built-in templates and MCP defaults)
 │   ├── mcp/                           # MCP server abstraction
 │   │   ├── mcp-server.ts              # McpServer: protocol handlers and capabilities
 │   │   ├── mcp-http.ts                # Streamable HTTP router for /mcp (stateless, per-request server)
@@ -42,6 +43,7 @@ Roadmap-mcp/
 │   │   ├── web-server.ts              # WebServer: owns the http.Server instance (start/stop)
 │   │   ├── change-feed.ts             # SSE broadcaster subscribed to storage project changes
 │   │   └── app/                       # React web app (Kanban, Graph view, modals)
+├── scripts/copy-assets.mjs            # copies built-in templates and MCP defaults into dist/assets
 ├── skills/                            # agent skill pack (distributed through git)
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
@@ -112,7 +114,7 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 - `src/storage/task-templates.ts` — built-in (`src/storage/builtin-templates/task/`) and user task template parsing and persistence.
 - `src/storage/project-templates.ts` — built-in (`src/storage/builtin-templates/project/`) and user project templates next to the projects directory.
 - `src/storage/change-watcher.ts` — watches project JSON files (`fs.watch`, polling fallback), fingerprints, debounces 200 ms per project and notifies subscribers.
-- `src/storage/paths.ts` — storage, user template and built-in template directory resolution.
+- `src/storage/paths.ts` — storage and user template directory resolution; built-in template directories come from `src/runtime-paths.ts`.
 - `src/storage/file-helpers.ts` — JSON read/write; writes are atomic (temporary file plus rename).
 
 ### Web server and web app
@@ -126,7 +128,7 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 - Built-in project templates: `src/storage/builtin-templates/project/ai-project.json`, `mobile-app.json`, `web-app.json` (read through `storage.listBuiltinProjectTemplates`/`getBuiltinProjectTemplate`).
 - Built-in task templates: `src/storage/builtin-templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json` (read through `storage.listBuiltinTaskTemplates`/`getBuiltinTaskTemplate`).
-- Built-in prompts: `src/mcp/defaults/prompts/<name>.json` (resolved by `src/mcp/paths.ts`) with `name`, `order`, `description`, `resultDescription`, `arguments` and the `template` text.
+- Built-in prompts: `src/mcp/defaults/prompts/<name>.json` (resolved by `src/runtime-paths.ts`) with `name`, `order`, `description`, `resultDescription`, `arguments` and the `template` text.
 - Built-in resource definitions: `src/mcp/defaults/resources/<id>.json` with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`, `name`, `description`, `defaults`).
 - User templates live in the storage tree (`~/.roadmap-mcp/templates/`, `~/.roadmap-mcp/task-templates/`) and never override built-in names.
 
@@ -216,10 +218,10 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 
 ## Build and Deployment
 
-- `npm run build` runs `tsup` (one bundle: `src/app.ts` → `dist/app.js`, ESM, `es2022`, sourcemaps) and `vite build` (web app → `dist/web/app`).
-- Runtime files needed by the server: `dist/`, `templates/` (built-in project and task templates) and `src/mcp/defaults/` (prompt and resource definitions); `package.json` for the reported version.
+- `npm run build` runs `tsup` (one bundle: `src/app.ts` → `dist/app.js`, ESM, `es2022`, sourcemaps; `onSuccess` copies built-in templates and MCP defaults into `dist/assets/`) and `vite build` (web app → `dist/web/app`).
+- Runtime files needed by the server: `dist/` (bundle, web app and `dist/assets/` with built-in templates, prompts and resource definitions) and `package.json` for the reported version.
 - The package is private: it is not published to npm.
-- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/storage/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
+- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist` (including `dist/assets/`) and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
 - CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, followed by a `docker build` job.
 

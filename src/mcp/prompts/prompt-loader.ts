@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { GetPromptResult, Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpDefaultDirs } from '../paths.js';
+import { resolveAssetDir } from '../../runtime-paths.js';
 
 /**
  * Prompts are JSON files in the built-in MCP defaults directory (src/mcp/defaults/prompts)
@@ -40,8 +40,8 @@ interface LoadedPrompt {
 
 let cache: Map<string, LoadedPrompt> | null = null;
 
-function resolvePromptDirs(): string[] {
-  return resolveBuiltinMcpDefaultDirs().map((directory) => path.join(directory, PROMPTS_SUBDIR));
+function resolvePromptDir(): string {
+  return path.join(resolveAssetDir('mcpDefaults'), PROMPTS_SUBDIR);
 }
 
 function validatePlaceholders(name: string, filePath: string, template: string, declared: Set<string>): void {
@@ -90,26 +90,15 @@ function loadPrompts(): Map<string, LoadedPrompt> {
   }
 
   const loaded = new Map<string, LoadedPrompt>();
+  const directory = resolvePromptDir();
+  const fileNames = fs
+    .readdirSync(directory)
+    .filter((entry) => entry.endsWith(PROMPTS_EXTENSION))
+    .sort();
 
-  for (const directory of resolvePromptDirs()) {
-    let entries: string[];
-
-    try {
-      entries = fs.readdirSync(directory);
-    } catch {
-      continue;
-    }
-
-    const fileNames = entries.filter((entry) => entry.endsWith(PROMPTS_EXTENSION)).sort();
-
-    for (const fileName of fileNames) {
-      const loadedPrompt = parsePromptFile(path.join(directory, fileName));
-
-      // The first defaults directory wins, so the package definitions take precedence
-      if (!loaded.has(loadedPrompt.prompt.name)) {
-        loaded.set(loadedPrompt.prompt.name, loadedPrompt);
-      }
-    }
+  for (const fileName of fileNames) {
+    const loadedPrompt = parsePromptFile(path.join(directory, fileName));
+    loaded.set(loadedPrompt.prompt.name, loadedPrompt);
   }
 
   const ordered = Array.from(loaded.values()).sort((a, b) => a.order - b.order || a.prompt.name.localeCompare(b.prompt.name));

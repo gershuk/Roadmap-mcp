@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY tsconfig.json tsup.config.ts vite.config.ts ./
+COPY scripts ./scripts
 COPY src ./src
 
 RUN npm run build
@@ -22,8 +23,6 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/src/storage/builtin-templates ./src/storage/builtin-templates
-COPY --from=build /app/src/mcp/defaults ./src/mcp/defaults
 
 RUN mkdir -p /home/node/.roadmap-mcp && chown -R node:node /home/node/.roadmap-mcp
 
