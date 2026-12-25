@@ -4,10 +4,10 @@ import * as path from 'path';
 import type { GetPromptResult, Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpDirs } from '../utils/path-helpers.js';
+import { resolveBuiltinMcpSurfaceDirs } from '../utils/path-helpers.js';
 
 /**
- * Prompts are JSON files in the built-in MCP directory (mcp/prompts)
+ * Prompts are JSON files in the built-in MCP surface directory (mcp-surface/prompts)
  * and are discovered at runtime, so a new file is a new prompt without code changes
  */
 const PROMPTS_SUBDIR = 'prompts';
@@ -41,7 +41,7 @@ interface LoadedPrompt {
 let cache: Map<string, LoadedPrompt> | null = null;
 
 function resolvePromptDirs(): string[] {
-  return resolveBuiltinMcpDirs().map((directory) => path.join(directory, PROMPTS_SUBDIR));
+  return resolveBuiltinMcpSurfaceDirs().map((directory) => path.join(directory, PROMPTS_SUBDIR));
 }
 
 function validatePlaceholders(name: string, filePath: string, template: string, declared: Set<string>): void {
@@ -105,7 +105,7 @@ function loadPrompts(): Map<string, LoadedPrompt> {
     for (const fileName of fileNames) {
       const loadedPrompt = parsePromptFile(path.join(directory, fileName));
 
-      // The first MCP directory wins, so the package definitions take precedence
+      // The first MCP surface directory wins, so the package definitions take precedence
       if (!loaded.has(loadedPrompt.prompt.name)) {
         loaded.set(loadedPrompt.prompt.name, loadedPrompt);
       }

@@ -23,10 +23,10 @@ export function getUserTemplatesDir(storageDir: string = getStorageDir()): strin
 
 /**
  * Resolve candidate directories with built-in MCP surface definitions shipped with the package
- * (prompts and resource definitions live in mcp/)
+ * (prompts and resource definitions live in mcp-surface/)
  */
-export function resolveBuiltinMcpDirs(): string[] {
-  return resolvePackageDirs('mcp');
+export function resolveBuiltinMcpSurfaceDirs(): string[] {
+  return resolvePackageDirs('mcp-surface');
 }
 
 /**
