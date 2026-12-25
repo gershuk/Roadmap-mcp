@@ -2,12 +2,14 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 
 import type { Project, ProjectData, Task, TaskSearchFilters, CreateProjectInput, UpdateProjectInput } from '../models/index.js';
-import { readJsonFile, writeJsonFile, ensureDir } from '../utils/file-helpers.js';
-import { getStorageDir } from '../utils/path-helpers.js';
+import { readJsonFile, writeJsonFile, ensureDir } from './file-helpers.js';
+import { getStorageDir } from './paths.js';
 import { ProjectStorageWatcher } from './change-watcher.js';
 import {
   deleteUserProjectTemplate as deleteUserProjectTemplateInDir,
+  getBuiltinProjectTemplate as getBuiltinProjectTemplateInDir,
   getUserProjectTemplate as getUserProjectTemplateInDir,
+  listBuiltinProjectTemplates as listBuiltinProjectTemplatesInDir,
   listUserProjectTemplates as listUserProjectTemplatesInDir,
   saveUserProjectTemplate as saveUserProjectTemplateInDir,
   type LoadedProjectTemplate,
@@ -28,7 +30,9 @@ import {
 } from './task-files.js';
 import {
   deleteUserTaskTemplate as deleteUserTaskTemplateInDir,
+  getBuiltinTaskTemplate as getBuiltinTaskTemplateInDir,
   getUserTaskTemplate as getUserTaskTemplateInDir,
+  listBuiltinTaskTemplates as listBuiltinTaskTemplatesInDir,
   listUserTaskTemplates as listUserTaskTemplatesInDir,
   saveUserTaskTemplate as saveUserTaskTemplateInDir,
   type SaveTaskTemplateInput,
@@ -68,6 +72,20 @@ export interface ImportBackupResult {
 
 export interface ProjectStorageOptions {
   storageDir?: string;
+}
+
+export class BackupReadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BackupReadError';
+  }
+}
+
+export class BackupValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BackupValidationError';
+  }
 }
 
 const INVALID_PROJECT_ID_SEGMENTS = ['..', '/', '\\', ':', '\0'];
@@ -519,6 +537,52 @@ export class ProjectStorage {
     };
   }
 
+  private normalizeBackupPayload(payload: unknown): ImportBackupInput {
+    if (!payload || typeof payload !== 'object') {
+      throw new BackupValidationError('Invalid backup data: projects array is required');
+    }
+
+    const candidate = payload as { version?: unknown; exportedAt?: unknown; projects?: unknown; taskFiles?: unknown };
+    if (!Array.isArray(candidate.projects)) {
+      throw new BackupValidationError('Invalid backup data: projects array is required');
+    }
+
+    const taskFiles =
+      candidate.taskFiles && typeof candidate.taskFiles === 'object' ? (candidate.taskFiles as Record<string, string>) : undefined;
+
+    return {
+      version: typeof candidate.version === 'number' ? candidate.version : 1,
+      exportedAt: typeof candidate.exportedAt === 'string' ? candidate.exportedAt : new Date().toISOString(),
+      projects: candidate.projects as ProjectData[],
+      taskFiles,
+    };
+  }
+
+  /**
+   * Install a backup from an already parsed payload
+   */
+  async importBackupPayload(payload: unknown): Promise<ImportBackupResult> {
+    return this.importAllData(this.normalizeBackupPayload(payload));
+  }
+
+  /**
+   * Install a backup from a JSON file on disk
+   */
+  async importBackupFromFile(filePath: string): Promise<{ path: string; result: ImportBackupResult }> {
+    const resolvedPath = path.resolve(filePath);
+    let parsed: unknown;
+
+    try {
+      const content = await fs.readFile(resolvedPath, 'utf-8');
+      parsed = JSON.parse(content) as unknown;
+    } catch (error) {
+      throw new BackupReadError(error instanceof Error ? error.message : 'Failed to read backup file');
+    }
+
+    const result = await this.importBackupPayload(parsed);
+    return { path: resolvedPath, result };
+  }
+
   /**
    * Normalize and write the markdown task description file
    */
@@ -539,6 +603,20 @@ export class ProjectStorage {
    */
   async deleteTaskDescription(projectId: string, taskId: string): Promise<void> {
     await deleteTaskFile(this.storageDir, projectId, taskId);
+  }
+
+  /**
+   * List built-in task templates
+   */
+  async listBuiltinTaskTemplates(): Promise<TaskTemplate[]> {
+    return listBuiltinTaskTemplatesInDir();
+  }
+
+  /**
+   * Read a built-in task template by name
+   */
+  async getBuiltinTaskTemplate(name: string): Promise<TaskTemplate | null> {
+    return getBuiltinTaskTemplateInDir(name);
   }
 
   /**
@@ -567,6 +645,20 @@ export class ProjectStorage {
    */
   async deleteUserTaskTemplate(name: string): Promise<boolean> {
     return deleteUserTaskTemplateInDir(this.storageDir, name);
+  }
+
+  /**
+   * List built-in project templates
+   */
+  async listBuiltinProjectTemplates(): Promise<LoadedProjectTemplate[]> {
+    return listBuiltinProjectTemplatesInDir();
+  }
+
+  /**
+   * Read a built-in project template by name
+   */
+  async getBuiltinProjectTemplate(name: string): Promise<LoadedProjectTemplate | null> {
+    return getBuiltinProjectTemplateInDir(name);
   }
 
   /**

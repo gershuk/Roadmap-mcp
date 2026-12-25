@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { GetPromptResult, Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpDefaultDirs } from '../../utils/path-helpers.js';
+import { resolveBuiltinMcpDefaultDirs } from '../paths.js';
 
 /**
  * Prompts are JSON files in the built-in MCP defaults directory (src/mcp/defaults/prompts)

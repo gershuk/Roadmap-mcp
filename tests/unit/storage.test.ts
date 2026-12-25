@@ -5,7 +5,7 @@ import { join } from 'path';
 import * as path from 'path';
 import type { Project, ProjectData, CreateProjectInput, UpdateProjectInput, TaskSearchFilters } from '../../src/models/index.js';
 import { ProjectStorage, storage } from '../../src/storage/index.js';
-import { readJsonFile, writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
+import { readJsonFile, writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
 
 describe('ProjectStorage', () => {
   let tempDir: string;

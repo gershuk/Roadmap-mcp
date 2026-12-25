@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import type { Server } from 'http';
 import type { ProjectData } from '../../src/models/index.js';
-import { readJsonFile, writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
+import { readJsonFile, writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
 import * as path from 'path';
 
 const require = createRequire(import.meta.url);

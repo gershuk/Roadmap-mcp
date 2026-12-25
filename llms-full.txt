@@ -152,13 +152,13 @@ Services live in `src/services/` and return a uniform `ServiceResult` (`{ succes
 
 ### Storage Layer
 
-- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, user task templates, user project templates, `exportAllData`/`importAllData`, `exportBackupToFile`, `subscribeToProjectChanges`. The storage path is private to storage and configurable via `ProjectStorageOptions.storageDir`; nothing outside `src/storage/` accesses storage files
+- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates, built-in and user project templates, `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`), `subscribeToProjectChanges`. The storage path is private to storage and configurable via `ProjectStorageOptions.storageDir`; nothing outside `src/storage/` accesses storage files
 - `src/storage/task-files.ts`: task markdown files, template, Goal extraction, 160-character summary, path safety
 - `src/storage/task-templates.ts`: built-in and user task template parsing and persistence
-- `src/storage/project-templates.ts`: user project templates
+- `src/storage/project-templates.ts`: built-in and user project templates
 - `src/storage/change-watcher.ts`: project file watcher (fs.watch with polling fallback, fingerprinting and 200 ms debounce)
-- `src/utils/path-helpers.ts`: storage, user template and built-in template directories
-- `src/utils/file-helpers.ts`: JSON read/write with atomic writes (temp file plus rename)
+- `src/storage/paths.ts`: storage, user template and built-in template directories
+- `src/storage/file-helpers.ts`: JSON read/write with atomic writes (temp file plus rename)
 
 ### Storage Layout
 
@@ -189,8 +189,8 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ### Templates
 
-- built-in project templates: `ai-project`, `mobile-app`, `web-app` (`src/services/builtin-templates/project/*.json`)
-- built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`src/services/builtin-templates/task/*.json`)
+- built-in project templates: `ai-project`, `mobile-app`, `web-app` (`src/storage/builtin-templates/project/*.json`)
+- built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`src/storage/builtin-templates/task/*.json`)
 - built-in prompt templates: `src/mcp/defaults/prompts/<name>.json` (one file per MCP prompt with `name`, `order`, `description`, `resultDescription`, `arguments`, `template`)
 - built-in resource definitions: `src/mcp/defaults/resources/<id>.json` (one file per resource with `id`, `kind`, `order`, `uri`/`uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block for enumerable entries)
 - user project templates: `~/.roadmap-mcp/templates/`; user task templates: `~/.roadmap-mcp/task-templates/`

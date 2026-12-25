@@ -18,7 +18,7 @@ import {
   updateGraphNodeTool,
 } from '../../src/mcp/tools/graph-tools.js';
 import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
-import { writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
+import { writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
 
 class TestableStorage {
   private storageDir: string;

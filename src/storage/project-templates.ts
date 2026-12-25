@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-import { getUserTemplatesDir } from '../utils/path-helpers.js';
+import { getUserTemplatesDir, resolveBuiltinTemplateDirs } from './paths.js';
 
 export type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -27,6 +27,9 @@ export interface LoadedProjectTemplate {
   template: ProjectTemplateMetadata;
 }
 
+const TEMPLATE_EXTENSION = '.json';
+const BUILTIN_PROJECT_TEMPLATE_SUBDIR = 'project';
+
 /**
  * Convert a human readable template name into a file-safe slug
  */
@@ -47,7 +50,7 @@ function resolveTemplateFile(directory: string, name: string): string {
   }
 
   const resolvedDirectory = path.resolve(directory);
-  const filePath = path.resolve(resolvedDirectory, `${normalizedName}.json`);
+  const filePath = path.resolve(resolvedDirectory, `${normalizedName}${TEMPLATE_EXTENSION}`);
   const relative = path.relative(resolvedDirectory, filePath);
 
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
@@ -57,11 +60,7 @@ function resolveTemplateFile(directory: string, name: string): string {
   return filePath;
 }
 
-/**
- * List user project templates stored next to the projects directory
- */
-export async function listUserProjectTemplates(storageDir: string): Promise<LoadedProjectTemplate[]> {
-  const directory = getUserTemplatesDir(storageDir);
+async function readTemplatesFromDirectory(directory: string, source: 'builtin' | 'user'): Promise<LoadedProjectTemplate[]> {
   let entries: string[];
 
   try {
@@ -73,7 +72,7 @@ export async function listUserProjectTemplates(storageDir: string): Promise<Load
   const templates: LoadedProjectTemplate[] = [];
 
   for (const entry of entries) {
-    if (!entry.endsWith('.json')) {
+    if (!entry.endsWith(TEMPLATE_EXTENSION)) {
       continue;
     }
 
@@ -84,12 +83,53 @@ export async function listUserProjectTemplates(storageDir: string): Promise<Load
         continue;
       }
 
-      templates.push({ name: entry.replace(/\.json$/, ''), source: 'user', template });
+      templates.push({ name: entry.replace(/\.json$/, ''), source, template });
     } catch {
       continue;
     }
   }
 
+  return templates;
+}
+
+/**
+ * List built-in project templates shipped with the package
+ */
+export async function listBuiltinProjectTemplates(): Promise<LoadedProjectTemplate[]> {
+  const templates: LoadedProjectTemplate[] = [];
+
+  for (const directory of resolveBuiltinTemplateDirs()) {
+    templates.push(...(await readTemplatesFromDirectory(path.join(directory, BUILTIN_PROJECT_TEMPLATE_SUBDIR), 'builtin')));
+  }
+
+  return templates;
+}
+
+/**
+ * Find a built-in project template by name
+ */
+export async function getBuiltinProjectTemplate(name: string): Promise<LoadedProjectTemplate | null> {
+  const normalizedName = normalizeProjectTemplateName(name);
+  if (!normalizedName) {
+    return null;
+  }
+
+  for (const directory of resolveBuiltinTemplateDirs()) {
+    const entries = await readTemplatesFromDirectory(path.join(directory, BUILTIN_PROJECT_TEMPLATE_SUBDIR), 'builtin');
+    const match = entries.find((entry) => entry.name === normalizedName);
+    if (match) {
+      return match;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * List user project templates stored next to the projects directory
+ */
+export async function listUserProjectTemplates(storageDir: string): Promise<LoadedProjectTemplate[]> {
+  const templates = await readTemplatesFromDirectory(getUserTemplatesDir(storageDir), 'user');
   return templates.sort((a, b) => a.name.localeCompare(b.name));
 }
 

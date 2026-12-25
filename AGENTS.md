@@ -95,7 +95,7 @@ import { join } from 'path';
 import { z } from 'zod';
 
 import { Project } from '../models/index.js';
-import { readJsonFile } from '../utils/file-helpers.js';
+import { readJsonFile } from '../storage/file-helpers.js';
 ```
 
 ### Naming Conventions

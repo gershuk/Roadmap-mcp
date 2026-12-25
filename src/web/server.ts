@@ -667,7 +667,7 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.post('/api/backup', async (req, res) => {
       try {
-        const result = await storage.importAllData(req.body);
+        const result = await storage.importBackupPayload(req.body);
         res.json(result);
       } catch (error) {
         res.status(400).json({

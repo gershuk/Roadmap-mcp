@@ -4,7 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import * as path from 'path';
 import type { ProjectData, Task, Tag } from '../../src/models/index.js';
-import { writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
+import { writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
 import {
   createProjectTool,
   listProjectsTool,
@@ -626,7 +626,7 @@ describe('Tools', () => {
         };
         projectData!.tasks.push(taskWithUndefinedTags as any);
         const filePath = testStorage.getFilePath(project.project.id);
-        const { writeJsonFile } = await import('../../src/utils/file-helpers.js');
+        const { writeJsonFile } = await import('../../src/storage/file-helpers.js');
         await writeJsonFile(filePath, projectData!);
 
         const result = await batchUpdateTasksTool.execute({

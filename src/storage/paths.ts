@@ -22,19 +22,11 @@ export function getUserTemplatesDir(storageDir: string = getStorageDir()): strin
 }
 
 /**
- * Resolve candidate directories with built-in MCP surface definitions shipped with the package
- * (prompts and resource definitions live in src/mcp/defaults/)
- */
-export function resolveBuiltinMcpDefaultDirs(): string[] {
-  return resolvePackageDirs('src', 'mcp', 'defaults');
-}
-
-/**
  * Resolve candidate directories with built-in templates shipped with the package
- * (project and task templates live in src/services/builtin-templates/)
+ * (project and task templates live in src/storage/builtin-templates/)
  */
 export function resolveBuiltinTemplateDirs(): string[] {
-  return resolvePackageDirs('src', 'services', 'builtin-templates');
+  return resolvePackageDirs('src', 'storage', 'builtin-templates');
 }
 
 /**

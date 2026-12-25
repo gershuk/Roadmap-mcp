@@ -1,6 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
+import { resolveBuiltinTemplateDirs } from './paths.js';
 
 export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -125,6 +125,19 @@ export async function readTaskTemplatesFromDirectory(directory: string): Promise
     } catch {
       continue;
     }
+  }
+
+  return templates;
+}
+
+/**
+ * List built-in task templates shipped with the package
+ */
+export async function listBuiltinTaskTemplates(): Promise<TaskTemplate[]> {
+  const templates: TaskTemplate[] = [];
+
+  for (const directory of resolveBuiltinTaskTemplateDirs()) {
+    templates.push(...(await readTaskTemplatesFromDirectory(directory)));
   }
 
   return templates;

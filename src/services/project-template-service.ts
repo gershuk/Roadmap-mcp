@@ -1,6 +1,3 @@
-import * as fs from 'fs/promises';
-import * as path from 'path';
-
 import type { CreateProjectInput } from '../models/index.js';
 import {
   normalizeProjectTemplateName,
@@ -10,7 +7,6 @@ import {
   type ProjectTemplatePriority,
   type ProjectTemplateTask,
 } from '../storage/index.js';
-import { resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
 import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
@@ -25,54 +21,12 @@ interface ApplyProjectTemplateInput {
 }
 
 const tagService = new TagService(storage);
-const PROJECT_TEMPLATE_SUBDIR = 'project';
-
-/**
- * Resolve built-in project template directories shipped with the package
- */
-function resolveBuiltinProjectTemplateDirs(): string[] {
-  return resolveBuiltinTemplateDirs().map((directory) => path.join(directory, PROJECT_TEMPLATE_SUBDIR));
-}
-
-async function readTemplatesFromDirectory(directory: string): Promise<LoadedProjectTemplate[]> {
-  let entries: string[];
-
-  try {
-    entries = await fs.readdir(directory);
-  } catch {
-    return [];
-  }
-
-  const templates: LoadedProjectTemplate[] = [];
-
-  for (const entry of entries) {
-    if (!entry.endsWith('.json')) {
-      continue;
-    }
-
-    try {
-      const content = await fs.readFile(path.join(directory, entry), 'utf-8');
-      const template = JSON.parse(content) as ProjectTemplateMetadata;
-      if (!template || !Array.isArray(template.tasks)) {
-        continue;
-      }
-
-      templates.push({ name: entry.replace(/\.json$/, ''), source: 'builtin', template });
-    } catch {
-      continue;
-    }
-  }
-
-  return templates;
-}
 
 async function listAllTemplates(): Promise<LoadedProjectTemplate[]> {
   const templates = new Map<string, LoadedProjectTemplate>();
 
-  for (const directory of resolveBuiltinProjectTemplateDirs()) {
-    for (const entry of await readTemplatesFromDirectory(directory)) {
-      templates.set(entry.name, entry);
-    }
+  for (const entry of await storage.listBuiltinProjectTemplates()) {
+    templates.set(entry.name, entry);
   }
 
   for (const entry of await storage.listUserProjectTemplates()) {
@@ -83,20 +37,7 @@ async function listAllTemplates(): Promise<LoadedProjectTemplate[]> {
 }
 
 async function loadBuiltinTemplate(templateName: string): Promise<LoadedProjectTemplate | null> {
-  const normalizedName = normalizeProjectTemplateName(templateName);
-  if (!normalizedName) {
-    return null;
-  }
-
-  for (const directory of resolveBuiltinProjectTemplateDirs()) {
-    const builtinTemplates = await readTemplatesFromDirectory(directory);
-    const match = builtinTemplates.find((entry) => entry.name === normalizedName);
-    if (match) {
-      return match;
-    }
-  }
-
-  return null;
+  return storage.getBuiltinProjectTemplate(templateName);
 }
 
 async function loadTemplate(templateName: string): Promise<LoadedProjectTemplate | null> {

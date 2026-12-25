@@ -6,7 +6,7 @@ import { TagService } from '../../src/services/tag-service.js';
 import { createTagTool, listTagsTool } from '../../src/mcp/tools/tag-tools.js';
 import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
 import type { ProjectData } from '../../src/models/index.js';
-import { writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
+import { writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
 import * as path from 'path';
 
 describe('TagService', () => {

@@ -1,25 +1,6 @@
-import * as fs from 'fs/promises';
-import * as path from 'path';
-
 import { z } from 'zod';
 
-import { storage } from '../../storage/index.js';
-
-interface BackupPayload {
-  version: number;
-  exportedAt: string;
-  projects: unknown[];
-  taskFiles?: Record<string, string>;
-}
-
-function isBackupPayload(value: unknown): value is BackupPayload {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const payload = value as { projects?: unknown };
-  return Array.isArray(payload.projects);
-}
+import { BackupReadError, BackupValidationError, storage } from '../../storage/index.js';
 
 export const exportBackupTool = {
   name: 'export_backup',
@@ -75,56 +56,36 @@ export const importBackupTool = {
       };
     }
 
-    let payload: unknown = input.data;
-
-    if (requestedPath) {
-      try {
-        const filePath = path.resolve(requestedPath);
-        const content = await fs.readFile(filePath, 'utf8');
-        payload = JSON.parse(content);
-      } catch (error) {
-        return {
-          success: false,
-          error: error instanceof Error ? error.message : 'Failed to read backup file',
-          code: 'NOT_FOUND',
-        };
-      }
-    }
-
-    if (!isBackupPayload(payload)) {
-      return {
-        success: false,
-        error: 'Invalid backup data: projects array is required',
-        code: 'VALIDATION_ERROR',
-      };
-    }
-
     try {
-      const result = await storage.importAllData({
-        version: typeof payload.version === 'number' ? payload.version : 1,
-        exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
-        projects: payload.projects as never[],
-        taskFiles: payload.taskFiles,
-      });
+      const result = requestedPath ? await storage.importBackupFromFile(requestedPath) : null;
+      const importResult = result ? result.result : await storage.importBackupPayload(input.data);
 
       const data = {
-        source: requestedPath ? path.resolve(requestedPath) : 'inline',
-        imported: result.imported,
-        errors: result.errors,
-        errorDetails: result.errorDetails,
+        source: result ? result.path : 'inline',
+        imported: importResult.imported,
+        errors: importResult.errors,
+        errorDetails: importResult.errorDetails,
       };
 
-      if (result.errors > 0) {
+      if (importResult.errors > 0) {
         return {
           success: false,
           data,
-          error: `Imported ${result.imported} projects with ${result.errors} errors`,
+          error: `Imported ${importResult.imported} projects with ${importResult.errors} errors`,
           code: 'INTERNAL_ERROR',
         };
       }
 
       return { success: true, data };
     } catch (error) {
+      if (error instanceof BackupReadError) {
+        return { success: false, error: error.message, code: 'NOT_FOUND' };
+      }
+
+      if (error instanceof BackupValidationError) {
+        return { success: false, error: error.message, code: 'VALIDATION_ERROR' };
+      }
+
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Failed to import backup',

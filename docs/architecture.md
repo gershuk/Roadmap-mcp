@@ -35,14 +35,13 @@ Roadmap-mcp/
 │   │   └── defaults/                  # built-in MCP prompt and resource definitions: prompts/ and resources/
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
+│   ├── storage/                       # storage layer: projects, task files, built-in and user templates, change watcher
 │   │   └── builtin-templates/         # built-in templates: project/ (project templates) and task/ (task templates)
-│   ├── storage/                       # storage layer: projects, task files, user templates, change watcher
 │   ├── web/
 │   │   ├── server.ts                  # Express app factory: REST API, SSE feed, static web app
 │   │   ├── web-server.ts              # WebServer: owns the http.Server instance (start/stop)
 │   │   ├── change-feed.ts             # SSE broadcaster subscribed to storage project changes
 │   │   └── app/                       # React web app (Kanban, Graph view, modals)
-│   └── utils/                         # path and file helpers
 ├── skills/                            # agent skill pack (distributed through git)
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
@@ -100,14 +99,13 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ### Storage layer
 
-- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, user task templates (`listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), user project templates (`listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, `exportBackupToFile` and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
+- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates (`listBuiltinTaskTemplates`, `getBuiltinTaskTemplate`, `listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), built-in and user project templates (`listBuiltinProjectTemplates`, `getBuiltinProjectTemplate`, `listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`, `BackupReadError`, `BackupValidationError`) and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
 - `src/storage/task-files.ts` — task markdown files: template, Goal extraction, 160-character summary, path safety.
-- `src/storage/task-templates.ts` — built-in (`src/services/builtin-templates/task/`) and user task template parsing and persistence.
-- `src/storage/project-templates.ts` — user project templates next to the projects directory.
+- `src/storage/task-templates.ts` — built-in (`src/storage/builtin-templates/task/`) and user task template parsing and persistence.
+- `src/storage/project-templates.ts` — built-in (`src/storage/builtin-templates/project/`) and user project templates next to the projects directory.
 - `src/storage/change-watcher.ts` — watches project JSON files (`fs.watch`, polling fallback), fingerprints, debounces 200 ms per project and notifies subscribers.
-- `src/utils/path-helpers.ts` — storage, user template and built-in template/default directory resolution (used inside the storage layer and by built-in resource loaders).
-- `src/utils/path-helpers.ts` — storage, user template and built-in template/default directory resolution.
-- `src/utils/file-helpers.ts` — JSON read/write; writes are atomic (temporary file plus rename).
+- `src/storage/paths.ts` — storage, user template and built-in template directory resolution.
+- `src/storage/file-helpers.ts` — JSON read/write; writes are atomic (temporary file plus rename).
 
 ### Web server and web app
 
@@ -118,9 +116,9 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ### Templates and defaults
 
-- Built-in project templates: `src/services/builtin-templates/project/ai-project.json`, `mobile-app.json`, `web-app.json`.
-- Built-in task templates: `src/services/builtin-templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
-- Built-in prompts: `src/mcp/defaults/prompts/<name>.json` with `name`, `order`, `description`, `resultDescription`, `arguments` and the `template` text.
+- Built-in project templates: `src/storage/builtin-templates/project/ai-project.json`, `mobile-app.json`, `web-app.json` (read through `storage.listBuiltinProjectTemplates`/`getBuiltinProjectTemplate`).
+- Built-in task templates: `src/storage/builtin-templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json` (read through `storage.listBuiltinTaskTemplates`/`getBuiltinTaskTemplate`).
+- Built-in prompts: `src/mcp/defaults/prompts/<name>.json` (resolved by `src/mcp/paths.ts`) with `name`, `order`, `description`, `resultDescription`, `arguments` and the `template` text.
 - Built-in resource definitions: `src/mcp/defaults/resources/<id>.json` with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`, `name`, `description`, `defaults`).
 - User templates live in the storage tree (`~/.roadmap-mcp/templates/`, `~/.roadmap-mcp/task-templates/`) and never override built-in names.
 
@@ -213,7 +211,7 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 - `npm run build` runs `tsup` (one bundle: `src/app.ts` → `dist/app.js`, ESM, `es2022`, sourcemaps) and `vite build` (web app → `dist/web/app`).
 - Runtime files needed by the server: `dist/`, `templates/` (built-in project and task templates) and `src/mcp/defaults/` (prompt and resource definitions); `package.json` for the reported version.
 - The package is private: it is not published to npm.
-- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/services/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
+- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/storage/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
 - CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, followed by a `docker build` job.
 
@@ -226,7 +224,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 - **New tool:** add a module in `src/mcp/tools/`, export it from `src/mcp/tools/index.ts`, add it to `allTools` in `src/mcp/tools/tool-registry.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
 - **New resource:** add a JSON file to `src/mcp/defaults/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/mcp/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
 - **New prompt:** add a JSON file to `src/mcp/defaults/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
-- **New built-in template:** add a JSON file under `src/services/builtin-templates/project/` or `src/services/builtin-templates/task/`; built-in names stay reserved.
+- **New built-in template:** add a JSON file under `src/storage/builtin-templates/project/` or `src/storage/builtin-templates/task/`; built-in names stay reserved.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 
 ## Canonical Entry Points

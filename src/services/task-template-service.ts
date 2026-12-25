@@ -2,7 +2,6 @@ import type { Task, TaskPriority } from '../models/index.js';
 import { storage } from '../storage/index.js';
 import type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from '../storage/index.js';
 import { normalizeTaskTemplateName } from '../storage/index.js';
-import { getBuiltinTaskTemplate, readTaskTemplatesFromDirectory, resolveBuiltinTaskTemplateDirs } from '../storage/task-templates.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
 
@@ -41,10 +40,8 @@ export const TaskTemplateService = {
     try {
       const templates = new Map<string, ResolvedTaskTemplate>();
 
-      for (const directory of resolveBuiltinTaskTemplateDirs()) {
-        for (const template of await readTaskTemplatesFromDirectory(directory)) {
-          templates.set(template.name, { ...template, source: 'builtin' });
-        }
+      for (const template of await storage.listBuiltinTaskTemplates()) {
+        templates.set(template.name, { ...template, source: 'builtin' });
       }
 
       for (const template of await storage.listUserTaskTemplates()) {
@@ -83,12 +80,9 @@ export const TaskTemplateService = {
         return { success: true, data: { ...userTemplate, source: 'user' } };
       }
 
-      for (const directory of resolveBuiltinTaskTemplateDirs()) {
-        const builtinTemplates = await readTaskTemplatesFromDirectory(directory);
-        const match = builtinTemplates.find((template) => template.name === normalizedName);
-        if (match) {
-          return { success: true, data: { ...match, source: 'builtin' } };
-        }
+      const builtinTemplate = await storage.getBuiltinTaskTemplate(normalizedName);
+      if (builtinTemplate) {
+        return { success: true, data: { ...builtinTemplate, source: 'builtin' } };
       }
 
       return { success: false, error: `Task template '${name}' not found`, code: 'NOT_FOUND' };
@@ -115,7 +109,7 @@ export const TaskTemplateService = {
         return { success: false, error: 'Template description is required', code: 'VALIDATION_ERROR' };
       }
 
-      const builtinTemplate = await getBuiltinTaskTemplate(normalizedName);
+      const builtinTemplate = await storage.getBuiltinTaskTemplate(normalizedName);
       if (builtinTemplate) {
         return {
           success: false,
@@ -151,7 +145,7 @@ export const TaskTemplateService = {
 
       const deleted = await storage.deleteUserTaskTemplate(normalizedName);
       if (!deleted) {
-        const builtinTemplate = await getBuiltinTaskTemplate(normalizedName);
+        const builtinTemplate = await storage.getBuiltinTaskTemplate(normalizedName);
         if (builtinTemplate) {
           return {
             success: false,
