@@ -3,7 +3,7 @@ import type { Prompt, GetPromptResult } from '@modelcontextprotocol/sdk/types.js
 /**
  * Curated Prompts - Help Agents use Roadmap-mcp more intelligently
  */
-export const projectPrompts: Prompt[] = [
+const projectPrompts: Prompt[] = [
   {
     name: 'suggest-tasks',
     description: 'Intelligently recommend the next priority tasks based on urgency, due dates, and project status',
@@ -147,7 +147,7 @@ function formatOptionalArgument(value?: string): string {
  * Intelligently recommend next tasks
  * Analyze all tasks and recommend optimal execution order based on priority, due dates, and dependencies
  */
-export function getRecommendNextTasksPrompt(projectId?: string, limit?: string): GetPromptResult {
+function getRecommendNextTasksPrompt(projectId?: string, limit?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
   const requestedLimit = formatOptionalArgument(limit);
 
@@ -232,7 +232,7 @@ Keep task status synchronized with actual progress!`,
  * Automatic Priority Optimization
  * Automatically adjust priorities based on due dates, project progress, and task dependencies
  */
-export function getAutoPrioritizePrompt(projectId?: string): GetPromptResult {
+function getAutoPrioritizePrompt(projectId?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
 
   return {
@@ -316,7 +316,7 @@ Please provide analysis results and immediately execute batch_update_tasks to ap
  * Intelligent Task Detail Enhancement
  * Auto-complete descriptions, acceptance criteria, etc. based on task title and context
  */
-export function getEnhanceTaskDetailsPrompt(taskId: string): GetPromptResult {
+function getEnhanceTaskDetailsPrompt(taskId: string): GetPromptResult {
   return {
     description: 'Task Detail Enhancement Assistant',
     messages: [
@@ -381,7 +381,7 @@ Why the task exists, related decisions, links, prior art.
  * Quick Idea Capture
  * Auto-categorize, suggest priorities, recommend projects
  */
-export function getQuickCapturePrompt(idea: string, projectId?: string): GetPromptResult {
+function getQuickCapturePrompt(idea: string, projectId?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
 
   return {
@@ -495,7 +495,7 @@ Analyze the idea, select the best matching project, and immediately execute crea
  * Open Web UI
  * Launch the web visualization interface
  */
-export function getOpenWebUIPrompt(port?: string): GetPromptResult {
+function getOpenWebUIPrompt(port?: string): GetPromptResult {
   const requestedPort = formatOptionalArgument(port);
   return {
     description: 'Open Web Visualization Interface',
@@ -524,7 +524,7 @@ Launch the Roadmap-mcp web visualization interface now.`,
  * Build Planning View
  * Turn a subset of tasks into a focused dependency graph with described edges
  */
-export function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetPromptResult {
+function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
   const requestedFocus = formatOptionalArgument(focus);
 
@@ -586,7 +586,7 @@ Planning views are focused workspaces, not full project dumps. When the user lat
  * Refine Planning View
  * Audit an existing planning view: descriptions, directions, node set and layout
  */
-export function getRefinePlanningViewPrompt(projectId?: string, viewId?: string): GetPromptResult {
+function getRefinePlanningViewPrompt(projectId?: string, viewId?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
   const requestedViewId = formatOptionalArgument(viewId);
 
@@ -641,7 +641,7 @@ export function getRefinePlanningViewPrompt(projectId?: string, viewId?: string)
  * Start From Template
  * Create a project from a reusable project template and review the result
  */
-export function getStartFromTemplatePrompt(templateName?: string, projectName?: string): GetPromptResult {
+function getStartFromTemplatePrompt(templateName?: string, projectName?: string): GetPromptResult {
   const requestedTemplate = formatOptionalArgument(templateName);
   const requestedProjectName = formatOptionalArgument(projectName);
 
@@ -694,7 +694,7 @@ export function getStartFromTemplatePrompt(templateName?: string, projectName?: 
  * Split Task
  * Decompose an oversized task into atomic tasks connected by described dependency edges
  */
-export function getSplitTaskPrompt(projectId?: string, taskId?: string): GetPromptResult {
+function getSplitTaskPrompt(projectId?: string, taskId?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
   const requestedTaskId = taskId && taskId.trim() ? taskId.trim() : '[not provided]';
 

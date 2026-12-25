@@ -2,9 +2,9 @@ import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elk
 
 import type { DependencyViewEdge, DependencyViewNode } from '../models/index.js';
 
-export type DependencyViewLayoutDirection = 'horizontal' | 'vertical';
+type DependencyViewLayoutDirection = 'horizontal' | 'vertical';
 
-export interface DependencyViewLayoutConfig {
+interface DependencyViewLayoutConfig {
   nodeWidth: number;
   nodeHeight: number;
   layerXGap: number;

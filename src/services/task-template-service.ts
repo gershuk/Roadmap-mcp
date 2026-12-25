@@ -20,7 +20,7 @@ export interface ResolvedTaskTemplate extends TaskTemplate {
   source: 'builtin' | 'user';
 }
 
-export interface CreateTaskFromTemplateOverrides {
+interface CreateTaskFromTemplateOverrides {
   title?: string;
   priority?: TaskPriority;
   tags?: string[];

@@ -137,7 +137,7 @@ function resolveServerVersion(): string {
   }
 }
 
-export function createServer(): Server {
+function createServer(): Server {
   const server = new Server(
     {
       name: 'roadmap-mcp',

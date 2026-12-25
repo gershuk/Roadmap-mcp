@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export type RealtimeStatus = 'connecting' | 'live' | 'polling';
+type RealtimeStatus = 'connecting' | 'live' | 'polling';
 
 const POLL_INTERVAL_MS = 5000;
 const RECONNECT_INTERVAL_MS = 30000;

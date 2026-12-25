@@ -8,5 +8,3 @@ export {
   DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
   DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION,
 } from './dependency-view-layout.js';
-export type { DependencyViewLayoutDirection } from './dependency-view-layout.js';
-export * from './types.js';

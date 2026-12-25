@@ -1,10 +1,9 @@
 /**
  * Service layer type definitions
- * Provides unified result types and service interfaces
+ * Provides unified result types and data shapes
  */
 
-import type { ProjectStorage } from '../storage/index.js';
-import type { Task, Tag, TaskStatus, TaskPriority, DependencyView, DependencyViewAnalysis } from '../models/index.js';
+import type { Task, Tag, TaskStatus, TaskPriority, DependencyView } from '../models/index.js';
 
 // ============================================================================
 // Result Types
@@ -146,81 +145,4 @@ export interface TasksByTagResult {
   tag: Tag;
   tasks: Task[];
   count: number;
-}
-
-// ============================================================================
-// Service Context
-// ============================================================================
-
-/**
- * Service context for dependency injection
- */
-export interface ServiceContext {
-  storage: ProjectStorage;
-}
-
-// ============================================================================
-// Service Interfaces
-// ============================================================================
-
-/**
- * Task Service interface
- */
-export interface ITaskService {
-  create(projectId: string, data: CreateTaskData): Promise<ServiceResult<Task>>;
-  get(projectId: string, taskId: string): Promise<ServiceResult<Task>>;
-  update(projectId: string, taskId: string, data: UpdateTaskData): Promise<ServiceResult<Task>>;
-  delete(projectId: string, taskId: string): Promise<ServiceResult<void>>;
-  list(filters?: {
-    projectId?: string;
-    status?: TaskStatus;
-    priority?: TaskPriority;
-    tags?: string[];
-    assignee?: string;
-    dueBefore?: string;
-    dueAfter?: string;
-    includeCompleted?: boolean;
-  }): Promise<ServiceResult<Task[]>>;
-  batchUpdate(projectId: string, taskIds: string[], data: BatchUpdateTaskData): Promise<ServiceResult<BatchUpdateResult>>;
-}
-
-export interface IDependencyViewService {
-  create(projectId: string, data: CreateDependencyViewData): Promise<ServiceResult<DependencyView>>;
-  list(projectId: string): Promise<ServiceResult<DependencyView[]>>;
-  get(projectId: string, viewId: string): Promise<ServiceResult<DependencyView>>;
-  update(projectId: string, viewId: string, data: UpdateDependencyViewData): Promise<ServiceResult<DependencyView>>;
-  delete(projectId: string, viewId: string): Promise<ServiceResult<void>>;
-  addNode(projectId: string, viewId: string, data: AddDependencyViewNodeData): Promise<ServiceResult<DependencyViewMutationResult>>;
-  updateNode(
-    projectId: string,
-    viewId: string,
-    taskId: string,
-    data: UpdateDependencyViewNodeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>>;
-  batchUpdateNodes(
-    projectId: string,
-    viewId: string,
-    data: BatchUpdateDependencyViewNodesData
-  ): Promise<ServiceResult<DependencyViewMutationResult>>;
-  removeNode(projectId: string, viewId: string, taskId: string): Promise<ServiceResult<DependencyViewMutationResult>>;
-  addEdge(projectId: string, viewId: string, data: AddDependencyViewEdgeData): Promise<ServiceResult<DependencyViewMutationResult>>;
-  updateEdge(
-    projectId: string,
-    viewId: string,
-    edgeId: string,
-    data: UpdateDependencyViewEdgeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>>;
-  removeEdge(projectId: string, viewId: string, edgeId: string): Promise<ServiceResult<DependencyViewMutationResult>>;
-  analyze(projectId: string, viewId: string): Promise<ServiceResult<DependencyViewAnalysis>>;
-}
-
-/**
- * Tag Service interface
- */
-export interface ITagService {
-  create(projectId: string, data: CreateTagData): Promise<ServiceResult<Tag>>;
-  list(projectId: string): Promise<ServiceResult<Tag[]>>;
-  update(projectId: string, tagId: string, data: UpdateTagData): Promise<ServiceResult<Tag>>;
-  delete(projectId: string, tagId: string): Promise<ServiceResult<DeleteTagResult>>;
-  getTasksByTag(projectId: string, tagName: string): Promise<ServiceResult<TasksByTagResult>>;
 }

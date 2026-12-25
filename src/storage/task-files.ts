@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-export const TASK_FILE_EXTENSION = '.md';
+const TASK_FILE_EXTENSION = '.md';
 
 const INVALID_SEGMENTS = ['..', '/', '\\', ':', '\0'];
 const SUMMARY_MAX_LENGTH = 160;
@@ -158,7 +158,7 @@ function resolveWithinStorage(storageDir: string, relativePath: string): string 
 /**
  * Resolve the absolute path of a task description file
  */
-export function resolveTaskFilePath(storageDir: string, projectId: string, taskId: string): string {
+function resolveTaskFilePath(storageDir: string, projectId: string, taskId: string): string {
   return resolveWithinStorage(storageDir, getTaskFileRelativePath(projectId, taskId));
 }
 

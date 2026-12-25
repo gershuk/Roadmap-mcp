@@ -1,7 +1,1 @@
-export {
-  staticResources,
-  projectResourceTemplates,
-  handleResourceRequest,
-  getAllResources,
-  getAllResourceTemplates,
-} from './project-resources.js';
+export { handleResourceRequest, getAllResources, getAllResourceTemplates } from './project-resources.js';

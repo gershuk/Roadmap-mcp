@@ -8,9 +8,9 @@ import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
 
-export type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
+type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
 
-export interface ProjectTemplateTask {
+interface ProjectTemplateTask {
   title: string;
   description: string;
   priority?: ProjectTemplatePriority;
@@ -18,7 +18,7 @@ export interface ProjectTemplateTask {
   estimatedHours?: number;
 }
 
-export interface ProjectTemplateMetadata {
+interface ProjectTemplateMetadata {
   name: string;
   description: string;
   projectType: string;
@@ -26,13 +26,13 @@ export interface ProjectTemplateMetadata {
   tags: Array<{ name: string; color: string }>;
 }
 
-export interface LoadedProjectTemplate {
+interface LoadedProjectTemplate {
   name: string;
   source: 'builtin' | 'user';
   template: ProjectTemplateMetadata;
 }
 
-export interface ApplyProjectTemplateInput {
+interface ApplyProjectTemplateInput {
   templateName: string;
   projectName?: string;
   projectId?: string;
@@ -47,7 +47,7 @@ function userTemplatesDir(): string {
   return getUserTemplatesDir(storage.getStorageDir());
 }
 
-export function normalizeProjectTemplateName(name: string): string {
+function normalizeProjectTemplateName(name: string): string {
   return name
     .trim()
     .toLowerCase()

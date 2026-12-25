@@ -5,7 +5,7 @@ import { storage } from '../storage/index.js';
 /**
  * Static resources that can be read without any arguments
  */
-export const staticResources: Resource[] = [
+const staticResources: Resource[] = [
   {
     uri: 'roadmap://projects',
     name: 'Project List',
@@ -30,7 +30,7 @@ export const staticResources: Resource[] = [
  * Resource templates for roadmap projects. Clients that support resource
  * templates substitute the placeholders to read a concrete resource.
  */
-export const projectResourceTemplates: ResourceTemplate[] = [
+const projectResourceTemplates: ResourceTemplate[] = [
   {
     uriTemplate: 'roadmap://project/{projectId}',
     name: 'Project Details',

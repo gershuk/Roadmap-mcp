@@ -27,7 +27,7 @@ export { openWebInterfaceTool, closeWebInterfaceTool } from './web-tools.js';
 
 export { exportBackupTool, importBackupTool } from './backup-tools.js';
 
-export { resolveProjectTool, linkWorkspaceTool, PROJECT_MARKER_FILE, findNearestProjectMarker } from './workspace-tools.js';
+export { resolveProjectTool, linkWorkspaceTool } from './workspace-tools.js';
 
 export { listTemplatesTool, getTemplateTool, applyTemplateTool, saveProjectAsTemplateTool, deleteTemplateTool } from './template-tools.js';
 

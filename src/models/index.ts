@@ -3,8 +3,8 @@
  * All dates are stored as ISO 8601 strings
  */
 
-export type ProjectType = 'roadmap' | 'skill-tree' | 'kanban';
-export type ProjectStatus = 'active' | 'completed' | 'archived';
+type ProjectType = 'roadmap' | 'skill-tree' | 'kanban';
+type ProjectStatus = 'active' | 'completed' | 'archived';
 export type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -113,64 +113,6 @@ export interface UpdateProjectInput {
   targetDate?: string;
 }
 
-export interface CreateTaskInput {
-  projectId: string;
-  title: string;
-  description: string;
-  priority?: TaskPriority;
-  tags?: string[];
-  dueDate?: string;
-  assignee?: string;
-}
-
-export interface UpdateTaskInput {
-  title?: string;
-  description?: string;
-  status?: TaskStatus;
-  priority?: TaskPriority;
-  tags?: string[];
-  dueDate?: string | null;
-  assignee?: string | null;
-}
-
-export interface CreateDependencyViewInput {
-  projectId: string;
-  name: string;
-  description: string;
-  dimension?: string | null;
-}
-
-export interface UpdateDependencyViewInput {
-  name?: string;
-  description?: string;
-  dimension?: string | null;
-}
-
-export interface AddDependencyViewNodeInput {
-  taskId: string;
-  x?: number;
-  y?: number;
-  collapsed?: boolean;
-  note?: string | null;
-}
-
-export interface UpdateDependencyViewNodeInput {
-  x?: number;
-  y?: number;
-  collapsed?: boolean;
-  note?: string | null;
-}
-
-export interface AddDependencyViewEdgeInput {
-  fromTaskId: string;
-  toTaskId: string;
-}
-
-export interface UpdateDependencyViewEdgeInput {
-  fromTaskId?: string;
-  toTaskId?: string;
-}
-
 export interface DependencyViewAnalysis {
   viewId: string;
   revision: number;
@@ -181,13 +123,6 @@ export interface DependencyViewAnalysis {
   roots: string[];
   leaves: string[];
   isolatedTaskIds: string[];
-}
-
-export interface CreateTagInput {
-  projectId: string;
-  name: string;
-  color?: string;
-  description?: string;
 }
 
 // Summary types for compact tool responses (verbose=false)

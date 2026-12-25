@@ -41,7 +41,7 @@ export function normalizeTaskTemplateName(name: string): string {
 /**
  * Resolve the user task templates directory that lives next to the projects directory
  */
-export function resolveTaskTemplatesDir(storageDir: string = getStorageDir()): string {
+function resolveTaskTemplatesDir(storageDir: string = getStorageDir()): string {
   return path.join(path.dirname(path.resolve(storageDir)), TASK_TEMPLATE_SUBDIR);
 }
 
