@@ -152,13 +152,16 @@ Services live in `src/services/` and return a uniform `ServiceResult` (`{ succes
 - `WorkspaceService`: workspace marker resolution and linking
 - `BackupService`: backup export/import flows
 - `ProjectEventsService`: project change subscriptions for SSE
+- `TaskDependencyService`: readiness index, blockers and dependency references
+- `project-stats-service.ts`: project and task statistics for read models
+- `task-description.ts`: task file template, normalization, Goal extraction and summary
 - `ProjectTemplateService`: project template list, get, apply, save from project, delete
 - `TaskTemplateService`: task template list, get, save, delete, create task from template
 
 ### Storage Layer
 
-- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates, built-in and user project templates, `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`), `subscribeToProjectChanges`. The storage path is private to storage and configurable via `ProjectStorageOptions.storageDir`; nothing outside `src/storage/` accesses storage files
-- `src/storage/task-files.ts`: task markdown files, template, Goal extraction, 160-character summary, path safety
+- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance; data persistence only): `saveProject`, `readProject`, `readAllProjects`, `mutateProject`, `deleteProject`, `readTaskDescription`, `writeTaskDescriptionFile`/`deleteTaskDescriptionFile`, `readTaskFileContent`, built-in and user task/project templates, `exportAllData`/`importAllData`, backup primitives (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`), `subscribeToProjectChanges`. Business rules live in services. The storage path is private to storage and configurable via `ProjectStorageOptions.storageDir`; nothing outside `src/storage/` accesses storage files
+- `src/storage/task-files.ts`: task markdown file I/O and path safety only (description formatting lives in `src/services/task-description.ts`)
 - `src/storage/task-templates.ts`: built-in and user task template parsing and persistence
 - `src/storage/project-templates.ts`: built-in and user project templates
 - `src/storage/change-watcher.ts`: project file watcher (fs.watch with polling fallback, fingerprinting and 200 ms debounce)
@@ -189,7 +192,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 - `src/web/web-server.ts`: `WebServer` entity owning the `http.Server` instance (`start()` / `stop()`)
 - `src/mcp/mcp-http.ts`: Express router for `/mcp` (`POST`, `GET`, `DELETE`), one `McpServer` and `StreamableHTTPServerTransport` per request
 - `src/web/server.ts`: Express app factory: REST API under `/api`, SSE endpoint `/api/events`, extra routes via `configure`, static web app from `dist/web/app` resolved lazily on the first UI request
-- `src/web/change-feed.ts`: SSE broadcaster subscribed to `storage.subscribeToProjectChanges()`; sends `project-changed` events with `{ projectId, updatedAt }`
+- `src/web/change-feed.ts`: SSE broadcaster subscribed via `ProjectEventsService`; sends `project-changed` events with `{ projectId, updatedAt }`
 - `src/web/app/`: React app with the Kanban board, the graph canvas and the dialogs
 
 ### Templates

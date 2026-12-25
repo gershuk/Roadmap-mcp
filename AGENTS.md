@@ -70,6 +70,15 @@ npx vitest run tests/unit/storage.test.ts
 npx vitest run --reporter=verbose --testNamePattern="createProject"
 ```
 
+## Architecture & Layering
+
+- `src/models/` — the only home of public data types: entities, inputs, read models, templates, backups, stats, workspace and next-task types.
+- `src/storage/` — file and data persistence only: `saveProject`, `readProject`, `readAllProjects`, `mutateProject`, `deleteProject`, task description files, template files, backup primitives, paths and the project change watcher. No business rules; nothing outside this folder reads or writes storage files.
+- `src/services/` — business logic only: `ProjectService`, `TaskService`, `GraphService`, `TagService`, `NextTaskService`, `TaskTemplateService`, `ProjectTemplateService`, `WorkspaceService`, `BackupService`, `ProjectEventsService`, `TaskDependencyService`, `task-description.ts`, `project-stats-service.ts`, `graph-layout.ts`. Services get data from storage and process it; only `WorkspaceService` touches the user's workspace marker files.
+- `src/mcp/` — MCP interface over Streamable HTTP (`/mcp`): server and transport, tools (zod validation and response shaping), resources, prompts, built-in defaults. Tools and resources call services only; no storage or `fs` access (built-in default loaders excepted).
+- `src/web/` — HTTP and UI interface: Express routes call services, SSE goes through `ProjectEventsService`, static web app is served from `dist/web/app`. No storage or `fs` access except `existsSync` for its own assets and `package.json` metadata.
+- `src/app.ts` — composition root: `RoadmapApp` starts one `WebServer` (UI, `/api`, `/mcp`) and runs `TaskService.migrateDescriptions()` on startup.
+
 ## Code Style Guidelines
 
 ### TypeScript
@@ -103,7 +112,7 @@ import { readJsonFile } from '../storage/file-helpers.js';
 - **Files**: kebab-case (e.g., `file-helpers.ts`, `project-tools.ts`)
 - **Classes**: PascalCase (e.g., `ProjectStorage`, `TaskManager`)
 - **Interfaces/Types**: PascalCase (e.g., `ProjectData`, `TaskStatus`)
-- **Functions/Variables**: camelCase (e.g., `createProject`, `getFilePath`)
+- **Functions/Variables**: camelCase (e.g., `createProject`, `readProject`)
 - **Constants**: UPPER_SNAKE_CASE for true constants only
 - **Private class members**: Use `private` modifier (not `#` prefix)
 
@@ -162,9 +171,9 @@ Example:
 /**
  * Create a new project with generated ID and timestamps
  * @param input - Project creation data (without ID/timestamps)
- * @returns The complete project data including generated fields
+ * @returns Service result with the complete project data including generated fields
  */
-async createProject(input: CreateProjectInput): Promise<ProjectData> {
+async create(input: CreateProjectInput): Promise<ServiceResult<ProjectData>> {
   // Implementation...
 }
 ```

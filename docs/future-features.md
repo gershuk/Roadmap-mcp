@@ -21,8 +21,8 @@ The entity existed in the data model and in read-only resources, but there was n
 
 ### What implementing it requires
 
-1. **Storage**: milestone collection in the project JSON (restore the `milestones` array field), read/write helpers in `src/storage/index.ts`.
-2. **Service**: milestone CRUD in `src/services/` with validation: non-empty title, `YYYY-MM-DD` target date, completing sets `completedAt`.
+1. **Storage and models**: milestone collection in the project JSON (`ProjectData` in `src/models/`) persisted by storage; the `milestones` field is just data, storage keeps no milestone rules.
+2. **Service**: milestone CRUD in a dedicated service (for example `MilestoneService` in `src/services/`) with validation: non-empty title, `YYYY-MM-DD` target date, completing sets `completedAt`.
 3. **Tools**: `list_milestones`, `create_milestone`, `update_milestone`, `delete_milestone` registered in `src/mcp/tools/tool-registry.ts`.
 4. **Resources**: `milestones` and milestone progress back in `roadmap://project/{projectId}` and `roadmap://project/{projectId}/progress`, plus an optional `roadmap://project/{projectId}/milestones` resource template.
 5. **Web workspace**: milestone count on project cards and a milestone timeline or progress indicator; completing a milestone from the UI.

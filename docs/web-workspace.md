@@ -8,8 +8,8 @@ Implementation:
 - server entity: `src/web/web-server.ts` (`WebServer`)
 - express app and routes: `src/web/server.ts`
 - MCP endpoint: `src/mcp/mcp-http.ts`
-- change feed: `src/web/change-feed.ts` (SSE clients; subscribes to `storage.subscribeToProjectChanges()`)
-- change watcher: `src/storage/change-watcher.ts`
+- change feed: `src/web/change-feed.ts` (SSE clients; subscribes via `ProjectEventsService`)
+- change watcher: `src/storage/change-watcher.ts` (`ProjectStorageWatcher`, exposed through `ProjectEventsService`)
 - web app entry: `src/web/app/App.tsx`
 - graph panel: `src/web/app/components/GraphsPanel.tsx`
 
@@ -126,7 +126,7 @@ The change feed pushes storage changes to the browser.
 
 Server side (`ProjectChangeFeed`):
 
-- subscribes to the storage change watcher (`storage.subscribeToProjectChanges`), which uses `fs.watch` and falls back to polling every 2 seconds;
+- subscribes to project change events via `ProjectEventsService.subscribe()`; the storage watcher uses `fs.watch` and falls back to polling every 2 seconds;
 - fingerprints each project JSON file by `mtimeMs:size`, ignores temporary dot-prefixed files and non-`.json` files;
 - debounces per project for 200 ms, then broadcasts `project-changed` with `{ projectId, updatedAt }`;
 - sends `hello` with the server time to every new client, a `: ping` comment every 20 seconds, and `retry: 3000` on connect.

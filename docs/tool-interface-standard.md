@@ -308,4 +308,5 @@ Notes:
 - tool exports: `src/mcp/tools/index.ts`
 - MCP resources, resource templates and prompts: `docs/mcp-surface.md`
 - data model: `src/models/` (re-exported from `src/models/index.ts`)
+- services: `src/services/` (business logic called by the tools)
 - architecture overview: `docs/architecture.md`
