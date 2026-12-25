@@ -36,7 +36,7 @@ function resolveAppPath(): string {
   for (const { path: candidatePath, source } of candidates) {
     const indexPath = path.join(candidatePath, 'index.html');
     if (existsSync(indexPath)) {
-      console.error(`[roadmap-skill] Static files found at: ${candidatePath} (via ${source})`);
+      console.error(`[roadmap-mcp] Static files found at: ${candidatePath} (via ${source})`);
       return candidatePath;
     }
   }
@@ -75,7 +75,7 @@ function normalizeRepositoryUrl(repository: string | undefined): string | null {
 function resolveAppMetadata(): { version: string; repositoryUrl: string } {
   const fallback = {
     version: '0.0.0',
-    repositoryUrl: 'https://github.com/shiquda/roadmap-skill',
+    repositoryUrl: 'https://github.com/gershuk/Roadmap-mcp',
   };
 
   const candidates: string[] = [];
@@ -664,7 +664,7 @@ export function createServer(port: number = 7860): Promise<Server> {
     app.get('/api/backup', async (_req, res) => {
       try {
         const backup = await storage.exportAllData();
-        const filename = `roadmap-skill-backup-${new Date().toISOString().split('T')[0]}.json`;
+        const filename = `roadmap-mcp-backup-${new Date().toISOString().split('T')[0]}.json`;
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.json(backup);
@@ -711,7 +711,7 @@ export function createServer(port: number = 7860): Promise<Server> {
     server.once('listening', () => {
       changeFeed.start();
       void storage.migrateTaskDescriptions().catch((error) => {
-        console.error('[roadmap-skill] Failed to migrate task descriptions:', error);
+        console.error('[roadmap-mcp] Failed to migrate task descriptions:', error);
       });
       const address = server.address();
       const boundPort = address && typeof address === 'object' ? address.port : port;

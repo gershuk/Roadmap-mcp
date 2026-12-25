@@ -7,7 +7,7 @@
 
 ## Resolving the project
 
-Call `resolve_project` with the working directory first: it walks up the folder tree and reads the nearest `.roadmap-skill.json` marker (nested markers win over parent folders). `link_workspace` writes or replaces a marker for a folder.
+Call `resolve_project` with the working directory first: it walks up the folder tree and reads the nearest `.roadmap-mcp.json` marker (nested markers win over parent folders). `link_workspace` writes or replaces a marker for a folder.
 
 ## Start with context
 

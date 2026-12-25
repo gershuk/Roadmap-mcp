@@ -140,7 +140,7 @@ function resolveServerVersion(): string {
 export function createServer(): Server {
 	const server = new Server(
 		{
-			name: "roadmap-skill",
+			name: "roadmap-mcp",
 			version: resolveServerVersion(),
 		},
 		{
@@ -282,12 +282,12 @@ export async function startServer(): Promise<void> {
 	const server = createServer();
 	const transport = new StdioServerTransport();
 
-	console.error("Roadmap Skill MCP Server starting...");
+	console.error("Roadmap-mcp Server starting...");
 
 	try {
 		await storage.migrateTaskDescriptions();
 		await server.connect(transport);
-		console.error("Roadmap Skill MCP Server connected and ready");
+		console.error("Roadmap-mcp Server connected and ready");
 	} catch (error) {
 		console.error("Failed to start server:", error);
 		throw error;

@@ -13,7 +13,7 @@ describe('TagService', () => {
   let tempDir: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-tag-service-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-tag-service-test-'));
     const { storage } = await import('../../src/storage/index.js');
     Object.defineProperty(storage, 'storageDir', {
       value: tempDir,

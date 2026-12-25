@@ -20,7 +20,7 @@ describe('dependency view layout tool and read-only built-in templates', () => {
   let tempDir: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-layout-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-layout-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: join(tempDir, 'projects'),
       writable: true,

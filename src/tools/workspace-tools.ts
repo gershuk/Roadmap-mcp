@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { storage } from '../storage/index.js';
 
-export const PROJECT_MARKER_FILE = '.roadmap-skill.json';
+export const PROJECT_MARKER_FILE = '.roadmap-mcp.json';
 
 interface ProjectMarker {
   projectId: string;

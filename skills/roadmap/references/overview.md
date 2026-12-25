@@ -1,8 +1,8 @@
-# Roadmap Skill Overview
+# Roadmap-mcp Overview
 
 ## What this MCP provides
 
-roadmap-skill is an MCP server for local roadmap management. Its capabilities are already described inside the MCP, but the high-level model is:
+Roadmap-mcp is an MCP server for local roadmap management. Its capabilities are already described inside the MCP, but the high-level model is:
 
 - prompts for higher-level workflows
 - resources for read-only project context
@@ -54,11 +54,11 @@ Resource listings return concrete URIs for the projects and dependency views tha
 
 ## Workspace markers
 
-A repository or folder can carry a `.roadmap-skill.json` marker with the project id. `resolve_project` walks up from a folder to the nearest marker (nested markers win over parent folders) and returns the project, while `link_workspace` writes or replaces a marker.
+A repository or folder can carry a `.roadmap-mcp.json` marker with the project id. `resolve_project` walks up from a folder to the nearest marker (nested markers win over parent folders) and returns the project, while `link_workspace` writes or replaces a marker.
 
 Default scope: work only with the project resolved from the marker; other projects are touched only when the user explicitly asks to work across projects.
 
-Hard rule: use roadmap-skill only in a folder that resolves to a marker. If `resolve_project` finds no marker, do not use the MCP at all (no tools, prompts or resources) and tell the user the folder is not linked; the only exception is an explicit user request to create or link a project for that folder.
+Hard rule: use Roadmap-mcp only in a folder that resolves to a marker. If `resolve_project` finds no marker, do not use the MCP at all (no tools, prompts or resources) and tell the user the folder is not linked; the only exception is an explicit user request to create or link a project for that folder.
 
 ## Core execution tools
 

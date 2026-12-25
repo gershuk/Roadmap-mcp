@@ -764,7 +764,7 @@ const App: React.FC = () => {
       const a = document.createElement('a');
       const date = new Date().toISOString().split('T')[0];
       a.href = url;
-      a.download = `roadmap-skill-backup-${date}.json`;
+      a.download = `roadmap-mcp-backup-${date}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

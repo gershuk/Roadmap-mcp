@@ -9,7 +9,7 @@ Use this skill for the local browser workspace only.
 
 ## Prerequisite
 
-Use this skill only in a folder linked to a roadmap project: `resolve_project` must find a `.roadmap-skill.json` marker in the working directory or its parents. If no marker exists, do not use the roadmap-skill MCP at all and tell the user the folder is not linked.
+Use this skill only in a folder linked to a roadmap project: `resolve_project` must find a `.roadmap-mcp.json` marker in the working directory or its parents. If no marker exists, do not use the Roadmap-mcp server at all and tell the user the folder is not linked.
 
 ## Scope
 

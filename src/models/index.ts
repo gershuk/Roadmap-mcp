@@ -1,5 +1,5 @@
 /**
- * Data models for Roadmap Skill MCP Server
+ * Data models for Roadmap-mcp Server
  * All dates are stored as ISO 8601 strings
  */
 

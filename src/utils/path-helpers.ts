@@ -5,17 +5,17 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 /**
- * Get the storage directory for roadmap-skill projects
- * Returns: ~/.roadmap-skill/projects
+ * Get the storage directory for Roadmap-mcp projects
+ * Returns: ~/.roadmap-mcp/projects
  */
 export function getStorageDir(): string {
   const homeDir = os.homedir();
-  return path.join(homeDir, '.roadmap-skill', 'projects');
+  return path.join(homeDir, '.roadmap-mcp', 'projects');
 }
 
 /**
  * Get the directory that holds user templates
- * Returns: ~/.roadmap-skill/templates
+ * Returns: ~/.roadmap-mcp/templates
  */
 export function getUserTemplatesDir(storageDir: string = getStorageDir()): string {
   return path.join(path.dirname(path.resolve(storageDir)), 'templates');

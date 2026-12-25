@@ -30,7 +30,7 @@ describe('MCP resources and prompts surface', () => {
   let secondTaskId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-mcp-surface-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-mcp-surface-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: join(tempDir, 'projects'),
       writable: true,

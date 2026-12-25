@@ -22,7 +22,7 @@ describe('Web Server API', () => {
   let projectId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-web-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-web-test-'));
 
     const { storage } = await import('../../src/storage/index.js');
     Object.defineProperty(storage, 'storageDir', { value: tempDir, writable: true, configurable: true });
@@ -68,7 +68,7 @@ describe('Web Server API', () => {
       const data = await res.json() as { version: string; repositoryUrl: string };
       expect(data.version).toBe(packageMetadata.version);
       expect(data.version).not.toBe('0.0.0');
-      expect(data.repositoryUrl).toContain('github.com/shiquda/roadmap-skill');
+      expect(data.repositoryUrl).toContain('github.com/gershuk/Roadmap-mcp');
     });
   });
 

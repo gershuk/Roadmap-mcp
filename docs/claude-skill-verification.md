@@ -1,6 +1,6 @@
 # Claude Skill Verification
 
-This repository includes `scripts/verify-claude-roadmap-skill.mjs` for end-to-end verification of the local roadmap MCP plus the project-installed roadmap skills when driven by a real local Claude Code instance.
+This repository includes `scripts/verify-claude-roadmap-mcp.mjs` for end-to-end verification of the local roadmap MCP plus the project-installed roadmap skills when driven by a real local Claude Code instance.
 
 The current flow is not just a smoke test. It exercises a broad CRUD-oriented scenario across the core roadmap capabilities.
 
@@ -70,7 +70,7 @@ When the script runs, it prints an artifact root directory under the system temp
 - `artifacts/claude-debug.log` - Claude debug log for skill-loading and MCP connection evidence
 - `artifacts/prompt.txt` - exact verification prompt used for the run
 - `artifacts/mcp-config.json` - isolated MCP configuration used for the Claude process
-- `server-home/.roadmap-skill/projects/*.json` - the isolated roadmap data written by the MCP subprocess
+- `server-home/.roadmap-mcp/projects/*.json` - the isolated roadmap data written by the MCP subprocess
 
 The event stream should now show both roadmap MCP calls and two `Bash` invocations for the backup export/import round-trip.
 

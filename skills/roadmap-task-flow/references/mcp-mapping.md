@@ -11,7 +11,7 @@
 
 ## Resolving the project
 
-- `resolve_project` with the working directory reads the nearest `.roadmap-skill.json` marker and returns the project; use it before `list_projects` guessing.
+- `resolve_project` with the working directory reads the nearest `.roadmap-mcp.json` marker and returns the project; use it before `list_projects` guessing.
 - `link_workspace` writes or replaces that marker for a folder.
 
 ## Useful read-only resources
@@ -54,7 +54,7 @@
 
 ## Task templates
 
-Task templates are reusable markdown bodies stored in `~/.roadmap-skill/task-templates/` next to built-in templates.
+Task templates are reusable markdown bodies stored in `~/.roadmap-mcp/task-templates/` next to built-in templates.
 
 - `list_task_templates` and `get_task_template` to inspect available templates.
 - `create_task_template` to save or overwrite a reusable template (`name`, `description`, optional `title` and `priority`).

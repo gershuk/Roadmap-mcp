@@ -30,8 +30,8 @@ type ProjectMutationResult<T> = {
 const INVALID_PROJECT_ID_SEGMENTS = ['..', '/', '\\', ':', '\0'];
 
 /**
- * Storage class for managing roadmap-skill projects
- * Projects are stored as individual JSON files in ~/.roadmap-skill/projects/
+ * Storage class for managing roadmap-mcp projects
+ * Projects are stored as individual JSON files in ~/.roadmap-mcp/projects/
  */
 export class ProjectStorage {
   private storageDir: string;

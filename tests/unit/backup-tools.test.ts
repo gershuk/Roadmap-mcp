@@ -13,7 +13,7 @@ describe('backup tools', () => {
   let projectId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-backup-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-backup-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: join(tempDir, 'projects'),
       writable: true,

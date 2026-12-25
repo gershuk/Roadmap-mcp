@@ -44,7 +44,7 @@ describe('ProjectChangeFeed', () => {
   let client: ReturnType<typeof createFakeClient>;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-feed-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-feed-test-'));
     feed = new ProjectChangeFeed(() => tempDir);
     client = createFakeClient();
     feed.registerClient(client.req as unknown as Request, client.res as unknown as Response);

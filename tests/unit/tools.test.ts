@@ -67,7 +67,7 @@ describe('Tools', () => {
   let originalStorageDir: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-tools-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-tools-test-'));
     testStorage = new TestableStorage(tempDir);
 
     const { getStorageDir } = await import('../../src/utils/path-helpers.js');

@@ -396,7 +396,7 @@ function extractStructuredOutput(events) {
 }
 
 async function loadProjectStorage(tempStorageHome) {
-  const storageDir = path.join(tempStorageHome, '.roadmap-skill', 'projects');
+  const storageDir = path.join(tempStorageHome, '.roadmap-mcp', 'projects');
   if (!await exists(storageDir)) {
     return { storageDir, projects: [], taskTemplateNames: [] };
   }
@@ -623,7 +623,7 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const marker = createMarker();
-  const projectName = `Roadmap Skill Verification ${marker}`;
+  const projectName = `Roadmap-mcp Verification ${marker}`;
   const viewName = `Verification View ${marker}`;
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'roadmap-claude-verify-'));
   const workspaceDir = path.join(tempRoot, 'workspace');

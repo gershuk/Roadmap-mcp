@@ -4,7 +4,7 @@ import type {
 } from '@modelcontextprotocol/sdk/types.js';
 
 /**
- * Curated Prompts - Help Agents use Roadmap Skill more intelligently
+ * Curated Prompts - Help Agents use Roadmap-mcp more intelligently
  */
 export const projectPrompts: Prompt[] = [
   {
@@ -63,7 +63,7 @@ export const projectPrompts: Prompt[] = [
   },
   {
     name: 'open-web-ui',
-    description: 'Open the web visualization interface for the roadmap skill',
+    description: 'Open the web visualization interface for the Roadmap-mcp server',
     arguments: [
       {
         name: 'port',
@@ -165,7 +165,7 @@ export function getRecommendNextTasksPrompt(projectId?: string, limit?: string):
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 - If limit is provided and valid, return that many recommendations.
 - If limit is not provided or invalid, default to 3 recommendations.
 
@@ -248,7 +248,7 @@ export function getAutoPrioritizePrompt(projectId?: string): GetPromptResult {
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## Priority Adjustment Rules:
 
@@ -327,7 +327,7 @@ export function getEnhanceTaskDetailsPrompt(taskId: string): GetPromptResult {
 
 ## Workspace prerequisite
 
-Use roadmap-skill only in a folder linked to a roadmap project: call resolve_project with your working directory first. If no .roadmap-skill.json marker is found, stop and tell the user this folder is not linked to a roadmap project.
+Use Roadmap-mcp only in a folder linked to a roadmap project: call resolve_project with your working directory first. If no .roadmap-mcp.json marker is found, stop and tell the user this folder is not linked to a roadmap project.
 
 ## Rules
 
@@ -397,7 +397,7 @@ export function getQuickCapturePrompt(idea: string, projectId?: string): GetProm
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## [Non-intrusive task] Pause your current work briefly to complete this quick capture, then let the user know it's done and resume what you were doing.
 
@@ -512,7 +512,7 @@ export function getOpenWebUIPrompt(port?: string): GetPromptResult {
 - If port is provided and valid, call the open_web_interface tool with that port.
 - If port is not provided or invalid, call the open_web_interface tool with its default behavior.
 
-Launch the roadmap-skill web visualization interface now.`,
+Launch the Roadmap-mcp web visualization interface now.`,
         },
       },
     ],
@@ -542,7 +542,7 @@ export function getBuildPlanningViewPrompt(projectId?: string, focus?: string): 
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 - If focus is provided, use it as the slice to visualize (for example "release 1.0", "auth work", "near-term work").
 - If focus is not provided, derive the slice from the conversation; if it is still unclear, ask one short question before creating the view.
 
@@ -604,7 +604,7 @@ export function getRefinePlanningViewPrompt(projectId?: string, viewId?: string)
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 - If viewId is provided, use that view if it exists; if it does not exist, tell the user clearly.
 - If viewId is not provided, list the project views with list_dependency_views and pick the most relevant one. If the project has no views yet, say so and suggest creating one.
 
@@ -713,7 +713,7 @@ export function getSplitTaskPrompt(projectId?: string, taskId?: string): GetProm
 ## Argument Handling Rules
 - If taskId is missing or the task does not exist, tell the user clearly.
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-skill.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any roadmap-skill tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## When to split
 

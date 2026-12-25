@@ -19,7 +19,7 @@ function resolveBackupFilePath(storageDir: string, outputPath?: string): string 
   }
 
   const date = new Date().toISOString().split('T')[0];
-  return path.join(storageDir, 'backups', `roadmap-skill-backup-${date}.json`);
+  return path.join(storageDir, 'backups', `roadmap-mcp-backup-${date}.json`);
 }
 
 function isBackupPayload(value: unknown): value is BackupPayload {

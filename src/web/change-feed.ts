@@ -45,7 +45,7 @@ export class ProjectChangeFeed {
     try {
       fs.mkdirSync(directory, { recursive: true });
     } catch (error) {
-      console.error('[roadmap-skill] Failed to prepare storage directory for watching:', error);
+      console.error('[roadmap-mcp] Failed to prepare storage directory for watching:', error);
     }
 
     this.primeFingerprints(directory);

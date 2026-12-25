@@ -26,4 +26,4 @@ Use planning views to represent:
 
 The model does not provide a first-class phase or bucket field for near-term versus future work. That distinction is usually expressed by creating separate named planning views and writing clear descriptions or node notes.
 
-Do not imply that roadmap-skill has a dedicated built-in phase model unless the MCP itself adds one later.
+Do not imply that Roadmap-mcp has a dedicated built-in phase model unless the MCP itself adds one later.

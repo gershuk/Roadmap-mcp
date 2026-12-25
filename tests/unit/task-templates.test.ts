@@ -21,7 +21,7 @@ describe('task templates', () => {
   let projectId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-task-templates-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-task-templates-test-'));
     storageDir = join(tempDir, 'projects');
     Object.defineProperty(storage, 'storageDir', { value: storageDir, writable: true, configurable: true });
     await storage.ensureDirectory();

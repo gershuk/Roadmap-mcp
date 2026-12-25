@@ -1,5 +1,5 @@
 {
-  "name": "roadmap-skill",
+  "name": "roadmap-mcp",
   "version": "0.4.0",
   "description": "A MCP server for project roadmap management with task tracking, tagging, and web visualization",
   "type": "module",
@@ -13,9 +13,9 @@
     "dev:server": "node dist/web/server.js 7863",
     "dev:full": "npm run build && concurrently \"npm run dev:server\" \"npm run dev:web\"",
     "inspector": "npm run build && npx -y @modelcontextprotocol/inspector node dist/index.js",
-    "verify:claude-skill": "node scripts/verify-claude-roadmap-skill.mjs",
-    "verify:claude-skill:core": "node scripts/verify-claude-roadmap-skill.mjs --mode core",
-    "verify:claude-skill:extended": "node scripts/verify-claude-roadmap-skill.mjs --mode extended",
+    "verify:claude-skill": "node scripts/verify-claude-roadmap-mcp.mjs",
+    "verify:claude-skill:core": "node scripts/verify-claude-roadmap-mcp.mjs --mode core",
+    "verify:claude-skill:extended": "node scripts/verify-claude-roadmap-mcp.mjs --mode extended",
     "test": "vitest",
     "test:unit": "vitest run tests/unit",
     "typecheck": "tsc --noEmit"
@@ -31,16 +31,19 @@
     "task-management",
     "kanban"
   ],
-  "author": "shiquda",
+  "author": "Vladislav Gershuk (https://github.com/gershuk)",
+  "contributors": [
+    "shiquda (https://github.com/shiquda)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shiquda/roadmap-skill.git"
+    "url": "https://github.com/gershuk/Roadmap-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/shiquda/roadmap-skill/issues"
+    "url": "https://github.com/gershuk/Roadmap-mcp/issues"
   },
-  "homepage": "https://github.com/shiquda/roadmap-skill#readme",
+  "homepage": "https://github.com/gershuk/Roadmap-mcp#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
     "@xyflow/react": "12.10.1",
@@ -69,8 +72,8 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "roadmap-skill": "./dist/index.js",
-    "roadmap-skill-web": "./dist/web/server.js"
+    "roadmap-mcp": "./dist/index.js",
+    "roadmap-mcp-web": "./dist/web/server.js"
   },
   "files": [
     "dist/",

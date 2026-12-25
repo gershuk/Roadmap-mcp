@@ -54,7 +54,7 @@ describe('dependency view tool read model', () => {
   let testStorage: TestableStorage;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-dependency-view-read-model-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-dependency-view-read-model-'));
     testStorage = new TestableStorage(tempDir);
 
     const { storage } = await import('../../src/storage/index.js');

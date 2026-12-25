@@ -25,7 +25,7 @@ describe('dependency view project isolation', () => {
   let viewB: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-view-isolation-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-view-isolation-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: join(tempDir, 'projects'),
       writable: true,

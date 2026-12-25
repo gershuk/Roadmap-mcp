@@ -17,7 +17,7 @@ describe('ProjectStorage', () => {
   let tempDir: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: tempDir,
       writable: true,

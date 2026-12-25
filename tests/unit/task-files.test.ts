@@ -21,7 +21,7 @@ describe('task description files', () => {
   let projectId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-task-files-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-task-files-test-'));
     Object.defineProperty(storage, 'storageDir', { value: tempDir, writable: true, configurable: true });
     await storage.ensureDirectory();
 

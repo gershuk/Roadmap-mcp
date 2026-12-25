@@ -18,7 +18,7 @@ describe('graph node fields through MCP tools', () => {
   let projectId: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-skill-graph-node-fields-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-graph-node-fields-'));
     Object.defineProperty(storage, 'storageDir', { value: join(tempDir, 'projects'), writable: true, configurable: true });
     await storage.ensureDirectory();
 

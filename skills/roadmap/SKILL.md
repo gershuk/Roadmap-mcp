@@ -1,23 +1,23 @@
 ---
 name: roadmap
-description: Introduces roadmap-skill and routes roadmap work to the right workflow. Use when the user needs brief context about roadmap-skill, or wants help deciding between backlog task flow, planning views, and the web workspace.
+description: Introduces Roadmap-mcp and routes roadmap work to the right workflow. Use when the user needs brief context about Roadmap-mcp, or wants help deciding between backlog task flow, planning views, and the web workspace.
 ---
 
-# Roadmap Skill
+# Roadmap-mcp
 
-Use this skill as the lightweight entry point for roadmap-skill.
+Use this skill as the lightweight entry point for Roadmap-mcp.
 
-## What roadmap-skill is
+## What Roadmap-mcp is
 
-`roadmap-skill` is a local-first roadmap MCP for managing projects, tasks, tags, planning views, and a browser-based workspace. The MCP already contains the detailed tool, prompt, and resource descriptions, so this skill should stay brief and focus on routing.
+`roadmap-mcp` is a local-first roadmap MCP for managing projects, tasks, tags, planning views, and a browser-based workspace. The MCP already contains the detailed tool, prompt, and resource descriptions, so this skill should stay brief and focus on routing.
 
 ## Hard rule: linked workspaces only
 
-Use this MCP only in a folder that is linked to a roadmap project — that is, a `.roadmap-skill.json` marker exists in the folder or in one of its parent folders.
+Use this MCP only in a folder that is linked to a roadmap project — that is, a `.roadmap-mcp.json` marker exists in the folder or in one of its parent folders.
 
 1. Call `resolve_project` with the working directory first.
-2. Marker found: work normally with roadmap-skill tools, prompts and resources.
-3. No marker found: do not use roadmap-skill at all this session — no tool calls, prompts or resources. Tell the user the folder is not linked to a roadmap project and stop.
+2. Marker found: work normally with Roadmap-mcp tools, prompts and resources.
+3. No marker found: do not use Roadmap-mcp at all this session — no tool calls, prompts or resources. Tell the user the folder is not linked to a roadmap project and stop.
 
 Only exception: when the user explicitly asks to create or link a roadmap project for the folder, you may call `list_projects` and `link_workspace` (or `create_project`) to create the marker; after that the normal rule applies.
 
@@ -32,11 +32,11 @@ Project scope: work only with the project resolved from the marker. Do not list,
 
 ## Resolving the project
 
-The roadmap project for a workspace folder is stored in a `.roadmap-skill.json` marker: `{ "projectId": "proj_…" }`. It can live in the repo root or in a subfolder; resolution walks up from the working directory and the nearest marker wins, so a subfolder marker overrides a parent one.
+The roadmap project for a workspace folder is stored in a `.roadmap-mcp.json` marker: `{ "projectId": "proj_…" }`. It can live in the repo root or in a subfolder; resolution walks up from the working directory and the nearest marker wins, so a subfolder marker overrides a parent one.
 
 - Call `resolve_project` with the working directory before guessing from names.
 - Use `link_workspace` to create or replace a marker for a folder.
-- If no marker exists, do not use roadmap-skill at all (see the hard rule above); only link the folder when the user explicitly asks for it.
+- If no marker exists, do not use Roadmap-mcp at all (see the hard rule above); only link the folder when the user explicitly asks for it.
 
 ## Default approach
 
