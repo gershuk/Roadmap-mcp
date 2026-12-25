@@ -31,10 +31,10 @@ export function resolveBuiltinMcpDefaultDirs(): string[] {
 
 /**
  * Resolve candidate directories with built-in templates shipped with the package
- * (project and task templates live in templates/)
+ * (project and task templates live in src/services/builtin-templates/)
  */
 export function resolveBuiltinTemplateDirs(): string[] {
-  return resolvePackageDirs('templates');
+  return resolvePackageDirs('src', 'services', 'builtin-templates');
 }
 
 /**

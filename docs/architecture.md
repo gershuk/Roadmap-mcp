@@ -37,6 +37,7 @@ Roadmap-mcp/
 │   │   └── defaults/                  # built-in MCP prompt and resource definitions: prompts/ and resources/
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
+│   │   └── builtin-templates/         # built-in templates: project/ (project templates) and task/ (task templates)
 │   ├── storage/                       # project JSON storage, task markdown files, task templates
 │   ├── web/
 │   │   ├── server.ts                  # Express app factory: REST API, SSE feed, static web app
@@ -44,7 +45,6 @@ Roadmap-mcp/
 │   │   ├── change-feed.ts             # storage watcher broadcasting project change events
 │   │   └── app/                       # React web app (Kanban, Graph view, modals)
 │   └── utils/                         # path and file helpers
-├── templates/                         # built-in templates: project/ (project templates) and task/ (task templates)
 ├── skills/                            # agent skill pack (distributed through git)
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
@@ -118,8 +118,8 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ### Templates and defaults
 
-- Built-in project templates: `templates/project/ai-project.json`, `mobile-app.json`, `web-app.json`.
-- Built-in task templates: `templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
+- Built-in project templates: `src/services/builtin-templates/project/ai-project.json`, `mobile-app.json`, `web-app.json`.
+- Built-in task templates: `src/services/builtin-templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
 - Built-in prompts: `src/mcp/defaults/prompts/<name>.json` with `name`, `order`, `description`, `resultDescription`, `arguments` and the `template` text.
 - Built-in resource definitions: `src/mcp/defaults/resources/<id>.json` with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`, `name`, `description`, `defaults`).
 - User templates live in the storage tree (`~/.roadmap-mcp/templates/`, `~/.roadmap-mcp/task-templates/`) and never override built-in names.
@@ -213,7 +213,7 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 - `npm run build` runs `tsup` (one bundle: `src/index.ts` → `dist/index.js`, ESM, `es2022`, sourcemaps) and `vite build` (web app → `dist/web/app`).
 - Runtime files needed by the server: `dist/`, `templates/` (built-in project and task templates) and `src/mcp/defaults/` (prompt and resource definitions); `package.json` for the reported version.
 - The package is private: it is not published to npm.
-- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/index.js`.
+- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/services/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/index.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
 - CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, followed by a `docker build` job.
 
@@ -226,7 +226,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 - **New tool:** add a module in `src/mcp/tools/`, export it from `src/mcp/tools/index.ts`, add it to `allTools` in `src/mcp/tools/tool-registry.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
 - **New resource:** add a JSON file to `src/mcp/defaults/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/mcp/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
 - **New prompt:** add a JSON file to `src/mcp/defaults/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
-- **New built-in template:** add a JSON file under `templates/project/` or `templates/task/`; built-in names stay reserved.
+- **New built-in template:** add a JSON file under `src/services/builtin-templates/project/` or `src/services/builtin-templates/task/`; built-in names stay reserved.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 
 ## Canonical Entry Points
