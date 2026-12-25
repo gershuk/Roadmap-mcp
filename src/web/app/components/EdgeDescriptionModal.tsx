@@ -57,7 +57,7 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description }),
       });
-      const payload = await res.json() as { success?: boolean; data?: unknown; error?: string };
+      const payload = (await res.json()) as { success?: boolean; data?: unknown; error?: string };
 
       if (!res.ok || !payload.success) {
         setError(payload.error ?? 'Failed to save edge description');
@@ -73,10 +73,7 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
         className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}

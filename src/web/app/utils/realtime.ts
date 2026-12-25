@@ -14,10 +14,7 @@ interface ProjectChangedPayload {
  * Subscribe to server-side project changes over SSE.
  * Falls back to polling when the stream cannot be established.
  */
-export function useProjectEvents(
-  projectId: string | null,
-  onProjectChanged: (projectId: string) => void
-): RealtimeStatus {
+export function useProjectEvents(projectId: string | null, onProjectChanged: (projectId: string) => void): RealtimeStatus {
   const [status, setStatus] = useState<RealtimeStatus>('connecting');
   const projectIdRef = useRef(projectId);
   const handlerRef = useRef(onProjectChanged);

@@ -7,20 +7,9 @@ import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTagTool } from '../../src/tools/tag-tools.js';
 import { createTaskTool, updateTaskTool } from '../../src/tools/task-tools.js';
-import {
-  addDependencyViewEdgeTool,
-  addTaskTool,
-  createDependencyViewTool,
-} from '../../src/tools/dependency-view-tools.js';
-import {
-  getAllPrompts,
-  getPromptByName,
-} from '../../src/prompts/index.js';
-import {
-  getAllResourceTemplates,
-  getAllResources,
-  handleResourceRequest,
-} from '../../src/resources/index.js';
+import { addDependencyViewEdgeTool, addTaskTool, createDependencyViewTool } from '../../src/tools/dependency-view-tools.js';
+import { getAllPrompts, getPromptByName } from '../../src/prompts/index.js';
+import { getAllResourceTemplates, getAllResources, handleResourceRequest } from '../../src/resources/index.js';
 
 describe('MCP resources and prompts surface', () => {
   let tempDir: string;
@@ -49,7 +38,13 @@ describe('MCP resources and prompts surface', () => {
     projectId = projectResult.data.id;
 
     const firstTask = await createTaskTool.execute({ projectId, title: 'First', description: 'First task', priority: 'medium', tags: [] });
-    const secondTask = await createTaskTool.execute({ projectId, title: 'Second', description: 'Second task', priority: 'medium', tags: [] });
+    const secondTask = await createTaskTool.execute({
+      projectId,
+      title: 'Second',
+      description: 'Second task',
+      priority: 'medium',
+      tags: [],
+    });
     expect(firstTask.success && secondTask.success).toBe(true);
     if (!firstTask.success || !secondTask.success) return;
     firstTaskId = firstTask.data.id;

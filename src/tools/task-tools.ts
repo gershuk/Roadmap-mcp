@@ -60,7 +60,8 @@ function buildProjectDependencyIndex(projectData: ProjectData): Map<string, Task
 }
 export const createTaskTool = {
   name: 'create_task',
-  description: 'Create a new task in a project. The description is the markdown body of the task file that is written to the project task folder; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
+  description:
+    'Create a new task in a project. The description is the markdown body of the task file that is written to the project task folder; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     title: z.string().min(1, 'Task title is required'),
@@ -68,7 +69,10 @@ export const createTaskTool = {
     status: TaskStatusEnum.default('todo'),
     priority: TaskPriorityEnum.default('medium'),
     tags: z.array(z.string()).default([]),
-    dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    dueDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     assignee: z.string().optional(),
     verbose: z.boolean().optional(),
   }),
@@ -102,15 +106,22 @@ export const createTaskTool = {
 
 export const listTasksTool = {
   name: 'list_tasks',
-  description: 'List tasks with optional filters. By default, completed (done) tasks are excluded. Set includeCompleted=true to include them. Without projectId tasks from all projects are returned. Every task carries ready (not done and nothing blocks it) and blockedBy (IDs of unfinished tasks that block it, computed from the project dependency views); set readyOnly=true to return only ready tasks. Returns summaries by default; set verbose=true for full task data.',
+  description:
+    'List tasks with optional filters. By default, completed (done) tasks are excluded. Set includeCompleted=true to include them. Without projectId tasks from all projects are returned. Every task carries ready (not done and nothing blocks it) and blockedBy (IDs of unfinished tasks that block it, computed from the project dependency views); set readyOnly=true to return only ready tasks. Returns summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().optional(),
     status: TaskStatusEnum.optional(),
     priority: TaskPriorityEnum.optional(),
     tags: z.array(z.string()).optional(),
     assignee: z.string().optional(),
-    dueBefore: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    dueAfter: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    dueBefore: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    dueAfter: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     includeCompleted: z.boolean().optional(),
     readyOnly: z.boolean().optional(),
     verbose: z.boolean().optional(),
@@ -200,7 +211,8 @@ export const getTaskTool = {
 
 export const updateTaskTool = {
   name: 'update_task',
-  description: 'Update an existing task. The description is the full markdown body of the task file and replaces the file content; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
+  description:
+    'Update an existing task. The description is the full markdown body of the task file and replaces the file content; keep the task atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification. tags must be existing tag IDs from the same project. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
@@ -209,7 +221,11 @@ export const updateTaskTool = {
     status: TaskStatusEnum.optional(),
     priority: TaskPriorityEnum.optional(),
     tags: z.array(z.string()).optional(),
-    dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+    dueDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .nullable(),
     assignee: z.string().optional().nullable(),
     verbose: z.boolean().optional(),
   }),
@@ -259,7 +275,8 @@ export const deleteTaskTool = {
 
 export const batchUpdateTasksTool = {
   name: 'batch_update_tasks',
-  description: 'Update multiple tasks at once. tags must be existing tag IDs from the same project. Returns summaries by default; set verbose=true for full task data.',
+  description:
+    'Update multiple tasks at once. tags must be existing tag IDs from the same project. Returns summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     taskIds: z.array(z.string()).min(1, 'At least one task ID is required'),
@@ -287,9 +304,7 @@ export const batchUpdateTasksTool = {
     return {
       success: true,
       data: {
-        updatedTasks: verbose
-          ? result.data.updatedTasks
-          : result.data.updatedTasks.map(toTaskSummary),
+        updatedTasks: verbose ? result.data.updatedTasks : result.data.updatedTasks.map(toTaskSummary),
         updatedCount: result.data.updatedCount,
         notFoundIds: result.data.notFoundIds,
       },

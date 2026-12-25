@@ -5,19 +5,8 @@
 
 import type { ProjectData, Task, TaskStatus } from '../models/index.js';
 import { storage } from '../storage/index.js';
-import {
-  deleteTaskFile,
-  normalizeTaskDescription,
-  summarizeTaskDescription,
-  writeTaskFile,
-} from '../storage/task-files.js';
-import type {
-  ServiceResult,
-  CreateTaskData,
-  UpdateTaskData,
-  BatchUpdateTaskData,
-  BatchUpdateResult,
-} from './types.js';
+import { deleteTaskFile, normalizeTaskDescription, summarizeTaskDescription, writeTaskFile } from '../storage/task-files.js';
+import type { ServiceResult, CreateTaskData, UpdateTaskData, BatchUpdateTaskData, BatchUpdateResult } from './types.js';
 
 /**
  * Generate a unique task ID
@@ -94,12 +83,7 @@ export const TaskService = {
         const now = new Date().toISOString();
         const taskId = generateTaskId();
         const descriptionContent = normalizeTaskDescription(data.title, data.description);
-        const descriptionPath = await writeTaskFile(
-          storage.getStorageDir(),
-          projectId,
-          taskId,
-          descriptionContent
-        );
+        const descriptionPath = await writeTaskFile(storage.getStorageDir(), projectId, taskId, descriptionContent);
         createdTaskId = taskId;
         const status = data.status ?? 'todo';
 
@@ -200,11 +184,7 @@ export const TaskService = {
    * @param data - Task update data
    * @returns The updated task or error
    */
-  async update(
-    projectId: string,
-    taskId: string,
-    data: UpdateTaskData
-  ): Promise<ServiceResult<Task>> {
+  async update(projectId: string, taskId: string, data: UpdateTaskData): Promise<ServiceResult<Task>> {
     try {
       const result = await storage.mutateProject<ServiceResult<Task>>(projectId, async (projectData) => {
         const taskIndex = projectData.tasks.findIndex((t) => t.id === taskId);
@@ -248,24 +228,14 @@ export const TaskService = {
         const now = new Date().toISOString();
         const existingTask = projectData.tasks[taskIndex];
         const { description: descriptionContent, ...restData } = data;
-        const completedAt = calculateCompletedAt(
-          existingTask.status,
-          data.status,
-          existingTask.completedAt,
-          now
-        );
+        const completedAt = calculateCompletedAt(existingTask.status, data.status, existingTask.completedAt, now);
 
         let descriptionPath = existingTask.description;
         let summary = existingTask.summary;
 
         if (descriptionContent !== undefined) {
           const content = normalizeTaskDescription(existingTask.title, descriptionContent);
-          descriptionPath = await writeTaskFile(
-            storage.getStorageDir(),
-            projectId,
-            taskId,
-            content
-          );
+          descriptionPath = await writeTaskFile(storage.getStorageDir(), projectId, taskId, content);
           summary = summarizeTaskDescription(content);
         }
 
@@ -430,11 +400,7 @@ export const TaskService = {
    * @param data - Batch update data
    * @returns Batch update result or error
    */
-  async batchUpdate(
-    projectId: string,
-    taskIds: string[],
-    data: BatchUpdateTaskData
-  ): Promise<ServiceResult<BatchUpdateResult>> {
+  async batchUpdate(projectId: string, taskIds: string[], data: BatchUpdateTaskData): Promise<ServiceResult<BatchUpdateResult>> {
     try {
       const result = await storage.mutateProject<ServiceResult<BatchUpdateResult>>(projectId, async (projectData) => {
         const now = new Date().toISOString();
@@ -481,12 +447,7 @@ export const TaskService = {
             }
           }
 
-          const completedAt = calculateCompletedAt(
-            existingTask.status,
-            data.status,
-            existingTask.completedAt,
-            now
-          );
+          const completedAt = calculateCompletedAt(existingTask.status, data.status, existingTask.completedAt, now);
 
           const updatedTask: Task = {
             ...existingTask,

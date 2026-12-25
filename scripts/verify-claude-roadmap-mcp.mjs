@@ -73,7 +73,18 @@ const reportSchema = {
     planning: {
       type: 'object',
       additionalProperties: false,
-      required: ['viewId', 'viewCreated', 'listed', 'fetched', 'updated', 'temporaryDeleted', 'nodeCount', 'edgeCount', 'readyTaskIds', 'blockedTaskIds'],
+      required: [
+        'viewId',
+        'viewCreated',
+        'listed',
+        'fetched',
+        'updated',
+        'temporaryDeleted',
+        'nodeCount',
+        'edgeCount',
+        'readyTaskIds',
+        'blockedTaskIds',
+      ],
       properties: {
         viewId: { type: ['string', 'null'] },
         viewCreated: { type: 'boolean' },
@@ -194,12 +205,7 @@ async function exists(filePath) {
 }
 
 async function runCommand(command, args, options = {}) {
-  const {
-    cwd = repoRoot,
-    env = process.env,
-    timeoutMs = 120000,
-    stdinText = null,
-  } = options;
+  const { cwd = repoRoot, env = process.env, timeoutMs = 120000, stdinText = null } = options;
 
   return await new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -259,19 +265,17 @@ async function runCommand(command, args, options = {}) {
 }
 
 async function ensureBuild(skipBuild) {
-  if (skipBuild && await exists(distEntry)) {
+  if (skipBuild && (await exists(distEntry))) {
     return;
   }
 
-  if (!skipBuild && await exists(distEntry)) {
+  if (!skipBuild && (await exists(distEntry))) {
     logStep('Using existing build in dist/. Pass --skip-build to avoid this check only.');
     return;
   }
 
   logStep('Building project so Claude can launch the local MCP server...');
-  const buildArgs = process.platform === 'win32'
-    ? [npmCliPath, 'run', 'build']
-    : ['run', 'build'];
+  const buildArgs = process.platform === 'win32' ? [npmCliPath, 'run', 'build'] : ['run', 'build'];
   const result = await runCommand(npmCommand, buildArgs, { timeoutMs: 10 * 60 * 1000 });
   if (result.code !== 0) {
     throw new Error(`Build failed.\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}`);
@@ -320,7 +324,9 @@ function createPrompt({ marker, projectName, viewName, port, mode }) {
   if (mode === 'extended') {
     workflowLines.splice(18, 0, '19. Run get_tasks_by_tag for the updated frontend tag name and confirm it returns tagged tasks.');
     workflowLines.push(`29. Open the local web interface on port ${port}, note the URL, then keep it running for backup testing.`);
-    workflowLines.push(`30. Using Bash, request http://localhost:${port}/api/backup, parse the JSON, and then POST the same JSON back to http://localhost:${port}/api/backup.`);
+    workflowLines.push(
+      `30. Using Bash, request http://localhost:${port}/api/backup, parse the JSON, and then POST the same JSON back to http://localhost:${port}/api/backup.`
+    );
     workflowLines.push('31. Close the local web interface.');
     workflowLines.push('32. Return the final structured output only. If anything fails, mark status as failed and explain it in issues.');
   } else {
@@ -397,7 +403,7 @@ function extractStructuredOutput(events) {
 
 async function loadProjectStorage(tempStorageHome) {
   const storageDir = path.join(tempStorageHome, '.roadmap-mcp', 'projects');
-  if (!await exists(storageDir)) {
+  if (!(await exists(storageDir))) {
     return { storageDir, projects: [], taskTemplateNames: [] };
   }
 
@@ -424,9 +430,7 @@ async function loadProjectStorage(tempStorageHome) {
 function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSkillsDir, promptPort, marker, mode }) {
   const failures = [];
   const toolNames = toolUses.map((toolUse) => toolUse.name);
-  const skillUseInputs = toolUses
-    .filter((toolUse) => toolUse.name === 'Skill')
-    .map((toolUse) => JSON.stringify(toolUse.input ?? {}));
+  const skillUseInputs = toolUses.filter((toolUse) => toolUse.name === 'Skill').map((toolUse) => JSON.stringify(toolUse.input ?? {}));
 
   const expectedSkills = ['roadmap', 'roadmap-task-flow', 'roadmap-planning-views', 'roadmap-templates', 'roadmap-web-visualization'];
   for (const skillName of expectedSkills) {
@@ -493,7 +497,11 @@ function evaluateRun({ report, toolUses, debugLog, storageSnapshot, workspaceSki
     failures.push('No project JSON file matching the verification marker was written to isolated storage.');
   }
 
-  if (storageSnapshot.projects.some((project) => typeof project.data?.project?.name === 'string' && project.data.project.name.includes('Disposable'))) {
+  if (
+    storageSnapshot.projects.some(
+      (project) => typeof project.data?.project?.name === 'string' && project.data.project.name.includes('Disposable')
+    )
+  ) {
     failures.push('Isolated storage still contains a disposable project that should have been deleted.');
   }
 
@@ -710,7 +718,9 @@ async function main() {
     await writeFile(streamPath, claudeResult.stdout, 'utf-8');
 
     if (claudeResult.code !== 0) {
-      throw new Error(`Claude run failed with exit code ${claudeResult.code}.\nSTDOUT saved to ${streamPath}\nSTDERR:\n${claudeResult.stderr}`);
+      throw new Error(
+        `Claude run failed with exit code ${claudeResult.code}.\nSTDOUT saved to ${streamPath}\nSTDERR:\n${claudeResult.stderr}`
+      );
     }
 
     const events = parseJsonLines(claudeResult.stdout);

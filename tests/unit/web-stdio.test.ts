@@ -32,13 +32,11 @@ describe('MCP stdio stdout purity', () => {
   let stdoutSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(
-      (_chunk: unknown, _encodingOrCb?: unknown, _cb?: unknown): boolean => {
-        throw new Error(
-          `process.stdout.write called during MCP tool execution — stdout must carry only JSON-RPC frames. Got: ${String(_chunk).slice(0, 200)}`,
-        );
-      },
-    );
+    stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation((_chunk: unknown, _encodingOrCb?: unknown, _cb?: unknown): boolean => {
+      throw new Error(
+        `process.stdout.write called during MCP tool execution — stdout must carry only JSON-RPC frames. Got: ${String(_chunk).slice(0, 200)}`
+      );
+    });
   });
 
   afterEach(async () => {
@@ -80,7 +78,7 @@ describe('MCP stdio stdout purity', () => {
 
     try {
       await expect(openWebInterfaceTool.execute({ port: holder.port })).rejects.toThrow(
-        `Failed to start web interface: Port ${holder.port} is already in use`,
+        `Failed to start web interface: Port ${holder.port} is already in use`
       );
       expect(stdoutSpy).not.toHaveBeenCalled();
     } finally {

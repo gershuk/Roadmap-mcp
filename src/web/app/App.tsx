@@ -128,13 +128,31 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string; bgColor: s
 const KANBAN_COLUMNS: TaskStatus[] = ['todo', 'in-progress', 'review', 'done'];
 
 const FolderToggleIcon: React.FC = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
   </svg>
 );
 
 const GraphToggleIcon: React.FC = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <circle cx="5" cy="12" r="2" />
     <circle cx="19" cy="6" r="2" />
     <circle cx="19" cy="18" r="2" />
@@ -209,9 +227,7 @@ const App: React.FC = () => {
   const [isProjectSidebarCollapsed, setIsProjectSidebarCollapsed] = useState(
     () => getItem<boolean>(STORAGE_KEYS.PROJECT_SIDEBAR_COLLAPSED) ?? false
   );
-  const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(
-    () => getItem<boolean>(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED) ?? false
-  );
+  const [isGraphListCollapsed, setIsGraphListCollapsed] = useState(() => getItem<boolean>(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED) ?? false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const tasksRequestIdRef = useRef(0);
   const tagsRequestIdRef = useRef(0);
@@ -278,9 +294,7 @@ const App: React.FC = () => {
     setItem(STORAGE_KEYS.GRAPH_SIDEBAR_COLLAPSED, isGraphListCollapsed);
   }, [isGraphListCollapsed]);
 
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
-  );
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -315,7 +329,7 @@ const App: React.FC = () => {
   const loadProjects = useCallback(async () => {
     try {
       const res = await fetch('/api/projects');
-      setProjects(await res.json() as ProjectSummary[]);
+      setProjects((await res.json()) as ProjectSummary[]);
     } catch (error) {
       console.error('Failed to load projects', error);
     }
@@ -341,7 +355,7 @@ const App: React.FC = () => {
 
     try {
       const res = await fetch(url);
-      const data = await res.json() as { task: Task; project: Project }[];
+      const data = (await res.json()) as { task: Task; project: Project }[];
       if (requestId !== tasksRequestIdRef.current) {
         return;
       }
@@ -377,7 +391,7 @@ const App: React.FC = () => {
 
     try {
       const res = await fetch(`/api/projects/${selectedProject}/tags`);
-      const data = await res.json() as { success: boolean; data: Tag[] };
+      const data = (await res.json()) as { success: boolean; data: Tag[] };
       if (requestId !== tagsRequestIdRef.current) {
         return;
       }
@@ -442,7 +456,7 @@ const App: React.FC = () => {
 
     try {
       const res = await fetch(`/api/projects/${selectedProject}/dependency-views`);
-      const payload = await res.json() as { success: boolean; data: GraphSummary[] };
+      const payload = (await res.json()) as { success: boolean; data: GraphSummary[] };
       if (requestId !== graphViewsRequestIdRef.current) {
         return;
       }
@@ -471,47 +485,50 @@ const App: React.FC = () => {
 
   const realtimeStatus = useProjectEvents(selectedProject, refreshProjectData);
 
-  const filteredTasks = useMemo(() => tasks.filter(({ task }) => {
-    if (statusFilter === 'completed') {
-      if (normalizeStatus(task.status) !== 'done') return false;
-    }
-    if (statusFilter === 'active') {
-      if (normalizeStatus(task.status) === 'done') return false;
-    }
-    if (selectedTagIds.length > 0) {
-      if (!task.tags || !selectedTagIds.every(id => task.tags.includes(id))) {
-        return false;
-      }
-    }
-    const assigneeValue = (task.assignee ?? '').toLowerCase();
-    if (searchKeyword.trim()) {
-      const keyword = searchKeyword.toLowerCase();
-      const matchTitle = task.title.toLowerCase().includes(keyword);
-      const matchSummary = task.summary?.toLowerCase().includes(keyword) ?? false;
-      const matchAssignee = assigneeValue.includes(keyword);
-      if (!matchTitle && !matchSummary && !matchAssignee) return false;
-    }
-    if (assigneeFilter.trim()) {
-      if (!assigneeValue.includes(assigneeFilter.trim().toLowerCase())) return false;
-    }
-    return true;
-  }), [tasks, statusFilter, selectedTagIds, searchKeyword, assigneeFilter]);
-
-  const visibleTaskIds = useMemo(
-    () => filteredTasks.map(({ task }) => task.id),
-    [filteredTasks]
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter(({ task }) => {
+        if (statusFilter === 'completed') {
+          if (normalizeStatus(task.status) !== 'done') return false;
+        }
+        if (statusFilter === 'active') {
+          if (normalizeStatus(task.status) === 'done') return false;
+        }
+        if (selectedTagIds.length > 0) {
+          if (!task.tags || !selectedTagIds.every((id) => task.tags.includes(id))) {
+            return false;
+          }
+        }
+        const assigneeValue = (task.assignee ?? '').toLowerCase();
+        if (searchKeyword.trim()) {
+          const keyword = searchKeyword.toLowerCase();
+          const matchTitle = task.title.toLowerCase().includes(keyword);
+          const matchSummary = task.summary?.toLowerCase().includes(keyword) ?? false;
+          const matchAssignee = assigneeValue.includes(keyword);
+          if (!matchTitle && !matchSummary && !matchAssignee) return false;
+        }
+        if (assigneeFilter.trim()) {
+          if (!assigneeValue.includes(assigneeFilter.trim().toLowerCase())) return false;
+        }
+        return true;
+      }),
+    [tasks, statusFilter, selectedTagIds, searchKeyword, assigneeFilter]
   );
+
+  const visibleTaskIds = useMemo(() => filteredTasks.map(({ task }) => task.id), [filteredTasks]);
 
   const handleTagsChange = (newTags: Tag[]) => {
     setTags(newTags);
-    const tagIds = new Set(newTags.map(t => t.id));
-    setTasks(prev => prev.map(item => ({
-      ...item,
-      task: {
-        ...item.task,
-        tags: (item.task.tags || []).filter(id => tagIds.has(id))
-      }
-    })));
+    const tagIds = new Set(newTags.map((t) => t.id));
+    setTasks((prev) =>
+      prev.map((item) => ({
+        ...item,
+        task: {
+          ...item.task,
+          tags: (item.task.tags || []).filter((id) => tagIds.has(id)),
+        },
+      }))
+    );
   };
 
   const handleAddTaskToGraph = async (taskId: string, projectId: string, graphId: string): Promise<void> => {
@@ -546,7 +563,7 @@ const App: React.FC = () => {
     if (projectId) {
       try {
         const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/description`);
-        const payload = await res.json() as { success?: boolean; data?: { content: string } };
+        const payload = (await res.json()) as { success?: boolean; data?: { content: string } };
         if (payload.success && payload.data) {
           descriptionContent = payload.data.content;
         }
@@ -567,7 +584,7 @@ const App: React.FC = () => {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectId: tasks.find(t => t.task.id === editingTask.id)?.project.id,
+          projectId: tasks.find((t) => t.task.id === editingTask.id)?.project.id,
           taskId: editingTask.id,
           title: editingTask.title,
           description: editingTask.description,
@@ -580,21 +597,23 @@ const App: React.FC = () => {
       });
 
       if (response.ok) {
-        const payload = await response.json() as { success?: boolean; data?: Task };
+        const payload = (await response.json()) as { success?: boolean; data?: Task };
         const savedTask = payload.success && payload.data ? payload.data : null;
 
-        setTasks(prev => prev.map(t =>
-          t.task.id === editingTask.id
-            ? {
-                ...t,
-                task: {
-                  ...editingTask,
-                  ...(savedTask ?? {}),
-                  status: normalizeStatus((savedTask ?? editingTask).status),
-                },
-              }
-            : t
-        ));
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.task.id === editingTask.id
+              ? {
+                  ...t,
+                  task: {
+                    ...editingTask,
+                    ...(savedTask ?? {}),
+                    status: normalizeStatus((savedTask ?? editingTask).status),
+                  },
+                }
+              : t
+          )
+        );
         setIsEditModalOpen(false);
         setEditingTask(null);
       }
@@ -612,126 +631,129 @@ const App: React.FC = () => {
       });
 
       if (response.ok) {
-        setTasks(prev => prev.filter(t => t.task.id !== taskId));
-        setProjects(prev => prev.map(p => 
-          p.project.id === projectId 
-            ? { ...p, taskCount: p.taskCount - 1 }
-            : p
-        ));
+        setTasks((prev) => prev.filter((t) => t.task.id !== taskId));
+        setProjects((prev) => prev.map((p) => (p.project.id === projectId ? { ...p, taskCount: p.taskCount - 1 } : p)));
       }
     } catch (error) {
       console.error('Failed to delete task:', error);
     }
   };
 
-  const deleteTaskById = useCallback(async (taskId: string): Promise<boolean> => {
-    const target = tasks.find((item) => item.task.id === taskId);
-    if (!target) {
-      return false;
-    }
-
-    try {
-      const response = await fetch(`/api/tasks?projectId=${target.project.id}&taskId=${taskId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
+  const deleteTaskById = useCallback(
+    async (taskId: string): Promise<boolean> => {
+      const target = tasks.find((item) => item.task.id === taskId);
+      if (!target) {
         return false;
       }
 
-      setTasks((prev) => prev.filter((item) => item.task.id !== taskId));
-      setProjects((prev) => prev.map((project) =>
-        project.project.id === target.project.id
-          ? { ...project, taskCount: project.taskCount - 1 }
-          : project
-      ));
-      return true;
-    } catch (error) {
-      console.error('Failed to delete task:', error);
-      return false;
-    }
-  }, [tasks]);
+      try {
+        const response = await fetch(`/api/tasks?projectId=${target.project.id}&taskId=${taskId}`, {
+          method: 'DELETE',
+        });
 
-  const updateTaskFields = useCallback(async (
-    taskId: string,
-    patch: {
-      title?: string;
-      description?: string;
-      status?: string;
-      priority?: string;
-      tags?: string[];
-      dueDate?: string | null;
-      assignee?: string | null;
-    }
-  ): Promise<boolean> => {
-    const target = tasks.find((item) => item.task.id === taskId);
-    if (!target) {
-      return false;
-    }
+        if (!response.ok) {
+          return false;
+        }
 
-    try {
-      const response = await fetch('/api/tasks', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          projectId: target.project.id,
-          taskId,
-          ...patch,
-        }),
-      });
+        setTasks((prev) => prev.filter((item) => item.task.id !== taskId));
+        setProjects((prev) =>
+          prev.map((project) => (project.project.id === target.project.id ? { ...project, taskCount: project.taskCount - 1 } : project))
+        );
+        return true;
+      } catch (error) {
+        console.error('Failed to delete task:', error);
+        return false;
+      }
+    },
+    [tasks]
+  );
 
-      if (!response.ok) {
+  const updateTaskFields = useCallback(
+    async (
+      taskId: string,
+      patch: {
+        title?: string;
+        description?: string;
+        status?: string;
+        priority?: string;
+        tags?: string[];
+        dueDate?: string | null;
+        assignee?: string | null;
+      }
+    ): Promise<boolean> => {
+      const target = tasks.find((item) => item.task.id === taskId);
+      if (!target) {
         return false;
       }
 
-      const payload = await response.json() as { success?: boolean; data?: Task };
-      if (!payload.success || !payload.data) {
+      try {
+        const response = await fetch('/api/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId: target.project.id,
+            taskId,
+            ...patch,
+          }),
+        });
+
+        if (!response.ok) {
+          return false;
+        }
+
+        const payload = (await response.json()) as { success?: boolean; data?: Task };
+        if (!payload.success || !payload.data) {
+          return false;
+        }
+
+        const savedTask = payload.data;
+        setTasks((prev) =>
+          prev.map((item) =>
+            item.task.id === taskId ? { ...item, task: { ...item.task, ...savedTask, status: normalizeStatus(savedTask.status) } } : item
+          )
+        );
+        return true;
+      } catch (error) {
+        console.error('Failed to update task:', error);
         return false;
       }
+    },
+    [tasks]
+  );
 
-      const savedTask = payload.data;
-      setTasks((prev) => prev.map((item) =>
-        item.task.id === taskId
-          ? { ...item, task: { ...item.task, ...savedTask, status: normalizeStatus(savedTask.status) } }
-          : item
-      ));
-      return true;
-    } catch (error) {
-      console.error('Failed to update task:', error);
-      return false;
-    }
-  }, [tasks]);
-
-  const createTagForProject = useCallback(async (name: string): Promise<Tag | null> => {
-    const projectId = selectedProject;
-    if (!projectId) {
-      return null;
-    }
-
-    try {
-      const response = await fetch(`/api/projects/${projectId}/tags`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-
-      if (!response.ok) {
+  const createTagForProject = useCallback(
+    async (name: string): Promise<Tag | null> => {
+      const projectId = selectedProject;
+      if (!projectId) {
         return null;
       }
 
-      const payload = await response.json() as { success?: boolean; data?: Tag };
-      if (!payload.success || !payload.data) {
+      try {
+        const response = await fetch(`/api/projects/${projectId}/tags`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const payload = (await response.json()) as { success?: boolean; data?: Tag };
+        if (!payload.success || !payload.data) {
+          return null;
+        }
+
+        const createdTag = payload.data;
+        setTags((prev) => (prev.some((tag) => tag.id === createdTag.id) ? prev : [...prev, createdTag]));
+        return createdTag;
+      } catch (error) {
+        console.error('Failed to create tag:', error);
         return null;
       }
-
-      const createdTag = payload.data;
-      setTags((prev) => (prev.some((tag) => tag.id === createdTag.id) ? prev : [...prev, createdTag]));
-      return createdTag;
-    } catch (error) {
-      console.error('Failed to create tag:', error);
-      return null;
-    }
-  }, [selectedProject]);
+    },
+    [selectedProject]
+  );
 
   const handleDeleteProject = async (projectId: string) => {
     if (!confirm('Are you sure you want to delete this project? All tasks will be deleted.')) return;
@@ -742,11 +764,11 @@ const App: React.FC = () => {
       });
 
       if (response.ok) {
-        setProjects(prev => prev.filter(p => p.project.id !== projectId));
+        setProjects((prev) => prev.filter((p) => p.project.id !== projectId));
         if (selectedProject === projectId) {
           setSelectedProject(null);
         }
-        setTasks(prev => prev.filter(t => t.project.id !== projectId));
+        setTasks((prev) => prev.filter((t) => t.project.id !== projectId));
       }
     } catch (error) {
       console.error('Failed to delete project:', error);
@@ -778,17 +800,17 @@ const App: React.FC = () => {
     try {
       const text = await file.text();
       const data = JSON.parse(text);
-      
+
       const response = await fetch('/api/backup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      
+
       if (!response.ok) {
         throw new Error('Import failed');
       }
-      
+
       const result = await response.json();
       if (result.success) {
         setImportStatus({ type: 'success', message: `Successfully imported ${result.imported} projects` });
@@ -818,7 +840,7 @@ const App: React.FC = () => {
   const handleDropFile = async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDraggingFile(false);
-    
+
     const files = e.dataTransfer.files;
     if (files.length > 0) {
       const file = files[0];
@@ -841,10 +863,13 @@ const App: React.FC = () => {
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
-          setProjects(prev => [...prev, {
-            project: result.data,
-            taskCount: 0,
-          }]);
+          setProjects((prev) => [
+            ...prev,
+            {
+              project: result.data,
+              taskCount: 0,
+            },
+          ]);
           setIsCreateProjectOpen(false);
           setNewProject({
             name: '',
@@ -877,14 +902,16 @@ const App: React.FC = () => {
         if (!res.ok) {
           return;
         }
-        const data = await res.json() as { project?: { startDate?: string; targetDate?: string } };
-        setEditingProject((current) => (current && current.id === project.id
-          ? {
-              ...current,
-              startDate: data.project?.startDate ?? current.startDate,
-              targetDate: data.project?.targetDate ?? current.targetDate,
-            }
-          : current));
+        const data = (await res.json()) as { project?: { startDate?: string; targetDate?: string } };
+        setEditingProject((current) =>
+          current && current.id === project.id
+            ? {
+                ...current,
+                startDate: data.project?.startDate ?? current.startDate,
+                targetDate: data.project?.targetDate ?? current.targetDate,
+              }
+            : current
+        );
       } catch (error) {
         console.error('Failed to load project details', error);
       }
@@ -920,15 +947,15 @@ const App: React.FC = () => {
         return;
       }
 
-      const result = await response.json() as { success?: boolean; data?: { project?: Project } };
+      const result = (await response.json()) as { success?: boolean; data?: { project?: Project } };
       const updated = result.data?.project;
       if (result.success && updated) {
-        setProjects((prev) => prev.map((item) => (
-          item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item
-        )));
-        setTasks((prev) => prev.map((item) => (
-          item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item
-        )));
+        setProjects((prev) =>
+          prev.map((item) => (item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item))
+        );
+        setTasks((prev) =>
+          prev.map((item) => (item.project.id === updated.id ? { ...item, project: { ...item.project, ...updated } } : item))
+        );
         setEditingProject(null);
       }
     } catch (error) {
@@ -941,7 +968,7 @@ const App: React.FC = () => {
     setTemplateError('');
     try {
       const res = await fetch('/api/project-templates');
-      const payload = await res.json() as { success?: boolean; data?: ProjectTemplateListItem[]; error?: string };
+      const payload = (await res.json()) as { success?: boolean; data?: ProjectTemplateListItem[]; error?: string };
       if (payload.success && Array.isArray(payload.data)) {
         setProjectTemplates(payload.data);
       } else {
@@ -968,7 +995,7 @@ const App: React.FC = () => {
 
     try {
       const res = await fetch(`/api/project-templates/${encodeURIComponent(name)}`);
-      const payload = await res.json() as { success?: boolean; data?: ProjectTemplateDetail; error?: string };
+      const payload = (await res.json()) as { success?: boolean; data?: ProjectTemplateDetail; error?: string };
       if (payload.success && payload.data) {
         setTemplateDetails((prev) => ({ ...prev, [name]: payload.data as ProjectTemplateDetail }));
       } else {
@@ -1015,7 +1042,7 @@ const App: React.FC = () => {
           targetDate: applyTemplateForm.targetDate || undefined,
         }),
       });
-      const payload = await res.json() as { success?: boolean; data?: { projectId?: string }; error?: string };
+      const payload = (await res.json()) as { success?: boolean; data?: { projectId?: string }; error?: string };
       if (!res.ok || !payload.success) {
         setTemplateError(payload.error ?? 'Failed to apply template');
         return;
@@ -1051,7 +1078,7 @@ const App: React.FC = () => {
           description: saveTemplateForm.description.trim() || undefined,
         }),
       });
-      const payload = await res.json() as { success?: boolean; error?: string };
+      const payload = (await res.json()) as { success?: boolean; error?: string };
       if (!res.ok || !payload.success) {
         setTemplateError(payload.error ?? 'Failed to save template');
         return;
@@ -1075,7 +1102,7 @@ const App: React.FC = () => {
     setTemplateError('');
     try {
       const res = await fetch(`/api/project-templates/${encodeURIComponent(name)}`, { method: 'DELETE' });
-      const payload = await res.json() as { success?: boolean; error?: string };
+      const payload = (await res.json()) as { success?: boolean; error?: string };
       if (!res.ok || !payload.success) {
         setTemplateError(payload.error ?? 'Failed to delete template');
         return;
@@ -1128,7 +1155,7 @@ const App: React.FC = () => {
       throw new Error('Failed to create task.');
     }
 
-    const result = await response.json() as { success?: boolean; data?: Task };
+    const result = (await response.json()) as { success?: boolean; data?: Task };
     if (!result.success || !result.data) {
       throw new Error('Failed to create task.');
     }
@@ -1145,11 +1172,7 @@ const App: React.FC = () => {
     }
 
     setTasks((prev) => [...prev, { task: normalizedTask, project }]);
-    setProjects((prev) => prev.map((item) =>
-      item.project.id === projectId
-        ? { ...item, taskCount: item.taskCount + 1 }
-        : item
-    ));
+    setProjects((prev) => prev.map((item) => (item.project.id === projectId ? { ...item, taskCount: item.taskCount + 1 } : item)));
 
     return normalizedTask;
   };
@@ -1176,11 +1199,9 @@ const App: React.FC = () => {
         return false;
       }
 
-      setTasks((prev) => prev.map((item) =>
-        item.task.id === taskId
-          ? { ...item, task: { ...item.task, status: normalizedStatus } }
-          : item
-      ));
+      setTasks((prev) =>
+        prev.map((item) => (item.task.id === taskId ? { ...item, task: { ...item.task, status: normalizedStatus } } : item))
+      );
       return true;
     } catch (error) {
       console.error('Failed to update task status:', error);
@@ -1250,10 +1271,10 @@ const App: React.FC = () => {
   const handleDrop = async (e: React.DragEvent, newStatus: string) => {
     e.preventDefault();
     setDragOverColumn(null);
-    
+
     if (!draggedTask) return;
 
-    const taskItem = tasks.find(t => t.task.id === draggedTask);
+    const taskItem = tasks.find((t) => t.task.id === draggedTask);
     if (!taskItem || normalizeStatus(taskItem.task.status) === normalizeStatus(newStatus)) {
       setDraggedTask(null);
       return;
@@ -1263,7 +1284,7 @@ const App: React.FC = () => {
     setDraggedTask(null);
   };
 
-  const getTasksByStatus = (status: TaskStatus) => 
+  const getTasksByStatus = (status: TaskStatus) =>
     filteredTasks
       .filter(({ task }) => normalizeStatus(task.status) === status)
       .sort((a, b) => {
@@ -1285,21 +1306,23 @@ const App: React.FC = () => {
           isDragging
             ? 'shadow-2xl scale-105 border-emerald-400 rotate-1 z-10'
             : 'shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-emerald-100'
-        } ${
-          cardMode === 'compact' ? 'p-3' : 'p-5'
-        }`}
+        } ${cardMode === 'compact' ? 'p-3' : 'p-5'}`}
       >
         <div className={`flex justify-between items-start mb-1`}>
-          <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${priority.bgColor} ${priority.color} border border-current opacity-80`}>
+          <span
+            className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${priority.bgColor} ${priority.color} border border-current opacity-80`}
+          >
             {priority.label}
           </span>
-          <div className={`relative flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all ${cardMode === 'compact' ? 'scale-90' : ''}`}>
+          <div
+            className={`relative flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all ${cardMode === 'compact' ? 'scale-90' : ''}`}
+          >
             {selectedProject === project.id && graphViews.length > 0 && (
               <>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    setGraphPickerTaskId((current) => current === task.id ? null : task.id);
+                    setGraphPickerTaskId((current) => (current === task.id ? null : task.id));
                   }}
                   className={`text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-all font-black ${cardMode === 'compact' ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]'}`}
                   title="Add to Graph"
@@ -1336,7 +1359,14 @@ const App: React.FC = () => {
               className={`text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 rounded transition-all ${cardMode === 'compact' ? 'p-1' : 'p-1.5'}`}
               title="Edit"
             >
-              <svg className={cardMode === 'compact' ? 'w-3 h-3' : 'w-4 h-4'} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+              <svg className={cardMode === 'compact' ? 'w-3 h-3' : 'w-4 h-4'} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
+              </svg>
             </button>
             <button
               onClick={(e) => {
@@ -1346,7 +1376,14 @@ const App: React.FC = () => {
               className={`text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded transition-all ${cardMode === 'compact' ? 'p-1' : 'p-1.5'}`}
               title="Delete"
             >
-              <svg className={cardMode === 'compact' ? 'w-3 h-3' : 'w-4 h-4'} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              <svg className={cardMode === 'compact' ? 'w-3 h-3' : 'w-4 h-4'} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
             </button>
           </div>
         </div>
@@ -1356,20 +1393,12 @@ const App: React.FC = () => {
         >
           {task.title}
         </h3>
-        
+
         {cardMode === 'detailed' && task.tags && task.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2 mb-0.5">
-            {task.tags.map(tagId => {
-              const tag = tags.find(t => t.id === tagId);
-              return tag ? (
-                <TagBadge
-                  key={tagId}
-                  name={tag.name}
-                  color={tag.color}
-                  size="sm"
-                  className="rounded-lg font-bold"
-                />
-              ) : null;
+            {task.tags.map((tagId) => {
+              const tag = tags.find((t) => t.id === tagId);
+              return tag ? <TagBadge key={tagId} name={tag.name} color={tag.color} size="sm" className="rounded-lg font-bold" /> : null;
             })}
           </div>
         )}
@@ -1385,7 +1414,7 @@ const App: React.FC = () => {
             {task.dueDate && (
               <div className="flex items-center gap-1 text-[10px] text-slate-400 font-bold">
                 <span>📅</span>
-                <span>{new Date(task.dueDate).toLocaleDateString([], {month: 'short', day: 'numeric'})}</span>
+                <span>{new Date(task.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
               </div>
             )}
           </div>
@@ -1400,8 +1429,8 @@ const App: React.FC = () => {
     );
   };
 
-  const panelToggleOverlay = overlayToggleCount > 0
-    ? (
+  const panelToggleOverlay =
+    overlayToggleCount > 0 ? (
       <div className="absolute left-3 top-3 z-30 flex items-center gap-2">
         {isSidebarCollapsed && (
           <button
@@ -1426,8 +1455,7 @@ const App: React.FC = () => {
           </button>
         )}
       </div>
-    )
-    : null;
+    ) : null;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-emerald-50/50 p-3 sm:p-6 lg:h-[100dvh] lg:overflow-hidden">
@@ -1450,59 +1478,47 @@ const App: React.FC = () => {
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                realtimeStatus === 'live'
-                  ? 'bg-emerald-500'
-                  : realtimeStatus === 'polling'
-                    ? 'bg-amber-500'
-                    : 'bg-slate-400'
+                realtimeStatus === 'live' ? 'bg-emerald-500' : realtimeStatus === 'polling' ? 'bg-amber-500' : 'bg-slate-400'
               }`}
             />
             {realtimeStatus === 'live' ? 'Live' : realtimeStatus === 'polling' ? 'Polling' : 'Connecting'}
           </span>
           <div className="flex bg-slate-200/50 rounded-xl p-1">
-              <button
-                type="button"
-                onClick={() => setWorkspaceMode('kanban')}
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode('kanban')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                workspaceMode === 'kanban'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                workspaceMode === 'kanban' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               Kanban
             </button>
-              <button
-                type="button"
-                onClick={() => setWorkspaceMode('dependency')}
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode('dependency')}
               disabled={!selectedProject}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                workspaceMode === 'dependency'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                workspaceMode === 'dependency' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               } disabled:cursor-not-allowed disabled:opacity-40`}
             >
               Graph
             </button>
           </div>
           <div className="flex bg-slate-200/50 rounded-xl p-1">
-              <button
-                type="button"
-                onClick={() => setCardMode('compact')}
+            <button
+              type="button"
+              onClick={() => setCardMode('compact')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                cardMode === 'compact'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                cardMode === 'compact' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               Compact
             </button>
-              <button
-                type="button"
-                onClick={() => setCardMode('detailed')}
+            <button
+              type="button"
+              onClick={() => setCardMode('detailed')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                cardMode === 'detailed'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                cardMode === 'detailed' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               Detailed
@@ -1511,24 +1527,18 @@ const App: React.FC = () => {
           {tags.length > 0 && (
             <>
               <div className="hidden h-5 w-px bg-slate-300 lg:block" />
-               <TagFilter
-                 tags={tagsWithTaskCounts}
-                 selectedTags={selectedTagIds}
-                 onChange={setSelectedTagIds}
-               />
+              <TagFilter tags={tagsWithTaskCounts} selectedTags={selectedTagIds} onChange={setSelectedTagIds} />
             </>
           )}
           <div className="hidden h-5 w-px bg-slate-300 lg:block" />
           <div className="flex bg-slate-200/50 rounded-xl p-1">
-            {(['all', 'active', 'completed'] as StatusFilter[]).map(f => (
-                <button
-                  type="button"
-                  key={f}
+            {(['all', 'active', 'completed'] as StatusFilter[]).map((f) => (
+              <button
+                type="button"
+                key={f}
                 onClick={() => setStatusFilter(f)}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all capitalize ${
-                  statusFilter === f
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
+                  statusFilter === f ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
                 {f}
@@ -1599,12 +1609,14 @@ const App: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   <span>All Projects</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${!selectedProject ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${!selectedProject ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}
+                  >
                     {projects.reduce((sum, p) => sum + p.taskCount, 0)}
                   </span>
                 </div>
               </button>
-              {projects.map(p => (
+              {projects.map((p) => (
                 <div key={p.project.id} className="group relative">
                   <button
                     type="button"
@@ -1612,38 +1624,38 @@ const App: React.FC = () => {
                     className={`w-full rounded-xl transition-all duration-300 ${selectedProject === p.project.id ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold' : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'} text-left px-4 py-3`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="truncate pr-12">
-                        {p.project.name}
-                      </span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold transition-opacity group-hover:opacity-0 ${selectedProject === p.project.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                      <span className="truncate pr-12">{p.project.name}</span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold transition-opacity group-hover:opacity-0 ${selectedProject === p.project.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}
+                      >
                         {p.taskCount}
                       </span>
                     </div>
                   </button>
                   <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openEditProject(p.project);
-                        }}
-                        className="p-1.5 text-slate-300 hover:text-emerald-500 transition-all"
-                        title="Edit Project"
-                      >
-                        ✎
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteProject(p.project.id);
-                        }}
-                        className="p-1.5 text-slate-300 hover:text-red-500 transition-all"
-                        title="Delete Project"
-                      >
-                        ✕
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditProject(p.project);
+                      }}
+                      className="p-1.5 text-slate-300 hover:text-emerald-500 transition-all"
+                      title="Edit Project"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteProject(p.project.id);
+                      }}
+                      className="p-1.5 text-slate-300 hover:text-red-500 transition-all"
+                      title="Delete Project"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1680,9 +1692,7 @@ const App: React.FC = () => {
               <span className="text-lg">📥</span>
               <span>Export Data</span>
             </button>
-            <label
-              className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 cursor-pointer"
-            >
+            <label className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-500 hover:bg-white/50 hover:text-slate-800 rounded-xl transition-all duration-300 cursor-pointer">
               <span className="text-lg">📤</span>
               <span>Import Data</span>
               <input
@@ -1724,22 +1734,21 @@ const App: React.FC = () => {
               }`}
             >
               {importStatus.message}
-              <button
-                onClick={() => setImportStatus(null)}
-                className="ml-3 text-sm font-medium hover:opacity-70"
-              >
+              <button onClick={() => setImportStatus(null)} className="ml-3 text-sm font-medium hover:opacity-70">
                 ×
               </button>
             </div>
           )}
           {workspaceMode === 'kanban' ? (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className={`mb-2 text-xs font-bold text-slate-400 sm:mb-4 ${overlayToggleCount > 0 ? 'flex min-h-[36px] items-center pl-14' : ''}`}>
+              <div
+                className={`mb-2 text-xs font-bold text-slate-400 sm:mb-4 ${overlayToggleCount > 0 ? 'flex min-h-[36px] items-center pl-14' : ''}`}
+              >
                 {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
               </div>
 
               <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 sm:gap-4 lg:grid-rows-2 xl:grid-cols-4 xl:grid-rows-1">
-                {KANBAN_COLUMNS.map(column => {
+                {KANBAN_COLUMNS.map((column) => {
                   const columnTasks = getTasksByStatus(column);
                   const statusConfig = STATUS_CONFIG[column];
                   const isDragOver = dragOverColumn === column;
@@ -1747,8 +1756,8 @@ const App: React.FC = () => {
                     <div
                       key={column}
                       className={`flex min-h-[240px] flex-col rounded-2xl p-3 transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[160px] ${
-                        isDragOver 
-                          ? 'bg-emerald-100/50 ring-2 ring-emerald-400 shadow-lg scale-[1.02]' 
+                        isDragOver
+                          ? 'bg-emerald-100/50 ring-2 ring-emerald-400 shadow-lg scale-[1.02]'
                           : 'bg-white/30 backdrop-blur-[2px] border border-white/50 shadow-sm'
                       }`}
                       onDragOver={(e) => handleDragOver(e, column)}
@@ -1757,7 +1766,18 @@ const App: React.FC = () => {
                     >
                       <div className="mb-3 flex items-center justify-between px-1 sm:mb-4 lg:mb-6">
                         <div className="flex items-center gap-3">
-                          <div className={`w-2 h-6 rounded-full ${statusConfig.bgColor.replace('bg-', 'bg-')}`} style={{backgroundColor: statusConfig.color.includes('blue') ? '#3B82F6' : statusConfig.color.includes('amber') ? '#F59E0B' : statusConfig.color.includes('emerald') ? '#10B981' : '#64748B'}}></div>
+                          <div
+                            className={`w-2 h-6 rounded-full ${statusConfig.bgColor.replace('bg-', 'bg-')}`}
+                            style={{
+                              backgroundColor: statusConfig.color.includes('blue')
+                                ? '#3B82F6'
+                                : statusConfig.color.includes('amber')
+                                  ? '#F59E0B'
+                                  : statusConfig.color.includes('emerald')
+                                    ? '#10B981'
+                                    : '#64748B',
+                            }}
+                          ></div>
                           <h3 className="font-bold text-slate-800 tracking-tight">{statusConfig.label}</h3>
                           <span className="text-[10px] font-bold bg-white/60 text-slate-500 px-2 py-0.5 rounded-full shadow-sm">
                             {columnTasks.length}
@@ -1767,7 +1787,15 @@ const App: React.FC = () => {
                           onClick={() => {
                             setCreateTaskStatus(column);
                             setTaskFormError('');
-                            setNewTaskForm({ title: '', description: '', priority: 'medium', dueDate: '', showDueDate: false, assignee: '', tags: [] });
+                            setNewTaskForm({
+                              title: '',
+                              description: '',
+                              priority: 'medium',
+                              dueDate: '',
+                              showDueDate: false,
+                              assignee: '',
+                              tags: [],
+                            });
                             setIsCreateTaskModalOpen(true);
                           }}
                           className="w-8 h-8 flex items-center justify-center text-emerald-500 hover:text-emerald-600 hover:bg-white rounded-xl transition-all shadow-sm hover:shadow-md active:scale-90"
@@ -1778,11 +1806,7 @@ const App: React.FC = () => {
 
                       <div className="min-h-[80px] flex-1 overflow-y-auto pr-1 space-y-2 transition-all duration-300">
                         {columnTasks.map((taskItem, index) => (
-                          <div
-                            key={taskItem.task.id}
-                            className="animate-fadeIn"
-                            style={{ animationDelay: `${index * 50}ms` }}
-                          >
+                          <div key={taskItem.task.id} className="animate-fadeIn" style={{ animationDelay: `${index * 50}ms` }}>
                             {renderTaskCard(taskItem)}
                           </div>
                         ))}
@@ -1795,7 +1819,7 @@ const App: React.FC = () => {
           ) : (
             <DependencyViewsPanel
               projectId={selectedProject}
-              projectName={projects.find(project => project.project.id === selectedProject)?.project.name}
+              projectName={projects.find((project) => project.project.id === selectedProject)?.project.name}
               refreshTick={graphRefreshTick}
               visibleTaskIds={visibleTaskIds}
               onGraphsChange={setGraphViews}
@@ -1814,8 +1838,8 @@ const App: React.FC = () => {
                 color: tag.color,
               }))}
               tasks={tasks
-                .filter(item => !selectedProject || item.project.id === selectedProject)
-                .map(item => ({
+                .filter((item) => !selectedProject || item.project.id === selectedProject)
+                .map((item) => ({
                   id: item.task.id,
                   title: item.task.title,
                   status: normalizeStatus(item.task.status),
@@ -1876,7 +1900,9 @@ const App: React.FC = () => {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: STATUS_MENU_ITEMS.find((item) => item.value === editingTask.status)?.color ?? '#cbd5e1' }}
+                          style={{
+                            backgroundColor: STATUS_MENU_ITEMS.find((item) => item.value === editingTask.status)?.color ?? '#cbd5e1',
+                          }}
                         />
                         {STATUS_MENU_ITEMS.find((item) => item.value === editingTask.status)?.label ?? editingTask.status}
                         <svg aria-hidden="true" className="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1899,7 +1925,9 @@ const App: React.FC = () => {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: PRIORITY_MENU_ITEMS.find((item) => item.value === editingTask.priority)?.color ?? '#cbd5e1' }}
+                          style={{
+                            backgroundColor: PRIORITY_MENU_ITEMS.find((item) => item.value === editingTask.priority)?.color ?? '#cbd5e1',
+                          }}
                         />
                         {PRIORITY_MENU_ITEMS.find((item) => item.value === editingTask.priority)?.label ?? editingTask.priority}
                         <svg aria-hidden="true" className="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1910,7 +1938,7 @@ const App: React.FC = () => {
                   />
                 </div>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Assignee</label>
                 <input
@@ -1928,10 +1956,14 @@ const App: React.FC = () => {
                   tags={tags}
                   selectedTagIds={editingTask.tags || []}
                   onChange={(newTagIds) => setEditingTask({ ...editingTask, tags: newTagIds })}
-                  onCreateTag={selectedProject ? async (name) => {
-                    const created = await createTagForProject(name);
-                    return created ? { id: created.id, name: created.name, color: created.color } : null;
-                  } : undefined}
+                  onCreateTag={
+                    selectedProject
+                      ? async (name) => {
+                          const created = await createTagForProject(name);
+                          return created ? { id: created.id, name: created.name, color: created.color } : null;
+                        }
+                      : undefined
+                  }
                 />
               </div>
 
@@ -2045,16 +2077,18 @@ const App: React.FC = () => {
                   tags={tags}
                   selectedTagIds={newTaskForm.tags}
                   onChange={(newTagIds) => setNewTaskForm({ ...newTaskForm, tags: newTagIds })}
-                  onCreateTag={selectedProject ? async (name) => {
-                    const created = await createTagForProject(name);
-                    return created ? { id: created.id, name: created.name, color: created.color } : null;
-                  } : undefined}
+                  onCreateTag={
+                    selectedProject
+                      ? async (name) => {
+                          const created = await createTagForProject(name);
+                          return created ? { id: created.id, name: created.name, color: created.color } : null;
+                        }
+                      : undefined
+                  }
                 />
               </div>
 
-              {taskFormError && (
-                <p className="text-sm text-red-600">{taskFormError}</p>
-              )}
+              {taskFormError && <p className="text-sm text-red-600">{taskFormError}</p>}
             </div>
             <div className="p-6 border-t border-slate-100 flex justify-end gap-3">
               <button
@@ -2115,7 +2149,9 @@ const App: React.FC = () => {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
                   <select
                     value={editingProject.projectType}
-                    onChange={(e) => setEditingProject({ ...editingProject, projectType: e.target.value as 'roadmap' | 'skill-tree' | 'kanban' })}
+                    onChange={(e) =>
+                      setEditingProject({ ...editingProject, projectType: e.target.value as 'roadmap' | 'skill-tree' | 'kanban' })
+                    }
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="roadmap">Roadmap</option>
@@ -2127,7 +2163,9 @@ const App: React.FC = () => {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                   <select
                     value={editingProject.status}
-                    onChange={(e) => setEditingProject({ ...editingProject, status: e.target.value as 'active' | 'completed' | 'archived' })}
+                    onChange={(e) =>
+                      setEditingProject({ ...editingProject, status: e.target.value as 'active' | 'completed' | 'archived' })
+                    }
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="active">Active</option>
@@ -2228,14 +2266,10 @@ const App: React.FC = () => {
                 </div>
               )}
 
-              {templateError && (
-                <p className="text-sm font-medium text-rose-600">{templateError}</p>
-              )}
+              {templateError && <p className="text-sm font-medium text-rose-600">{templateError}</p>}
 
               {templatesLoading && <p className="text-sm text-slate-400">Loading templates...</p>}
-              {!templatesLoading && projectTemplates.length === 0 && (
-                <p className="text-sm text-slate-400">No templates available.</p>
-              )}
+              {!templatesLoading && projectTemplates.length === 0 && <p className="text-sm text-slate-400">No templates available.</p>}
 
               <div className="space-y-3">
                 {projectTemplates.map((template) => (
@@ -2244,13 +2278,13 @@ const App: React.FC = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="truncate font-semibold text-slate-900">{template.displayName || template.name}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+                          >
                             {template.source}
                           </span>
                         </div>
-                        {template.description && (
-                          <p className="mt-1 text-xs text-slate-500">{template.description}</p>
-                        )}
+                        {template.description && <p className="mt-1 text-xs text-slate-500">{template.description}</p>}
                         <p className="mt-1 text-[11px] text-slate-400">
                           {template.name} · {template.projectType} · {template.taskCount} tasks · {template.tagCount} tags
                         </p>

@@ -22,10 +22,7 @@ export const DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION: DependencyViewLayoutDirec
 
 const elk = new ELK();
 
-function buildLayoutOptions(
-  config: DependencyViewLayoutConfig,
-  direction: DependencyViewLayoutDirection
-): LayoutOptions {
+function buildLayoutOptions(config: DependencyViewLayoutConfig, direction: DependencyViewLayoutDirection): LayoutOptions {
   const nodeGap = Math.max(config.nodeGap, 32);
 
   return {

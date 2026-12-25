@@ -29,7 +29,10 @@ declare module 'elkjs/lib/elk.bundled.js' {
 
   export default class ElkBundled implements ELK {
     constructor(args?: ELKConstructorArguments);
-    layout<T extends ElkNode>(graph: T, args?: ElkLayoutArguments): Promise<Omit<T, 'children'> & { children?: (T['children'][number] & ElkNode)[] }>;
+    layout<T extends ElkNode>(
+      graph: T,
+      args?: ElkLayoutArguments
+    ): Promise<Omit<T, 'children'> & { children?: (T['children'][number] & ElkNode)[] }>;
     knownLayoutAlgorithms(): Promise<ElkLayoutAlgorithmDescription[]>;
     knownLayoutOptions(): Promise<ElkLayoutOptionDescription[]>;
     knownLayoutCategories(): Promise<ElkLayoutCategoryDescription[]>;

@@ -5,12 +5,7 @@ import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
-import {
-  PROJECT_MARKER_FILE,
-  findNearestProjectMarker,
-  linkWorkspaceTool,
-  resolveProjectTool,
-} from '../../src/tools/workspace-tools.js';
+import { PROJECT_MARKER_FILE, findNearestProjectMarker, linkWorkspaceTool, resolveProjectTool } from '../../src/tools/workspace-tools.js';
 
 describe('workspace project markers', () => {
   let tempDir: string;

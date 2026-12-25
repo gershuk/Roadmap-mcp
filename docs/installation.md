@@ -143,11 +143,7 @@ Edit `~/.config/opencode/opencode.json`:
   "mcp": {
     "roadmap": {
       "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "roadmap-mcp"
-      ],
+      "command": ["npx", "-y", "roadmap-mcp"],
       "enabled": true
     }
   }

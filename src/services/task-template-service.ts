@@ -183,11 +183,7 @@ export const TaskTemplateService = {
   /**
    * Create a project task from a task template
    */
-  async createTask(
-    projectId: string,
-    templateName: string,
-    overrides: CreateTaskFromTemplateOverrides = {}
-  ): Promise<ServiceResult<Task>> {
+  async createTask(projectId: string, templateName: string, overrides: CreateTaskFromTemplateOverrides = {}): Promise<ServiceResult<Task>> {
     const templateResult = await TaskTemplateService.get(templateName);
     if (!templateResult.success) {
       return templateResult;

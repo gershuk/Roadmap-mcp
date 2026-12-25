@@ -8,15 +8,10 @@ interface TagFilterProps {
   className?: string;
 }
 
-const TagFilter: React.FC<TagFilterProps> = ({
-  tags,
-  selectedTags,
-  onChange,
-  className = '',
-}) => {
+const TagFilter: React.FC<TagFilterProps> = ({ tags, selectedTags, onChange, className = '' }) => {
   const handleTagClick = (tagId: string) => {
     if (selectedTags.includes(tagId)) {
-      onChange(selectedTags.filter(id => id !== tagId));
+      onChange(selectedTags.filter((id) => id !== tagId));
     } else {
       onChange([...selectedTags, tagId]);
     }
@@ -41,7 +36,7 @@ const TagFilter: React.FC<TagFilterProps> = ({
           />
         );
       })}
-      
+
       {selectedTags.length > 0 && (
         <button
           onClick={handleClearAll}

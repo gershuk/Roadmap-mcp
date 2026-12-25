@@ -3,13 +3,7 @@ import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import * as path from 'path';
-import type {
-  Project,
-  ProjectData,
-  CreateProjectInput,
-  UpdateProjectInput,
-  TaskSearchFilters,
-} from '../../src/models/index.js';
+import type { Project, ProjectData, CreateProjectInput, UpdateProjectInput, TaskSearchFilters } from '../../src/models/index.js';
 import { ProjectStorage, storage } from '../../src/storage/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
 
@@ -116,7 +110,7 @@ describe('ProjectStorage', () => {
       const created = await storage.createProject(input);
       const originalUpdatedAt = created.project.updatedAt;
 
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 10));
 
       const updated = await storage.updateProject(created.project.id, {
         name: 'Updated Project',
@@ -232,7 +226,7 @@ describe('ProjectStorage', () => {
       };
 
       await storage.createProject(input1);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       await storage.createProject(input2);
 
       const projects = await storage.listProjects();
@@ -771,13 +765,9 @@ describe('ProjectStorage', () => {
     });
 
     it('should reject traversal project IDs when updating or deleting', async () => {
-      await expect(
-        secureStorage.updateProject('../escape', { name: 'Unsafe' })
-      ).rejects.toThrow("Invalid project ID '../escape'");
+      await expect(secureStorage.updateProject('../escape', { name: 'Unsafe' })).rejects.toThrow("Invalid project ID '../escape'");
 
-      await expect(secureStorage.deleteProject('..\\escape')).rejects.toThrow(
-        "Invalid project ID '..\\escape'"
-      );
+      await expect(secureStorage.deleteProject('..\\escape')).rejects.toThrow("Invalid project ID '..\\escape'");
     });
 
     it('should reject imported projects with invalid IDs and avoid writing files', async () => {
@@ -795,7 +785,7 @@ describe('ProjectStorage', () => {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         },
-          tasks: [],
+        tasks: [],
         tags: [],
         dependencyViews: [],
       };

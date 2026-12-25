@@ -1,12 +1,5 @@
 import * as path from 'path';
-import type {
-  Project,
-  ProjectData,
-  Task,
-  TaskSearchFilters,
-  CreateProjectInput,
-  UpdateProjectInput,
-} from '../models/index.js';
+import type { Project, ProjectData, Task, TaskSearchFilters, CreateProjectInput, UpdateProjectInput } from '../models/index.js';
 import { getStorageDir } from '../utils/path-helpers.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../utils/file-helpers.js';
 import {
@@ -187,10 +180,7 @@ export class ProjectStorage {
    * @param input - Project update data
    * @returns The updated project data or null if not found
    */
-  async updateProject(
-    projectId: string,
-    input: UpdateProjectInput
-  ): Promise<ProjectData | null> {
+  async updateProject(projectId: string, input: UpdateProjectInput): Promise<ProjectData | null> {
     return this.mutateProject(projectId, async (projectData) => {
       const now = new Date().toISOString();
 
@@ -257,9 +247,7 @@ export class ProjectStorage {
     }
 
     // Sort by updatedAt descending
-    return projects.sort(
-      (a, b) => new Date(b.project.updatedAt).getTime() - new Date(a.project.updatedAt).getTime()
-    );
+    return projects.sort((a, b) => new Date(b.project.updatedAt).getTime() - new Date(a.project.updatedAt).getTime());
   }
 
   /**
@@ -267,9 +255,7 @@ export class ProjectStorage {
    * @param filters - Search filters
    * @returns Array of matching tasks with project context
    */
-  async searchTasks(
-    filters: TaskSearchFilters
-  ): Promise<Array<{ task: Task; project: Project }>> {
+  async searchTasks(filters: TaskSearchFilters): Promise<Array<{ task: Task; project: Project }>> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
@@ -305,11 +291,7 @@ export class ProjectStorage {
           if (filters.dueAfter && task.dueDate && task.dueDate < filters.dueAfter) {
             continue;
           }
-          if (
-            filters.tags &&
-            filters.tags.length > 0 &&
-            !filters.tags.some((tag) => task.tags.includes(tag))
-          ) {
+          if (filters.tags && filters.tags.length > 0 && !filters.tags.some((tag) => task.tags.includes(tag))) {
             continue;
           }
           if (filters.searchText) {
@@ -344,10 +326,7 @@ export class ProjectStorage {
   /**
    * Read the markdown description of a task
    */
-  async readTaskDescription(
-    projectId: string,
-    taskId: string
-  ): Promise<{ path: string; content: string } | null> {
+  async readTaskDescription(projectId: string, taskId: string): Promise<{ path: string; content: string } | null> {
     const projectData = await this.readProject(projectId);
     const task = projectData?.tasks.find((item) => item.id === taskId);
 
@@ -355,9 +334,7 @@ export class ProjectStorage {
       return null;
     }
 
-    const relativePath = isTaskDescriptionPath(task.description)
-      ? task.description
-      : getTaskFileRelativePath(projectId, taskId);
+    const relativePath = isTaskDescriptionPath(task.description) ? task.description : getTaskFileRelativePath(projectId, taskId);
     const content = await readTaskFile(this.storageDir, relativePath);
 
     return {
@@ -396,9 +373,7 @@ export class ProjectStorage {
 
         for (const task of projectData.tasks) {
           const descriptionIsPath = isTaskDescriptionPath(task.description);
-          const existingContent = descriptionIsPath
-            ? await readTaskFile(this.storageDir, task.description)
-            : null;
+          const existingContent = descriptionIsPath ? await readTaskFile(this.storageDir, task.description) : null;
 
           if (existingContent !== null) {
             if (!task.summary) {
@@ -409,9 +384,7 @@ export class ProjectStorage {
             continue;
           }
 
-          const content = descriptionIsPath
-            ? buildTaskFileTemplate(task.title)
-            : normalizeTaskDescription(task.title, task.description);
+          const content = descriptionIsPath ? buildTaskFileTemplate(task.title) : normalizeTaskDescription(task.title, task.description);
 
           task.description = await writeTaskFile(this.storageDir, projectId, task.id, content);
           task.summary = summarizeTaskDescription(content);
@@ -462,12 +435,7 @@ export class ProjectStorage {
     };
   }
 
-  async importAllData(data: {
-    version: number;
-    exportedAt: string;
-    projects: ProjectData[];
-    taskFiles?: Record<string, string>;
-  }): Promise<{
+  async importAllData(data: { version: number; exportedAt: string; projects: ProjectData[]; taskFiles?: Record<string, string> }): Promise<{
     success: boolean;
     imported: number;
     errors: number;

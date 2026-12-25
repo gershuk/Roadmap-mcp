@@ -83,7 +83,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
     void (async () => {
       try {
         const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}/description`);
-        const payload = await res.json() as {
+        const payload = (await res.json()) as {
           success?: boolean;
           data?: { path: string; content: string };
           error?: string;
@@ -123,7 +123,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
     setSaveError('');
     try {
       const res = await fetch(`/api/projects/${projectId}`);
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         tasks?: Array<{
           id: string;
           title: string;
@@ -202,10 +202,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
   const headerTitle = isEditing && editForm ? editForm.title || 'Edit task' : title;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
         className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
@@ -216,9 +213,7 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
               {isEditing ? 'Edit task' : 'Task description'}
             </p>
             <h2 className="truncate text-lg font-bold text-slate-900">{headerTitle}</h2>
-            {filePath && (
-              <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">{filePath}</p>
-            )}
+            {filePath && <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">{filePath}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {readOnly && (
@@ -253,24 +248,13 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {isLoading && (
-            <p className="text-sm text-slate-400">Loading description…</p>
-          )}
-          {!isLoading && error && (
-            <p className="text-sm text-rose-500">{error}</p>
-          )}
+          {isLoading && <p className="text-sm text-slate-400">Loading description…</p>}
+          {!isLoading && error && <p className="text-sm text-rose-500">{error}</p>}
           {!isLoading && !error && !isEditing && <MarkdownView content={content} />}
-
 
           {isEditing && editForm && (
             <div className="space-y-4">
-              <TaskFormFields
-                form={editForm}
-                onChange={setEditForm}
-                tags={tags}
-                onCreateTag={onCreateTag}
-                idPrefix="task-edit"
-              />
+              <TaskFormFields form={editForm} onChange={setEditForm} tags={tags} onCreateTag={onCreateTag} idPrefix="task-edit" />
               {saveError && <p className="text-sm font-medium text-rose-600">{saveError}</p>}
             </div>
           )}
@@ -306,4 +290,3 @@ const TaskDescriptionModal: React.FC<TaskDescriptionModalProps> = ({
 };
 
 export default TaskDescriptionModal;
-

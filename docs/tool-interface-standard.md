@@ -161,27 +161,27 @@ The public MCP surface currently exposes 48 tools.
 
 Defined in `src/tools/project-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `create_project` | `name`, `description`, `projectType`, `startDate`, `targetDate` | project summary |
-| `list_projects` | `verbose?` | project summaries |
-| `get_project` | `projectId`, `verbose?` | project with summarized tasks |
-| `update_project` | `projectId` plus changed fields | updated project summary |
-| `delete_project` | `projectId` | `{ deleted: true }` |
+| Tool             | Key Input                                                       | Default Output                |
+| ---------------- | --------------------------------------------------------------- | ----------------------------- |
+| `create_project` | `name`, `description`, `projectType`, `startDate`, `targetDate` | project summary               |
+| `list_projects`  | `verbose?`                                                      | project summaries             |
+| `get_project`    | `projectId`, `verbose?`                                         | project with summarized tasks |
+| `update_project` | `projectId` plus changed fields                                 | updated project summary       |
+| `delete_project` | `projectId`                                                     | `{ deleted: true }`           |
 
 ### Task Tools
 
 Defined in `src/tools/task-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `create_task` | `projectId`, `title`, `description`, `priority`, `tags` | task summary |
-| `list_tasks` | optional project/status/priority/tag filters, `readyOnly?` | task summaries with `ready` and `blockedBy` |
-| `get_next_tasks` | `projectId?`, `limit?`, `includeBlocked?`, `assignee?` | ranked ready tasks with blocker details |
-| `get_task` | `projectId`, `taskId` | full task with `descriptionContent` (the markdown task file body) |
-| `update_task` | `projectId`, `taskId` plus changed fields | task summary |
-| `delete_task` | `projectId`, `taskId` | `{ deleted: true }` |
-| `batch_update_tasks` | `projectId`, `taskIds`, batch fields | `{ updatedTasks, updatedCount, notFoundIds }` |
+| Tool                 | Key Input                                                  | Default Output                                                    |
+| -------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| `create_task`        | `projectId`, `title`, `description`, `priority`, `tags`    | task summary                                                      |
+| `list_tasks`         | optional project/status/priority/tag filters, `readyOnly?` | task summaries with `ready` and `blockedBy`                       |
+| `get_next_tasks`     | `projectId?`, `limit?`, `includeBlocked?`, `assignee?`     | ranked ready tasks with blocker details                           |
+| `get_task`           | `projectId`, `taskId`                                      | full task with `descriptionContent` (the markdown task file body) |
+| `update_task`        | `projectId`, `taskId` plus changed fields                  | task summary                                                      |
+| `delete_task`        | `projectId`, `taskId`                                      | `{ deleted: true }`                                               |
+| `batch_update_tasks` | `projectId`, `taskIds`, batch fields                       | `{ updatedTasks, updatedCount, notFoundIds }`                     |
 
 Notes:
 
@@ -196,13 +196,13 @@ Notes:
 
 Defined in `src/tools/tag-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `create_tag` | `projectId`, `name`, `color?`, `description` | tag |
-| `list_tags` | `projectId` | tags |
-| `update_tag` | `projectId`, `tagId` plus changed fields | updated tag |
-| `delete_tag` | `projectId`, `tagId` | `{ deleted, tag, tasksUpdated }` |
-| `get_tasks_by_tag` | `projectId`, `tagName` | `{ tag, tasks, count }` |
+| Tool               | Key Input                                    | Default Output                   |
+| ------------------ | -------------------------------------------- | -------------------------------- |
+| `create_tag`       | `projectId`, `name`, `color?`, `description` | tag                              |
+| `list_tags`        | `projectId`                                  | tags                             |
+| `update_tag`       | `projectId`, `tagId` plus changed fields     | updated tag                      |
+| `delete_tag`       | `projectId`, `tagId`                         | `{ deleted, tag, tasksUpdated }` |
+| `get_tasks_by_tag` | `projectId`, `tagName`                       | `{ tag, tasks, count }`          |
 
 Notes:
 
@@ -213,22 +213,22 @@ Notes:
 
 Defined in `src/tools/dependency-view-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `create_dependency_view` | `projectId`, `name`, `description?`, `dimension?` | dependency view summary |
-| `list_dependency_views` | `projectId`, `includeTasks?`, `verbose?` | summaries, or hydrated snapshots when `includeTasks` is true |
-| `get_dependency_view` | `projectId`, `viewId`, `verbose?` | hydrated agent view by default |
-| `update_dependency_view` | `projectId`, `viewId` plus changed fields | updated summary |
-| `delete_dependency_view` | `projectId`, `viewId` | `{ deleted: true }` |
-| `add_task` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
-| `update_dependency_view_node` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
-| `batch_update_dependency_view_nodes` | `projectId`, `viewId`, `nodes[]` | mutation summary with `changes` |
-| `remove_task` | `projectId`, `viewId`, `taskId` | mutation summary with `changes` |
-| `add_dependency_view_edge` | `projectId`, `viewId`, `fromTaskId`, `toTaskId`, `description?` | mutation summary with `changes` |
-| `update_dependency_view_edge` | `projectId`, `viewId`, `edgeId`, optional task endpoints, `description?` | mutation summary with `changes` |
-| `remove_edge` | `projectId`, `viewId`, `edgeId` | mutation summary with `changes` |
-| `layout_dependency_view` | `projectId`, `viewId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes` |
-| `analyze_dependency_view` | `projectId`, `viewId` | dependency analysis |
+| Tool                                 | Key Input                                                                    | Default Output                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `create_dependency_view`             | `projectId`, `name`, `description?`, `dimension?`                            | dependency view summary                                      |
+| `list_dependency_views`              | `projectId`, `includeTasks?`, `verbose?`                                     | summaries, or hydrated snapshots when `includeTasks` is true |
+| `get_dependency_view`                | `projectId`, `viewId`, `verbose?`                                            | hydrated agent view by default                               |
+| `update_dependency_view`             | `projectId`, `viewId` plus changed fields                                    | updated summary                                              |
+| `delete_dependency_view`             | `projectId`, `viewId`                                                        | `{ deleted: true }`                                          |
+| `add_task`                           | `projectId`, `viewId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
+| `update_dependency_view_node`        | `projectId`, `viewId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
+| `batch_update_dependency_view_nodes` | `projectId`, `viewId`, `nodes[]`                                             | mutation summary with `changes`                              |
+| `remove_task`                        | `projectId`, `viewId`, `taskId`                                              | mutation summary with `changes`                              |
+| `add_dependency_view_edge`           | `projectId`, `viewId`, `fromTaskId`, `toTaskId`, `description?`              | mutation summary with `changes`                              |
+| `update_dependency_view_edge`        | `projectId`, `viewId`, `edgeId`, optional task endpoints, `description?`     | mutation summary with `changes`                              |
+| `remove_edge`                        | `projectId`, `viewId`, `edgeId`                                              | mutation summary with `changes`                              |
+| `layout_dependency_view`             | `projectId`, `viewId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes`                              |
+| `analyze_dependency_view`            | `projectId`, `viewId`                                                        | dependency analysis                                          |
 
 Important behavior:
 
@@ -242,13 +242,13 @@ Important behavior:
 
 Defined in `src/tools/template-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `list_templates` | none | built-in and user templates with task and tag counts |
-| `get_template` | `templateName` | template tasks, tags, priorities and estimated hours |
-| `apply_template` | `templateName`, `projectName?`, `projectId?`, `description?`, `startDate?`, `targetDate?` | created or updated project with created tasks and tags |
-| `save_project_as_template` | `projectId`, `templateName?`, `description?` | saved user template |
-| `delete_template` | `templateName` | `{ deleted: true }` |
+| Tool                       | Key Input                                                                                 | Default Output                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `list_templates`           | none                                                                                      | built-in and user templates with task and tag counts   |
+| `get_template`             | `templateName`                                                                            | template tasks, tags, priorities and estimated hours   |
+| `apply_template`           | `templateName`, `projectName?`, `projectId?`, `description?`, `startDate?`, `targetDate?` | created or updated project with created tasks and tags |
+| `save_project_as_template` | `projectId`, `templateName?`, `description?`                                              | saved user template                                    |
+| `delete_template`          | `templateName`                                                                            | `{ deleted: true }`                                    |
 
 Notes:
 
@@ -259,14 +259,14 @@ Notes:
 
 Defined in `src/tools/task-template-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `list_task_templates` | none | task templates with markdown bodies |
-| `get_task_template` | `name` | one task template |
-| `create_task_template` | `name`, `description`, `title?`, `priority?` | saved task template |
-| `save_task_as_template` | `projectId`, `taskId`, `templateName?`, `title?`, `priority?` | saved task template built from the task markdown file |
-| `delete_task_template` | `name` | `{ deleted: true }` |
-| `create_task_from_template` | `projectId`, `templateName`, `title?`, `priority?`, `tags?` | created task summary |
+| Tool                        | Key Input                                                     | Default Output                                        |
+| --------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- |
+| `list_task_templates`       | none                                                          | task templates with markdown bodies                   |
+| `get_task_template`         | `name`                                                        | one task template                                     |
+| `create_task_template`      | `name`, `description`, `title?`, `priority?`                  | saved task template                                   |
+| `save_task_as_template`     | `projectId`, `taskId`, `templateName?`, `title?`, `priority?` | saved task template built from the task markdown file |
+| `delete_task_template`      | `name`                                                        | `{ deleted: true }`                                   |
+| `create_task_from_template` | `projectId`, `templateName`, `title?`, `priority?`, `tags?`   | created task summary                                  |
 
 Notes:
 
@@ -277,10 +277,10 @@ Notes:
 
 Defined in `src/tools/backup-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `export_backup` | `outputPath?`, `verbose?` | `{ path, version, exportedAt, projectCount, taskFileCount, bytes }` |
-| `import_backup` | `path?` or `data?`, `verbose?` | `{ source, imported, errors, errorDetails }` |
+| Tool            | Key Input                      | Default Output                                                      |
+| --------------- | ------------------------------ | ------------------------------------------------------------------- |
+| `export_backup` | `outputPath?`, `verbose?`      | `{ path, version, exportedAt, projectCount, taskFileCount, bytes }` |
+| `import_backup` | `path?` or `data?`, `verbose?` | `{ source, imported, errors, errorDetails }`                        |
 
 Notes:
 
@@ -291,10 +291,10 @@ Notes:
 
 Defined in `src/tools/workspace-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
+| Tool              | Key Input                                           | Default Output                                                       |
+| ----------------- | --------------------------------------------------- | -------------------------------------------------------------------- |
 | `resolve_project` | `path?` (default: the MCP server working directory) | `{ projectId, markerPath, project, taskCount, dependencyViewCount }` |
-| `link_workspace` | `projectId`, `path?` | `{ projectId, projectName, markerPath, replaced }` |
+| `link_workspace`  | `projectId`, `path?`                                | `{ projectId, projectName, markerPath, replaced }`                   |
 
 Notes:
 
@@ -308,10 +308,10 @@ Notes:
 
 Defined in `src/tools/web-tools.ts`.
 
-| Tool | Key Input | Default Output |
-| --- | --- | --- |
-| `open_web_interface` | `port?` | `{ message, url }` |
-| `close_web_interface` | none | `{ message }` |
+| Tool                  | Key Input | Default Output     |
+| --------------------- | --------- | ------------------ |
+| `open_web_interface`  | `port?`   | `{ message, url }` |
+| `close_web_interface` | none      | `{ message }`      |
 
 Use these tools when a human or agent wants to inspect the local workspace visually.
 

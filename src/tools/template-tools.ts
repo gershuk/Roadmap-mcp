@@ -24,14 +24,21 @@ export const getTemplateTool = {
 
 export const applyTemplateTool = {
   name: 'apply_template',
-  description: 'Apply a project template: creates a new project, or adds the template tags and tasks to an existing project when projectId is provided. Tasks are created through the task service, so each task gets its markdown description file.',
+  description:
+    'Apply a project template: creates a new project, or adds the template tags and tasks to an existing project when projectId is provided. Tasks are created through the task service, so each task gets its markdown description file.',
   inputSchema: z.object({
     templateName: z.string().min(1, 'Template name is required'),
     projectName: z.string().optional(),
     projectId: z.string().optional(),
     description: z.string().optional(),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format').optional(),
-    targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format').optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+      .optional(),
+    targetDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+      .optional(),
   }),
   async execute(input: {
     templateName: string;
@@ -47,7 +54,8 @@ export const applyTemplateTool = {
 
 export const saveProjectAsTemplateTool = {
   name: 'save_project_as_template',
-  description: 'Save an existing project as a user project template. Task descriptions are exported as markdown bodies and tags are stored by name. Built-in template names are reserved and cannot be overwritten.',
+  description:
+    'Save an existing project as a user project template. Task descriptions are exported as markdown bodies and tags are stored by name. Built-in template names are reserved and cannot be overwritten.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     templateName: z.string().optional(),

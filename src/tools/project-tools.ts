@@ -65,9 +65,7 @@ export const createProjectTool = {
       const projectData = await storage.createProject(projectInput);
       return {
         success: true,
-        data: input.verbose
-          ? projectData
-          : toProjectSummary(projectData.project, 0, 0),
+        data: input.verbose ? projectData : toProjectSummary(projectData.project, 0, 0),
       };
     } catch (error) {
       return {
@@ -104,12 +102,7 @@ export const listProjectsTool = {
             color: tag.color,
           }));
 
-          return toProjectSummary(
-            projectSummary.project,
-            projectSummary.taskCount,
-            projectData?.dependencyViews?.length ?? 0,
-            tags
-          );
+          return toProjectSummary(projectSummary.project, projectSummary.taskCount, projectData?.dependencyViews?.length ?? 0, tags);
         })
       );
 
@@ -128,7 +121,8 @@ export const listProjectsTool = {
 
 export const getProjectTool = {
   name: 'get_project',
-  description: 'Get a project by ID with all its data (tasks, tags, dependency views). Tasks are returned as summaries by default; set verbose=true for full task data.',
+  description:
+    'Get a project by ID with all its data (tasks, tags, dependency views). Tasks are returned as summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     verbose: z.boolean().optional(),
@@ -169,8 +163,14 @@ export const updateProjectTool = {
     description: z.string().optional(),
     projectType: ProjectTypeEnum.optional(),
     status: ProjectStatusEnum.optional(),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    targetDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: {
@@ -201,13 +201,7 @@ export const updateProjectTool = {
       }
       return {
         success: true,
-        data: verbose
-          ? projectData
-          : toProjectSummary(
-              projectData.project,
-              projectData.tasks.length,
-              projectData.dependencyViews.length
-            ),
+        data: verbose ? projectData : toProjectSummary(projectData.project, projectData.tasks.length, projectData.dependencyViews.length),
       };
     } catch (error) {
       return {

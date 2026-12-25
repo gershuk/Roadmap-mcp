@@ -59,9 +59,7 @@ export function normalizeTaskDescription(title: string, description?: string | n
     return buildTaskFileTemplate(title);
   }
 
-  const normalized = TEMPLATE_SECTION_PATTERN.test(content)
-    ? content
-    : `# ${title}\n\n## Goal\n${content}`;
+  const normalized = TEMPLATE_SECTION_PATTERN.test(content) ? content : `# ${title}\n\n## Goal\n${content}`;
 
   return normalized.endsWith('\n') ? normalized : `${normalized}\n`;
 }
@@ -97,8 +95,7 @@ export function extractTaskGoal(content: string): string {
  * Derive a short plain-text summary from a task description file body
  */
 export function summarizeTaskDescription(content: string): string {
-  const truncate = (value: string): string =>
-    value.length > SUMMARY_MAX_LENGTH ? `${value.slice(0, SUMMARY_MAX_LENGTH - 1)}…` : value;
+  const truncate = (value: string): string => (value.length > SUMMARY_MAX_LENGTH ? `${value.slice(0, SUMMARY_MAX_LENGTH - 1)}…` : value);
 
   if (/^##\s+goal\s*$/im.test(content)) {
     return truncate(extractTaskGoal(content));
@@ -172,12 +169,7 @@ async function writeTextFile(filePath: string, content: string): Promise<void> {
 /**
  * Write a task description file and return its storage-relative path
  */
-export async function writeTaskFile(
-  storageDir: string,
-  projectId: string,
-  taskId: string,
-  content: string
-): Promise<string> {
+export async function writeTaskFile(storageDir: string, projectId: string, taskId: string, content: string): Promise<string> {
   const filePath = resolveTaskFilePath(storageDir, projectId, taskId);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await writeTextFile(filePath, content);

@@ -39,17 +39,17 @@ const localStorageAvailable = isLocalStorageAvailable();
 export function getItem<T>(key: string): T | null {
   try {
     let item: string | null | undefined;
-    
+
     if (localStorageAvailable) {
       item = localStorage.getItem(key);
     } else {
       item = memoryStorage.get(key);
     }
-    
+
     if (item === null || item === undefined) {
       return null;
     }
-    
+
     return JSON.parse(item) as T;
   } catch {
     // Return null on parse error or storage error
@@ -65,7 +65,7 @@ export function getItem<T>(key: string): T | null {
 export function setItem<T>(key: string, value: T): void {
   try {
     const serialized = JSON.stringify(value);
-    
+
     if (localStorageAvailable) {
       localStorage.setItem(key, serialized);
     } else {

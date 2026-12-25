@@ -33,7 +33,8 @@ function isBackupPayload(value: unknown): value is BackupPayload {
 
 export const exportBackupTool = {
   name: 'export_backup',
-  description: 'Write a full backup of the roadmap data (all projects and task description files) to a JSON file and return its path and counts. The payload itself is not returned to keep responses small; read the file when you need it. Defaults to a dated file inside the storage backups folder.',
+  description:
+    'Write a full backup of the roadmap data (all projects and task description files) to a JSON file and return its path and counts. The payload itself is not returned to keep responses small; read the file when you need it. Defaults to a dated file inside the storage backups folder.',
   inputSchema: z.object({
     outputPath: z.string().min(1).optional(),
     verbose: z.boolean().optional(),
@@ -56,9 +57,7 @@ export const exportBackupTool = {
           projectCount: backup.projects.length,
           taskFileCount: Object.keys(backup.taskFiles).length,
           bytes: Buffer.byteLength(serialized, 'utf8'),
-          ...(input.verbose
-            ? { projectIds: backup.projects.map((project) => project.project.id) }
-            : {}),
+          ...(input.verbose ? { projectIds: backup.projects.map((project) => project.project.id) } : {}),
         },
       };
     } catch (error) {
@@ -73,7 +72,8 @@ export const exportBackupTool = {
 
 export const importBackupTool = {
   name: 'import_backup',
-  description: 'Import a backup created by export_backup. Pass either a file path or the parsed backup payload. Projects are written by project id, so existing projects with the same id are overwritten and other projects stay untouched. Returns imported and error counts.',
+  description:
+    'Import a backup created by export_backup. Pass either a file path or the parsed backup payload. Projects are written by project id, so existing projects with the same id are overwritten and other projects stay untouched. Returns imported and error counts.',
   inputSchema: z.object({
     path: z.string().min(1).optional(),
     data: z.unknown().optional(),

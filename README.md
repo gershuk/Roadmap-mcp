@@ -29,11 +29,11 @@ It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [sh
 
 ### MCP server
 
-| Surface | Content |
-| --- | --- |
-| Tools | 48 tools: projects (5), tasks (7), tags (5), dependency views (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2) |
+| Surface   | Content                                                                                                                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tools     | 48 tools: projects (5), tasks (7), tags (5), dependency views (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2)                                                              |
 | Resources | Static (`roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`), per-project and per-view resources, and 10 URI templates, including the task markdown file and task metadata with dependency references |
-| Prompts | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui` |
+| Prompts   | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui`                                                        |
 
 Tool highlights:
 

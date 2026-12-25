@@ -19,13 +19,7 @@ interface TagManagerModalProps {
   onTagsChange: (tags: Tag[]) => void;
 }
 
-const TagManagerModal: React.FC<TagManagerModalProps> = ({
-  isOpen,
-  onClose,
-  projectId,
-  tags,
-  onTagsChange,
-}) => {
+const TagManagerModal: React.FC<TagManagerModalProps> = ({ isOpen, onClose, projectId, tags, onTagsChange }) => {
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState('#74B9FF');
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
@@ -77,7 +71,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
-          onTagsChange(tags.map(t => t.id === tagId ? result.data : t));
+          onTagsChange(tags.map((t) => (t.id === tagId ? result.data : t)));
           setEditingTagId(null);
         }
       }
@@ -98,7 +92,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
-          onTagsChange(tags.filter(t => t.id !== tagId));
+          onTagsChange(tags.filter((t) => t.id !== tagId));
         }
       }
     } catch (error) {
@@ -125,7 +119,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-white">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Manage Tags</h2>
-          <button 
+          <button
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
           >
@@ -155,19 +149,13 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                   Add
                 </button>
               </div>
-              <ColorPicker 
-                selectedColor={newTagColor} 
-                onChange={setNewTagColor}
-                className="pt-2"
-              />
+              <ColorPicker selectedColor={newTagColor} onChange={setNewTagColor} className="pt-2" />
             </div>
           </section>
 
           {/* Tag List */}
           <section className="space-y-4">
-            <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
-              Existing Tags ({tags.length})
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Existing Tags ({tags.length})</h3>
             <div className="space-y-3">
               {tags.length === 0 ? (
                 <div className="text-center py-8 text-slate-400 italic text-sm border-2 border-dashed border-slate-100 rounded-xl">
@@ -175,7 +163,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                 </div>
               ) : (
                 tags.map((tag) => (
-                  <div 
+                  <div
                     key={tag.id}
                     className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl hover:border-slate-200 hover:shadow-sm transition-all group"
                   >
@@ -190,10 +178,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                             autoFocus
                             onKeyDown={(e) => e.key === 'Enter' && handleUpdateTag(tag.id)}
                           />
-                          <ColorPicker 
-                            selectedColor={editingTagColor} 
-                            onChange={setEditingTagColor}
-                          />
+                          <ColorPicker selectedColor={editingTagColor} onChange={setEditingTagColor} />
                           <div className="flex gap-2">
                             <button
                               onClick={() => handleUpdateTag(tag.id)}
@@ -218,7 +203,7 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                         </>
                       )}
                     </div>
-                    
+
                     {editingTagId !== tag.id && (
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
@@ -227,7 +212,12 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                           title="Edit Tag"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                            />
                           </svg>
                         </button>
                         <button
@@ -236,7 +226,12 @@ const TagManagerModal: React.FC<TagManagerModalProps> = ({
                           title="Delete Tag"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
                           </svg>
                         </button>
                       </div>

@@ -1,8 +1,4 @@
-import type {
-  Resource,
-  ResourceTemplate,
-  TextResourceContents,
-} from '@modelcontextprotocol/sdk/types.js';
+import type { Resource, ResourceTemplate, TextResourceContents } from '@modelcontextprotocol/sdk/types.js';
 import { ProjectTemplateService, TaskTemplateService } from '../services/index.js';
 import { storage } from '../storage/index.js';
 
@@ -121,9 +117,7 @@ const RESOURCE_PATTERNS = {
  * @param uri - The resource URI
  * @returns Resource contents or null if not found
  */
-export async function handleResourceRequest(
-  uri: string
-): Promise<TextResourceContents | null> {
+export async function handleResourceRequest(uri: string): Promise<TextResourceContents | null> {
   // Project List: roadmap://projects
   if (RESOURCE_PATTERNS.projectList.test(uri)) {
     return await getProjectListResource(uri);
@@ -217,7 +211,7 @@ async function getProjectListResource(uri: string): Promise<TextResourceContents
   const projects = await storage.listProjects();
 
   const data = {
-    projects: projects.map(p => ({
+    projects: projects.map((p) => ({
       id: p.project.id,
       name: p.project.name,
       description: p.project.description,
@@ -239,10 +233,7 @@ async function getProjectListResource(uri: string): Promise<TextResourceContents
 /**
  * Get project details resource
  */
-async function getProjectDetailsResource(
-  uri: string,
-  projectId: string
-): Promise<TextResourceContents | null> {
+async function getProjectDetailsResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
@@ -255,7 +246,7 @@ async function getProjectDetailsResource(
     project: projectData.project,
     tasks: projectData.tasks,
     tags: projectData.tags,
-    dependencyViews: dependencyViews.map(view => ({
+    dependencyViews: dependencyViews.map((view) => ({
       id: view.id,
       name: view.name,
       description: view.description,
@@ -268,8 +259,8 @@ async function getProjectDetailsResource(
       taskCount: projectData.tasks.length,
       tagCount: projectData.tags.length,
       dependencyViewCount: dependencyViews.length,
-      completedTasks: projectData.tasks.filter(t => t.status === 'done').length,
-      inProgressTasks: projectData.tasks.filter(t => t.status === 'in-progress').length,
+      completedTasks: projectData.tasks.filter((t) => t.status === 'done').length,
+      inProgressTasks: projectData.tasks.filter((t) => t.status === 'in-progress').length,
     },
   };
 
@@ -283,10 +274,7 @@ async function getProjectDetailsResource(
 /**
  * Get project tasks resource
  */
-async function getProjectTasksResource(
-  uri: string,
-  projectId: string
-): Promise<TextResourceContents | null> {
+async function getProjectTasksResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
@@ -294,10 +282,10 @@ async function getProjectTasksResource(
   }
 
   const tasksByStatus = {
-    todo: projectData.tasks.filter(t => t.status === 'todo'),
-    inProgress: projectData.tasks.filter(t => t.status === 'in-progress'),
-    review: projectData.tasks.filter(t => t.status === 'review'),
-    done: projectData.tasks.filter(t => t.status === 'done'),
+    todo: projectData.tasks.filter((t) => t.status === 'todo'),
+    inProgress: projectData.tasks.filter((t) => t.status === 'in-progress'),
+    review: projectData.tasks.filter((t) => t.status === 'review'),
+    done: projectData.tasks.filter((t) => t.status === 'done'),
   };
 
   const data = {
@@ -324,10 +312,7 @@ async function getProjectTasksResource(
 /**
  * Get project progress resource
  */
-async function getProjectProgressResource(
-  uri: string,
-  projectId: string
-): Promise<TextResourceContents | null> {
+async function getProjectProgressResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
@@ -336,27 +321,23 @@ async function getProjectProgressResource(
 
   const tasks = projectData.tasks;
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter(t => t.status === 'done').length;
-  const inProgressTasks = tasks.filter(t => t.status === 'in-progress').length;
-  const reviewTasks = tasks.filter(t => t.status === 'review').length;
-  const todoTasks = tasks.filter(t => t.status === 'todo').length;
+  const completedTasks = tasks.filter((t) => t.status === 'done').length;
+  const inProgressTasks = tasks.filter((t) => t.status === 'in-progress').length;
+  const reviewTasks = tasks.filter((t) => t.status === 'review').length;
+  const todoTasks = tasks.filter((t) => t.status === 'todo').length;
 
   const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   // Calculate overdue tasks
   const now = new Date().toISOString();
-  const overdueTasks = tasks.filter(t => 
-    t.dueDate && 
-    t.dueDate < now && 
-    t.status !== 'done'
-  );
+  const overdueTasks = tasks.filter((t) => t.dueDate && t.dueDate < now && t.status !== 'done');
 
   // Priority breakdown
   const priorityBreakdown = {
-    critical: tasks.filter(t => t.priority === 'critical').length,
-    high: tasks.filter(t => t.priority === 'high').length,
-    medium: tasks.filter(t => t.priority === 'medium').length,
-    low: tasks.filter(t => t.priority === 'low').length,
+    critical: tasks.filter((t) => t.priority === 'critical').length,
+    high: tasks.filter((t) => t.priority === 'high').length,
+    medium: tasks.filter((t) => t.priority === 'medium').length,
+    low: tasks.filter((t) => t.priority === 'low').length,
   };
 
   const data = {
@@ -378,7 +359,7 @@ async function getProjectProgressResource(
     },
     overdueTasks: {
       count: overdueTasks.length,
-      tasks: overdueTasks.map(t => ({
+      tasks: overdueTasks.map((t) => ({
         id: t.id,
         title: t.title,
         dueDate: t.dueDate,
@@ -400,11 +381,11 @@ async function getProjectProgressResource(
  * Resolve tag names for a task so resources stay readable without an extra lookup
  */
 function resolveTagNames(tagIds: string[], tagNameById: Map<string, string>): string[] {
-  return tagIds.map(tagId => tagNameById.get(tagId) ?? tagId);
+  return tagIds.map((tagId) => tagNameById.get(tagId) ?? tagId);
 }
 
 function buildTagNameMap(tags: Array<{ id: string; name: string }>): Map<string, string> {
-  return new Map(tags.map(tag => [tag.id, tag.name]));
+  return new Map(tags.map((tag) => [tag.id, tag.name]));
 }
 
 interface TaskDependencyReference {
@@ -419,10 +400,17 @@ interface TaskDependencyReference {
  * Collect incoming and outgoing edges of a task across every dependency view
  */
 function collectTaskDependencies(
-  projectData: { tasks: Array<{ id: string; title: string }>; dependencyViews?: Array<{ id: string; name: string; edges: Array<{ fromTaskId: string; toTaskId: string; description?: string | null }> }> },
+  projectData: {
+    tasks: Array<{ id: string; title: string }>;
+    dependencyViews?: Array<{
+      id: string;
+      name: string;
+      edges: Array<{ fromTaskId: string; toTaskId: string; description?: string | null }>;
+    }>;
+  },
   taskId: string
 ): { blockedBy: TaskDependencyReference[]; blocks: TaskDependencyReference[] } {
-  const titleByTaskId = new Map(projectData.tasks.map(task => [task.id, task.title]));
+  const titleByTaskId = new Map(projectData.tasks.map((task) => [task.id, task.title]));
   const blockedBy: TaskDependencyReference[] = [];
   const blocks: TaskDependencyReference[] = [];
 
@@ -480,11 +468,7 @@ function collectTaskDependencyIds(
 /**
  * Get the markdown description file of a task as plain text
  */
-async function getTaskFileResource(
-  uri: string,
-  projectId: string,
-  taskId: string
-): Promise<TextResourceContents | null> {
+async function getTaskFileResource(uri: string, projectId: string, taskId: string): Promise<TextResourceContents | null> {
   const description = await storage.readTaskDescription(projectId, taskId);
 
   if (!description) {
@@ -501,18 +485,14 @@ async function getTaskFileResource(
 /**
  * Get the full state and metadata of a task without its markdown body
  */
-async function getTaskMetaResource(
-  uri: string,
-  projectId: string,
-  taskId: string
-): Promise<TextResourceContents | null> {
+async function getTaskMetaResource(uri: string, projectId: string, taskId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
     return null;
   }
 
-  const task = projectData.tasks.find(item => item.id === taskId);
+  const task = projectData.tasks.find((item) => item.id === taskId);
 
   if (!task) {
     return null;
@@ -554,10 +534,7 @@ async function getTaskMetaResource(
 /**
  * Get every task of a project with its metadata and markdown body
  */
-async function getProjectTasksWithContentResource(
-  uri: string,
-  projectId: string
-): Promise<TextResourceContents | null> {
+async function getProjectTasksWithContentResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
@@ -606,7 +583,7 @@ async function getProjectTasksWithContentResource(
     });
   }
 
-  const countByStatus = (status: string) => tasks.filter(task => task.status === status).length;
+  const countByStatus = (status: string) => tasks.filter((task) => task.status === status).length;
 
   const data = {
     projectId,
@@ -667,7 +644,7 @@ async function getTaskTemplatesResource(uri: string): Promise<TextResourceConten
   const templates = result.success ? result.data : [];
 
   const data = {
-    templates: templates.map(template => ({
+    templates: templates.map((template) => ({
       name: template.name,
       title: template.title,
       priority: template.priority,
@@ -687,10 +664,7 @@ async function getTaskTemplatesResource(uri: string): Promise<TextResourceConten
 /**
  * Get a single project template resource
  */
-async function getProjectTemplateResource(
-  uri: string,
-  templateName: string
-): Promise<TextResourceContents | null> {
+async function getProjectTemplateResource(uri: string, templateName: string): Promise<TextResourceContents | null> {
   const result = await ProjectTemplateService.get(decodeURIComponent(templateName));
 
   if (!result.success) {
@@ -707,10 +681,7 @@ async function getProjectTemplateResource(
 /**
  * Get a single task template resource
  */
-async function getTaskTemplateResource(
-  uri: string,
-  templateName: string
-): Promise<TextResourceContents | null> {
+async function getTaskTemplateResource(uri: string, templateName: string): Promise<TextResourceContents | null> {
   const result = await TaskTemplateService.get(decodeURIComponent(templateName));
 
   if (!result.success) {
@@ -727,10 +698,7 @@ async function getTaskTemplateResource(
 /**
  * Get dependency views list resource
  */
-async function getDependencyViewsResource(
-  uri: string,
-  projectId: string
-): Promise<TextResourceContents | null> {
+async function getDependencyViewsResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
@@ -742,7 +710,7 @@ async function getDependencyViewsResource(
   const data = {
     projectId,
     projectName: projectData.project.name,
-    views: views.map(view => ({
+    views: views.map((view) => ({
       id: view.id,
       name: view.name,
       description: view.description,
@@ -750,7 +718,7 @@ async function getDependencyViewsResource(
       revision: view.revision,
       nodeCount: view.nodes.length,
       edgeCount: view.edges.length,
-      edgesWithDescription: view.edges.filter(edge => Boolean(edge.description?.trim())).length,
+      edgesWithDescription: view.edges.filter((edge) => Boolean(edge.description?.trim())).length,
       updatedAt: view.updatedAt,
     })),
     totalCount: views.length,
@@ -766,24 +734,20 @@ async function getDependencyViewsResource(
 /**
  * Get a single dependency view resource with node positions and edge descriptions
  */
-async function getDependencyViewResource(
-  uri: string,
-  projectId: string,
-  viewId: string
-): Promise<TextResourceContents | null> {
+async function getDependencyViewResource(uri: string, projectId: string, viewId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
     return null;
   }
 
-  const view = (projectData.dependencyViews ?? []).find(item => item.id === viewId);
+  const view = (projectData.dependencyViews ?? []).find((item) => item.id === viewId);
 
   if (!view) {
     return null;
   }
 
-  const titleByTaskId = new Map(projectData.tasks.map(task => [task.id, task.title]));
+  const titleByTaskId = new Map(projectData.tasks.map((task) => [task.id, task.title]));
 
   const data = {
     projectId,
@@ -797,7 +761,7 @@ async function getDependencyViewResource(
       createdAt: view.createdAt,
       updatedAt: view.updatedAt,
     },
-    nodes: view.nodes.map(node => ({
+    nodes: view.nodes.map((node) => ({
       taskId: node.taskId,
       title: titleByTaskId.get(node.taskId) ?? node.taskId,
       x: node.x,
@@ -805,7 +769,7 @@ async function getDependencyViewResource(
       collapsed: node.collapsed,
       note: node.note,
     })),
-    edges: view.edges.map(edge => ({
+    edges: view.edges.map((edge) => ({
       id: edge.id,
       fromTaskId: edge.fromTaskId,
       fromTitle: titleByTaskId.get(edge.fromTaskId) ?? edge.fromTaskId,

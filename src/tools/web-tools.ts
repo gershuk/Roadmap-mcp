@@ -62,13 +62,15 @@ export const openWebInterfaceTool = {
       const runningPort = getServerPort(activeServer) ?? activePort;
 
       if (runningPort !== requestedPort) {
-        throw new Error(`Web interface is already running on port ${runningPort ?? 'unknown'}. Please close it before opening a different port.`);
+        throw new Error(
+          `Web interface is already running on port ${runningPort ?? 'unknown'}. Please close it before opening a different port.`
+        );
       }
 
       const url = `http://localhost:${runningPort ?? requestedPort}`;
       await openBrowser(url);
 
-      return { 
+      return {
         message: 'Web interface is already running',
         url,
       };
@@ -91,7 +93,7 @@ export const openWebInterfaceTool = {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to start web interface: ${errorMessage}`);
     }
-  }
+  },
 };
 
 export const closeWebInterfaceTool = {
@@ -115,5 +117,5 @@ export const closeWebInterfaceTool = {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to stop web interface: ${errorMessage}`);
     }
-  }
+  },
 };

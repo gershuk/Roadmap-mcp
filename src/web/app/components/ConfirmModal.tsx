@@ -38,10 +38,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
       onClick={isBusy ? undefined : onCancel}
     >
-      <div
-        className="w-full max-w-md rounded-2xl bg-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="border-b border-slate-100 px-6 py-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Confirmation</p>
           <p className="text-sm font-bold text-slate-900">{title}</p>

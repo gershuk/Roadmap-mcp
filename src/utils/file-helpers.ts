@@ -43,8 +43,7 @@ export async function writeJsonFile<T>(filePath: string, data: T): Promise<void>
   } catch (error) {
     try {
       await fs.unlink(tempPath);
-    } catch {
-    }
+    } catch {}
 
     if (error instanceof Error) {
       throw new Error(`Failed to write JSON file ${filePath}: ${error.message}`);

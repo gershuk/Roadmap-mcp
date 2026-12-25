@@ -109,7 +109,11 @@ function renderInline(text: string): React.ReactNode[] {
     key += 1;
 
     if (token.startsWith('**')) {
-      nodes.push(<strong key={key} className="font-bold text-slate-900">{token.slice(2, -2)}</strong>);
+      nodes.push(
+        <strong key={key} className="font-bold text-slate-900">
+          {token.slice(2, -2)}
+        </strong>
+      );
     } else if (token.startsWith('`')) {
       nodes.push(
         <code key={key} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[12px] text-slate-700">
@@ -130,7 +134,11 @@ function renderInline(text: string): React.ReactNode[] {
         </a>
       );
     } else {
-      nodes.push(<em key={key} className="italic">{token.slice(1, -1)}</em>);
+      nodes.push(
+        <em key={key} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
     }
 
     lastIndex = match.index + token.length;
@@ -173,12 +181,8 @@ function renderBlock(block: MarkdownBlock, index: number): React.ReactNode {
       <ul key={index} className="space-y-1">
         {block.items.map((item, itemIndex) => (
           <li key={itemIndex} className="flex gap-2 text-slate-600 leading-relaxed">
-            <span className="mt-0.5 text-slate-400">
-              {item.checked === null ? '•' : item.checked ? '☑' : '☐'}
-            </span>
-            <span className={item.checked ? 'text-slate-400 line-through' : ''}>
-              {renderInline(item.text)}
-            </span>
+            <span className="mt-0.5 text-slate-400">{item.checked === null ? '•' : item.checked ? '☑' : '☐'}</span>
+            <span className={item.checked ? 'text-slate-400 line-through' : ''}>{renderInline(item.text)}</span>
           </li>
         ))}
       </ul>

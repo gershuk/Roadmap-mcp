@@ -79,10 +79,12 @@ function toAgentDependencyView(
         return [];
       }
 
-      return [{
-        taskId: node.taskId,
-        task: toTaskSummary(task),
-      }];
+      return [
+        {
+          taskId: node.taskId,
+          task: toTaskSummary(task),
+        },
+      ];
     }),
     edges: view.edges.map((edge) => ({
       id: edge.id,
@@ -92,9 +94,7 @@ function toAgentDependencyView(
   };
 }
 
-function toDependencyViewMutationResult(
-  mutation: DependencyViewMutationResult
-): {
+function toDependencyViewMutationResult(mutation: DependencyViewMutationResult): {
   id: string;
   projectId: string;
   name: string;
@@ -123,13 +123,7 @@ export const createDependencyViewTool = {
     dimension: NullableString.optional(),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: {
-    projectId: string;
-    name: string;
-    description: string;
-    dimension?: string | null;
-    verbose?: boolean;
-  }) {
+  async execute(input: { projectId: string; name: string; description: string; dimension?: string | null; verbose?: boolean }) {
     const result = await dependencyViewService.create(input.projectId, input);
     if (!result.success) {
       return result;
@@ -144,7 +138,8 @@ export const createDependencyViewTool = {
 
 export const listDependencyViewsTool = {
   name: 'list_dependency_views',
-  description: 'List dependency planning views in a project. Returns summaries by default; set includeTasks=true for Agent-friendly task snapshots or verbose=true for raw node and edge data.',
+  description:
+    'List dependency planning views in a project. Returns summaries by default; set includeTasks=true for Agent-friendly task snapshots or verbose=true for raw node and edge data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     includeTasks: z.boolean().optional(),
@@ -188,7 +183,8 @@ export const listDependencyViewsTool = {
 
 export const getDependencyViewTool = {
   name: 'get_dependency_view',
-  description: 'Get a dependency planning view by project ID and view ID. Returns Agent-friendly task snapshots by default; set verbose=true for raw node and edge data.',
+  description:
+    'Get a dependency planning view by project ID and view ID. Returns Agent-friendly task snapshots by default; set verbose=true for raw node and edge data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -277,7 +273,8 @@ export const deleteDependencyViewTool = {
 
 export const addTaskTool = {
   name: 'add_task',
-  description: 'Add an existing task into a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Add an existing task into a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -313,7 +310,8 @@ export const addTaskTool = {
 
 export const updateDependencyViewNodeTool = {
   name: 'update_dependency_view_node',
-  description: 'Update a task node inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) that are shown on the node. Pass at least one field. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Update a task node inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) that are shown on the node. Pass at least one field. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -386,28 +384,31 @@ export const updateDependencyViewNodeTool = {
     const baseData = verbose ? result.data.view : toDependencyViewMutationResult(result.data);
     return {
       success: true,
-      data: updatedTask && !verbose
-        ? { ...baseData, task: toTaskSummary(updatedTask) }
-        : baseData,
+      data: updatedTask && !verbose ? { ...baseData, task: toTaskSummary(updatedTask) } : baseData,
     };
   },
 };
 
 export const batchUpdateDependencyViewNodesTool = {
   name: 'batch_update_dependency_view_nodes',
-  description: 'Update multiple task nodes inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) shown on each node. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Update multiple task nodes inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) shown on each node. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
-    nodes: z.array(z.object({
-      taskId: z.string().min(1, 'Task ID is required'),
-      x: z.number().optional(),
-      y: z.number().optional(),
-      collapsed: z.boolean().optional(),
-      note: NullableString.optional(),
-      priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-      tags: z.array(z.string()).optional(),
-    })).min(1, 'At least one node update is required'),
+    nodes: z
+      .array(
+        z.object({
+          taskId: z.string().min(1, 'Task ID is required'),
+          x: z.number().optional(),
+          y: z.number().optional(),
+          collapsed: z.boolean().optional(),
+          note: NullableString.optional(),
+          priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+          tags: z.array(z.string()).optional(),
+        })
+      )
+      .min(1, 'At least one node update is required'),
     verbose: z.boolean().optional(),
   }),
   async execute(input: {
@@ -474,7 +475,8 @@ export const batchUpdateDependencyViewNodesTool = {
 
 export const removeTaskTool = {
   name: 'remove_task',
-  description: 'Remove a task node from a dependency planning view. Connected edges are removed too. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Remove a task node from a dependency planning view. Connected edges are removed too. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -496,7 +498,8 @@ export const removeTaskTool = {
 
 export const addDependencyViewEdgeTool = {
   name: 'add_dependency_view_edge',
-  description: 'Create a dependency edge between two tasks already present in a dependency planning view. The description explains why the dependency exists. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Create a dependency edge between two tasks already present in a dependency planning view. The description explains why the dependency exists. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -528,7 +531,8 @@ export const addDependencyViewEdgeTool = {
 
 export const removeEdgeTool = {
   name: 'remove_edge',
-  description: 'Remove a dependency edge from a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Remove a dependency edge from a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -550,7 +554,8 @@ export const removeEdgeTool = {
 
 export const updateDependencyViewEdgeTool = {
   name: 'update_dependency_view_edge',
-  description: 'Update the direction or the description of a dependency edge inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Update the direction or the description of a dependency edge inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -584,7 +589,8 @@ export const updateDependencyViewEdgeTool = {
 
 export const layoutDependencyViewTool = {
   name: 'layout_dependency_view',
-  description: 'Recompute the automatic node layout (layered) for a dependency planning view and persist the new x/y coordinates of every node. Choose the layered direction (horizontal layers left to right by default, or vertical layers top to bottom). Returns summary plus changed ids by default; set verbose=true for full data.',
+  description:
+    'Recompute the automatic node layout (layered) for a dependency planning view and persist the new x/y coordinates of every node. Choose the layered direction (horizontal layers left to right by default, or vertical layers top to bottom). Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),
@@ -631,7 +637,8 @@ export const layoutDependencyViewTool = {
 
 export const analyzeDependencyViewTool = {
   name: 'analyze_dependency_view',
-  description: 'Analyze a dependency planning view and return topological layers, ready tasks, blocked tasks, roots, leaves, and isolated tasks.',
+  description:
+    'Analyze a dependency planning view and return topological layers, ready tasks, blocked tasks, roots, leaves, and isolated tasks.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     viewId: z.string().min(1, 'View ID is required'),

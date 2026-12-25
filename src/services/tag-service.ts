@@ -5,13 +5,7 @@
 
 import type { ProjectStorage } from '../storage/index.js';
 import type { Tag } from '../models/index.js';
-import type {
-  ServiceResult,
-  CreateTagData,
-  UpdateTagData,
-  DeleteTagResult,
-  TasksByTagResult,
-} from './types.js';
+import type { ServiceResult, CreateTagData, UpdateTagData, DeleteTagResult, TasksByTagResult } from './types.js';
 
 /**
  * Generate a unique tag ID
@@ -79,9 +73,7 @@ export class TagService {
   async create(projectId: string, data: CreateTagData): Promise<ServiceResult<Tag>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<Tag>>(projectId, async (projectData) => {
-        const existingTag = projectData.tags.find(
-          (t) => t.name.toLowerCase() === data.name.toLowerCase()
-        );
+        const existingTag = projectData.tags.find((t) => t.name.toLowerCase() === data.name.toLowerCase());
         if (existingTag) {
           return {
             result: {
@@ -190,11 +182,7 @@ export class TagService {
    * @param data - Tag update data
    * @returns The updated tag or error
    */
-  async update(
-    projectId: string,
-    tagId: string,
-    data: UpdateTagData
-  ): Promise<ServiceResult<Tag>> {
+  async update(projectId: string, tagId: string, data: UpdateTagData): Promise<ServiceResult<Tag>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<Tag>>(projectId, async (projectData) => {
         const tagIndex = projectData.tags.findIndex((t) => t.id === tagId);
@@ -221,9 +209,7 @@ export class TagService {
         }
 
         if (data.name) {
-          const existingTag = projectData.tags.find(
-            (t) => t.name.toLowerCase() === data.name!.toLowerCase() && t.id !== tagId
-          );
+          const existingTag = projectData.tags.find((t) => t.name.toLowerCase() === data.name!.toLowerCase() && t.id !== tagId);
           if (existingTag) {
             return {
               result: {
@@ -360,10 +346,7 @@ export class TagService {
    * @param tagName - The tag name
    * @returns Tag info and matching tasks
    */
-  async getTasksByTag(
-    projectId: string,
-    tagName: string
-  ): Promise<ServiceResult<TasksByTagResult>> {
+  async getTasksByTag(projectId: string, tagName: string): Promise<ServiceResult<TasksByTagResult>> {
     try {
       const projectData = await this.storage.readProject(projectId);
       if (!projectData) {
@@ -375,9 +358,7 @@ export class TagService {
       }
 
       // Find tag by name (case-insensitive)
-      const tag = projectData.tags.find(
-        (t) => t.name.toLowerCase() === tagName.toLowerCase()
-      );
+      const tag = projectData.tags.find((t) => t.name.toLowerCase() === tagName.toLowerCase());
 
       if (!tag) {
         return {

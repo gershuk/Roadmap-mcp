@@ -20,13 +20,7 @@ import {
   deleteTaskTool,
   batchUpdateTasksTool,
 } from '../../src/tools/task-tools.js';
-import {
-  createTagTool,
-  listTagsTool,
-  updateTagTool,
-  deleteTagTool,
-  getTasksByTagTool,
-} from '../../src/tools/tag-tools.js';
+import { createTagTool, listTagsTool, updateTagTool, deleteTagTool, getTasksByTagTool } from '../../src/tools/tag-tools.js';
 import {
   addDependencyViewEdgeTool,
   addTaskTool,
@@ -143,7 +137,6 @@ describe('Tools', () => {
         expect(result.data.name).toBe('New Project');
         expect(result.data.status).toBe('active');
       });
-
     });
 
     describe('listProjectsTool', () => {

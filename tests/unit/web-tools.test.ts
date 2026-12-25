@@ -51,9 +51,7 @@ describe('web tools', () => {
     const first = await openWebInterfaceTool.execute({ port: 0 });
     const runningPort = portFromUrl(first.url);
 
-    await expect(openWebInterfaceTool.execute({ port: 0 })).rejects.toThrow(
-      `Web interface is already running on port ${runningPort}`,
-    );
+    await expect(openWebInterfaceTool.execute({ port: 0 })).rejects.toThrow(`Web interface is already running on port ${runningPort}`);
   });
 
   it('should close running server and allow opening again', async () => {
@@ -70,7 +68,7 @@ describe('web tools', () => {
 
     try {
       await expect(openWebInterfaceTool.execute({ port: holder.port })).rejects.toThrow(
-        `Failed to start web interface: Port ${holder.port} is already in use`,
+        `Failed to start web interface: Port ${holder.port} is already in use`
       );
     } finally {
       await holder.release();

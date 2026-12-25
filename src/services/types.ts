@@ -4,14 +4,7 @@
  */
 
 import type { ProjectStorage } from '../storage/index.js';
-import type {
-  Task,
-  Tag,
-  TaskStatus,
-  TaskPriority,
-  DependencyView,
-  DependencyViewAnalysis,
-} from '../models/index.js';
+import type { Task, Tag, TaskStatus, TaskPriority, DependencyView, DependencyViewAnalysis } from '../models/index.js';
 
 // ============================================================================
 // Result Types
@@ -20,19 +13,12 @@ import type {
 /**
  * Error codes for service operations
  */
-export type ErrorCode =
-  | 'NOT_FOUND'
-  | 'VALIDATION_ERROR'
-  | 'DUPLICATE_ERROR'
-  | 'UNAUTHORIZED'
-  | 'INTERNAL_ERROR';
+export type ErrorCode = 'NOT_FOUND' | 'VALIDATION_ERROR' | 'DUPLICATE_ERROR' | 'UNAUTHORIZED' | 'INTERNAL_ERROR';
 
 /**
  * Service result type - discriminated union for success/failure
  */
-export type ServiceResult<T> =
-  | { success: true; data: T }
-  | { success: false; error: string; code: ErrorCode };
+export type ServiceResult<T> = { success: true; data: T } | { success: false; error: string; code: ErrorCode };
 
 // ============================================================================
 // Task Service Types
@@ -195,28 +181,16 @@ export interface ITaskService {
     dueAfter?: string;
     includeCompleted?: boolean;
   }): Promise<ServiceResult<Task[]>>;
-  batchUpdate(
-    projectId: string,
-    taskIds: string[],
-    data: BatchUpdateTaskData
-  ): Promise<ServiceResult<BatchUpdateResult>>;
+  batchUpdate(projectId: string, taskIds: string[], data: BatchUpdateTaskData): Promise<ServiceResult<BatchUpdateResult>>;
 }
 
 export interface IDependencyViewService {
   create(projectId: string, data: CreateDependencyViewData): Promise<ServiceResult<DependencyView>>;
   list(projectId: string): Promise<ServiceResult<DependencyView[]>>;
   get(projectId: string, viewId: string): Promise<ServiceResult<DependencyView>>;
-  update(
-    projectId: string,
-    viewId: string,
-    data: UpdateDependencyViewData
-  ): Promise<ServiceResult<DependencyView>>;
+  update(projectId: string, viewId: string, data: UpdateDependencyViewData): Promise<ServiceResult<DependencyView>>;
   delete(projectId: string, viewId: string): Promise<ServiceResult<void>>;
-  addNode(
-    projectId: string,
-    viewId: string,
-    data: AddDependencyViewNodeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>>;
+  addNode(projectId: string, viewId: string, data: AddDependencyViewNodeData): Promise<ServiceResult<DependencyViewMutationResult>>;
   updateNode(
     projectId: string,
     viewId: string,
@@ -229,11 +203,7 @@ export interface IDependencyViewService {
     data: BatchUpdateDependencyViewNodesData
   ): Promise<ServiceResult<DependencyViewMutationResult>>;
   removeNode(projectId: string, viewId: string, taskId: string): Promise<ServiceResult<DependencyViewMutationResult>>;
-  addEdge(
-    projectId: string,
-    viewId: string,
-    data: AddDependencyViewEdgeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>>;
+  addEdge(projectId: string, viewId: string, data: AddDependencyViewEdgeData): Promise<ServiceResult<DependencyViewMutationResult>>;
   updateEdge(
     projectId: string,
     viewId: string,

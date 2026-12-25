@@ -1,7 +1,4 @@
-import type {
-  Prompt,
-  GetPromptResult,
-} from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
 
 /**
  * Curated Prompts - Help Agents use Roadmap-mcp more intelligently
@@ -25,7 +22,8 @@ export const projectPrompts: Prompt[] = [
   },
   {
     name: 'auto-prioritize',
-    description: 'Automatically analyze tasks and intelligently adjust priorities, considering due dates, dependencies, and project importance',
+    description:
+      'Automatically analyze tasks and intelligently adjust priorities, considering due dates, dependencies, and project importance',
     arguments: [
       {
         name: 'projectId',
@@ -74,7 +72,8 @@ export const projectPrompts: Prompt[] = [
   },
   {
     name: 'build-planning-view',
-    description: 'Build a focused planning view (dependency graph) from a subset of tasks, with described edges, an automatic layout and an execution analysis',
+    description:
+      'Build a focused planning view (dependency graph) from a subset of tasks, with described edges, an automatic layout and an execution analysis',
     arguments: [
       {
         name: 'projectId',
@@ -90,7 +89,8 @@ export const projectPrompts: Prompt[] = [
   },
   {
     name: 'refine-planning-view',
-    description: 'Audit an existing planning view: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph',
+    description:
+      'Audit an existing planning view: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph',
     arguments: [
       {
         name: 'projectId',
@@ -122,7 +122,8 @@ export const projectPrompts: Prompt[] = [
   },
   {
     name: 'split-task',
-    description: 'Split one oversized task into atomic tasks: create the pieces, connect them with described dependency edges, and narrow the original task to a single outcome',
+    description:
+      'Split one oversized task into atomic tasks: create the pieces, connect them with described dependency edges, and narrow the original task to a single outcome',
     arguments: [
       {
         name: 'projectId',

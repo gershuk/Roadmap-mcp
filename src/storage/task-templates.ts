@@ -81,9 +81,7 @@ function parseTaskTemplate(raw: unknown, fallbackName: string): TaskTemplate | n
   }
 
   const now = new Date().toISOString();
-  const name = normalizeTaskTemplateName(
-    typeof source.name === 'string' && source.name ? source.name : fallbackName
-  );
+  const name = normalizeTaskTemplateName(typeof source.name === 'string' && source.name ? source.name : fallbackName);
   const priority = PRIORITIES.includes(source.priority as TaskTemplatePriority)
     ? (source.priority as TaskTemplatePriority)
     : DEFAULT_PRIORITY;
@@ -162,10 +160,7 @@ export async function listUserTaskTemplates(storageDir: string = getStorageDir()
 /**
  * Read a user task template by name
  */
-export async function getUserTaskTemplate(
-  storageDir: string,
-  name: string
-): Promise<TaskTemplate | null> {
+export async function getUserTaskTemplate(storageDir: string, name: string): Promise<TaskTemplate | null> {
   try {
     const filePath = resolveTemplateFilePath(resolveTaskTemplatesDir(storageDir), name);
     const content = await fs.readFile(filePath, 'utf-8');
@@ -181,10 +176,7 @@ export async function getUserTaskTemplate(
 /**
  * Create or overwrite a user task template
  */
-export async function saveUserTaskTemplate(
-  storageDir: string,
-  input: SaveTaskTemplateInput
-): Promise<TaskTemplate> {
+export async function saveUserTaskTemplate(storageDir: string, input: SaveTaskTemplateInput): Promise<TaskTemplate> {
   const directory = resolveTaskTemplatesDir(storageDir);
   const normalizedName = normalizeTaskTemplateName(input.name);
   const filePath = resolveTemplateFilePath(directory, input.name);

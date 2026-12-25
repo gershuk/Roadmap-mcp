@@ -41,13 +41,7 @@ interface TaskFormFieldsProps {
   idPrefix: string;
 }
 
-const TaskFormFields: React.FC<TaskFormFieldsProps> = ({
-  form,
-  onChange,
-  tags,
-  onCreateTag,
-  idPrefix,
-}) => {
+const TaskFormFields: React.FC<TaskFormFieldsProps> = ({ form, onChange, tags, onCreateTag, idPrefix }) => {
   const [newTagName, setNewTagName] = useState('');
   const [isCreatingTag, setIsCreatingTag] = useState(false);
   const [createTagError, setCreateTagError] = useState('');
@@ -93,9 +87,7 @@ const TaskFormFields: React.FC<TaskFormFieldsProps> = ({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="mb-1 block text-sm font-semibold text-slate-700">
-            Priority
-          </label>
+          <label className="mb-1 block text-sm font-semibold text-slate-700">Priority</label>
           <SelectMenu
             label="Set Priority"
             value={form.priority}
@@ -118,9 +110,7 @@ const TaskFormFields: React.FC<TaskFormFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-semibold text-slate-700">
-            Status
-          </label>
+          <label className="mb-1 block text-sm font-semibold text-slate-700">Status</label>
           <SelectMenu
             label="Set Status"
             value={form.status}
@@ -171,11 +161,7 @@ const TaskFormFields: React.FC<TaskFormFieldsProps> = ({
       <div>
         <p className="mb-2 text-sm font-semibold text-slate-700">Tags</p>
         {tags.length > 0 ? (
-          <TagSelector
-            tags={tags}
-            selectedTagIds={form.tags}
-            onChange={(nextTagIds) => onChange({ ...form, tags: nextTagIds })}
-          />
+          <TagSelector tags={tags} selectedTagIds={form.tags} onChange={(nextTagIds) => onChange({ ...form, tags: nextTagIds })} />
         ) : (
           <p className="text-xs text-slate-400">No tags in this project yet.</p>
         )}
@@ -217,4 +203,3 @@ const TaskFormFields: React.FC<TaskFormFieldsProps> = ({
 };
 
 export default TaskFormFields;
-

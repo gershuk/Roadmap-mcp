@@ -190,7 +190,6 @@ export interface CreateTagInput {
   description?: string;
 }
 
-
 // Summary types for compact tool responses (verbose=false)
 export interface TaskSummary {
   id: string;

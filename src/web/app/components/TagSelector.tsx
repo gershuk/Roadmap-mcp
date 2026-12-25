@@ -13,13 +13,7 @@ interface TagSelectorProps {
  * TagSelector component for selecting multiple tags.
  * Displays all available tags and highlights selected ones.
  */
-const TagSelector: React.FC<TagSelectorProps> = ({
-  tags,
-  selectedTagIds,
-  onChange,
-  onCreateTag,
-  className = '',
-}) => {
+const TagSelector: React.FC<TagSelectorProps> = ({ tags, selectedTagIds, onChange, onCreateTag, className = '' }) => {
   const [newTagName, setNewTagName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState('');

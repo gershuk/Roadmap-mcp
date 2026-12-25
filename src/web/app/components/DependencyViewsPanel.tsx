@@ -212,9 +212,7 @@ function applyTemplateHeading(description: string, title: string): string {
   return lines.join('\n');
 }
 
-function normalizeDependencyView(
-  payload: DependencyView | DependencyViewMutationResponse | null | undefined
-): DependencyView | null {
+function normalizeDependencyView(payload: DependencyView | DependencyViewMutationResponse | null | undefined): DependencyView | null {
   const view = payload && 'view' in payload ? payload.view : payload;
   if (!view) {
     return null;
@@ -285,10 +283,10 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
-  'todo': { label: 'TODO', cls: 'bg-slate-100 text-slate-600' },
+  todo: { label: 'TODO', cls: 'bg-slate-100 text-slate-600' },
   'in-progress': { label: 'In Progress', cls: 'bg-blue-100 text-blue-700' },
-  'review': { label: 'Review', cls: 'bg-amber-100 text-amber-700' },
-  'done': { label: 'Done', cls: 'bg-emerald-100 text-emerald-700' },
+  review: { label: 'Review', cls: 'bg-amber-100 text-amber-700' },
+  done: { label: 'Done', cls: 'bg-emerald-100 text-emerald-700' },
 };
 
 const PRIORITY_MENU_ITEMS: SelectMenuItem[] = [
@@ -310,7 +308,10 @@ const LAYOUT_DIRECTION_MENU_ITEMS: SelectMenuItem[] = [
   { value: 'vertical', label: 'Vertical', color: '#10b981', description: 'Layers flow top to bottom' },
 ];
 
-function getEdgePalette(status: string, isSelected: boolean): {
+function getEdgePalette(
+  status: string,
+  isSelected: boolean
+): {
   stroke: string;
   strokeWidth: number;
   animated: boolean;
@@ -457,11 +458,12 @@ function LayoutedEdgeComponent({
   const strokeWidth = typeof style?.strokeWidth === 'number' ? style.strokeWidth : 2;
   const opacity = typeof style?.opacity === 'number' ? style.opacity : 1;
   const isAnimated = sourceStatus === 'in-progress' || sourceStatus === 'review';
-  const glowStroke = sourceStatus === 'review'
-    ? 'rgba(217, 119, 6, 0.26)'
-    : sourceStatus === 'in-progress'
-      ? 'rgba(37, 99, 235, 0.24)'
-      : 'rgba(148, 163, 184, 0.18)';
+  const glowStroke =
+    sourceStatus === 'review'
+      ? 'rgba(217, 119, 6, 0.26)'
+      : sourceStatus === 'in-progress'
+        ? 'rgba(37, 99, 235, 0.24)'
+        : 'rgba(148, 163, 184, 0.18)';
 
   const { zoom } = useViewport();
   const description = typeof data?.description === 'string' ? data.description.trim() : '';
@@ -516,10 +518,7 @@ function LayoutedEdgeComponent({
 
   return (
     <>
-      <g
-        onMouseEnter={handleLabelPointerEnter}
-        onMouseLeave={handleLabelPointerLeave}
-      >
+      <g onMouseEnter={handleLabelPointerEnter} onMouseLeave={handleLabelPointerLeave}>
         <path
           d={path}
           fill="none"
@@ -701,9 +700,9 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
           border: `2px solid ${color}70`,
           background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
           boxShadow: '0 6px 18px rgba(15, 23, 42, 0.08)',
-           opacity: 0.92,
-           filter: 'saturate(0.85)',
-         };
+          opacity: 0.92,
+          filter: 'saturate(0.85)',
+        };
 
   const surfaceStyle = selected
     ? {
@@ -722,27 +721,21 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
     await onStatusChange(task.id, nextStatus);
   };
 
-  const readinessIcon = isDone
-    ? (
-        <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M5 13l4 4L19 7" />
-        </svg>
-      )
-    : isReady
-      ? (
-          <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="currentColor" viewBox="0 0 24 24">
-            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
-          </svg>
-        )
-      : (
-          <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 2" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        );
-  const waitingTooltip = !isDone && !isReady && blockedByTitles.length > 0
-    ? `Waiting for: ${blockedByTitles.join(', ')}`
-    : undefined;
+  const readinessIcon = isDone ? (
+    <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M5 13l4 4L19 7" />
+    </svg>
+  ) : isReady ? (
+    <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="currentColor" viewBox="0 0 24 24">
+      <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+    </svg>
+  ) : (
+    <svg aria-hidden="true" className={`h-3 w-3 ${readinessBadge.iconCls}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 2" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  );
+  const waitingTooltip = !isDone && !isReady && blockedByTitles.length > 0 ? `Waiting for: ${blockedByTitles.join(', ')}` : undefined;
 
   return (
     <>
@@ -789,163 +782,146 @@ function TaskNodeComponent({ data, selected }: NodeProps<TaskFlowNode>) {
           </button>
         </NodeToolbar>
       )}
-      <div
-      className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''}`}
-      style={surfaceStyle}
-    >
-      <Handle
-        type="target"
-        position={isVerticalLayout ? Position.Top : Position.Left}
-        style={{ background: '#94a3b8', width: 10, height: 10, border: '2px solid white' }}
-      />
-      {/* Priority / Status header */}
-      <div
-        className={`px-4 py-2.5 ${isLocked ? '' : DRAG_HANDLE_CLASS}`}
-        style={{ backgroundColor: `${color}15` }}
-      >
-        <div className="flex items-start justify-between gap-3">
-          {isLocked ? (
-            <span
-              className="flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest"
-              style={{ color }}
-            >
-              {task.priority}
-            </span>
-          ) : (
-            <SelectMenu
-              label="Set Priority"
-              value={task.priority}
-              items={PRIORITY_MENU_ITEMS}
-              onSelect={(value) => onPriorityChange(task.id, value)}
-              disabled={isStatusUpdating}
-              title="Change task priority"
-              ariaLabel="Change task priority"
-              menuWidth={192}
-              triggerClassName={`flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest transition-opacity ${isStatusUpdating ? 'cursor-wait opacity-60' : 'cursor-pointer hover:opacity-80'}`}
-              trigger={(
-                <span className="flex items-center gap-1" style={{ color }}>
-                  {task.priority}
-                  <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </span>
-              )}
-            />
-          )}
-          <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${readinessBadge.cls}`}
-              title={waitingTooltip}
-            >
-              {readinessIcon}
-              {readinessBadge.label}
-            </span>
+      <div className={`bg-white rounded-2xl ${readinessState === 'ready' ? 'dependency-ready-card' : ''}`} style={surfaceStyle}>
+        <Handle
+          type="target"
+          position={isVerticalLayout ? Position.Top : Position.Left}
+          style={{ background: '#94a3b8', width: 10, height: 10, border: '2px solid white' }}
+        />
+        {/* Priority / Status header */}
+        <div className={`px-4 py-2.5 ${isLocked ? '' : DRAG_HANDLE_CLASS}`} style={{ backgroundColor: `${color}15` }}>
+          <div className="flex items-start justify-between gap-3">
             {isLocked ? (
-              <span
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${status.cls}`}
-              >
-                {status.label}
+              <span className="flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest" style={{ color }}>
+                {task.priority}
               </span>
             ) : (
               <SelectMenu
-                label="Set Status"
-                value={task.status}
-                items={STATUS_MENU_ITEMS}
-                onSelect={(value) => void handleStatusSelect(value as TaskStatus)}
+                label="Set Priority"
+                value={task.priority}
+                items={PRIORITY_MENU_ITEMS}
+                onSelect={(value) => onPriorityChange(task.id, value)}
                 disabled={isStatusUpdating}
-                title="Change task status"
-                ariaLabel="Change task status"
+                title="Change task priority"
+                ariaLabel="Change task priority"
                 menuWidth={192}
-                triggerClassName={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
-                trigger={(
-                  <>
-                    {status.label}
+                triggerClassName={`flex items-center gap-1 rounded-lg pt-1 text-[10px] font-black uppercase tracking-widest transition-opacity ${isStatusUpdating ? 'cursor-wait opacity-60' : 'cursor-pointer hover:opacity-80'}`}
+                trigger={
+                  <span className="flex items-center gap-1" style={{ color }}>
+                    {task.priority}
                     <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                     </svg>
-                  </>
-                )}
+                  </span>
+                }
               />
             )}
-          </div>
-        </div>
-      </div>
-      {/* Title + goal */}
-      <div className="px-4 pt-2.5 pb-1">
-        <p className={`font-bold text-slate-800 leading-snug line-clamp-2 ${isCompact ? 'text-[13px]' : 'text-sm'}`}>{task.title}</p>
-        {task.summary && (
-          <p className={`text-xs text-slate-400 mt-1 leading-relaxed ${isCompact ? 'line-clamp-1' : 'line-clamp-3'}`}>{task.summary}</p>
-        )}
-        {!isCompact && (
-          <div className="mt-2 flex flex-wrap items-center gap-1">
-            {task.tags.map((tagId) => {
-              const tag = tagMap[tagId];
-              if (!tag) {
-                return null;
-              }
-
-              return (
-                <TagBadge
-                  key={tagId}
-                  name={tag.name}
-                  color={tag.color}
-                  size="sm"
-                  className="rounded-lg font-bold"
-                />
-              );
-            })}
-            {!isLocked && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onEditTask(task.id);
-                }}
-                onDoubleClick={(event) => event.stopPropagation()}
-                title="Edit tags and task details"
-                className="nodrag nopan rounded-lg border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 transition-colors hover:border-emerald-400 hover:text-emerald-600"
+            <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${readinessBadge.cls}`}
+                title={waitingTooltip}
               >
-                + Tag
-              </button>
-            )}
+                {readinessIcon}
+                {readinessBadge.label}
+              </span>
+              {isLocked ? (
+                <span
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${status.cls}`}
+                >
+                  {status.label}
+                </span>
+              ) : (
+                <SelectMenu
+                  label="Set Status"
+                  value={task.status}
+                  items={STATUS_MENU_ITEMS}
+                  onSelect={(value) => void handleStatusSelect(value as TaskStatus)}
+                  disabled={isStatusUpdating}
+                  title="Change task status"
+                  ariaLabel="Change task status"
+                  menuWidth={192}
+                  triggerClassName={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${status.cls} ${isStatusUpdating ? 'cursor-wait opacity-70' : 'cursor-pointer hover:ring-2 hover:ring-slate-200'}`}
+                  trigger={
+                    <>
+                      {status.label}
+                      <svg aria-hidden="true" className="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.25" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </>
+                  }
+                />
+              )}
+            </div>
+          </div>
+        </div>
+        {/* Title + goal */}
+        <div className="px-4 pt-2.5 pb-1">
+          <p className={`font-bold text-slate-800 leading-snug line-clamp-2 ${isCompact ? 'text-[13px]' : 'text-sm'}`}>{task.title}</p>
+          {task.summary && (
+            <p className={`text-xs text-slate-400 mt-1 leading-relaxed ${isCompact ? 'line-clamp-1' : 'line-clamp-3'}`}>{task.summary}</p>
+          )}
+          {!isCompact && (
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              {task.tags.map((tagId) => {
+                const tag = tagMap[tagId];
+                if (!tag) {
+                  return null;
+                }
+
+                return <TagBadge key={tagId} name={tag.name} color={tag.color} size="sm" className="rounded-lg font-bold" />;
+              })}
+              {!isLocked && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEditTask(task.id);
+                  }}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  title="Edit tags and task details"
+                  className="nodrag nopan rounded-lg border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 transition-colors hover:border-emerald-400 hover:text-emerald-600"
+                >
+                  + Tag
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {/* Actions */}
+        {!isLocked && (
+          <div className={`px-4 pb-3 flex items-center justify-between ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
+            <button
+              type="button"
+              className={`nodrag flex items-center gap-1 font-bold text-emerald-600 hover:text-white hover:bg-emerald-500 rounded-lg transition-all ${isCompact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1'}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onAddNext(task.id);
+              }}
+            >
+              <span className="text-sm leading-none">+</span>
+              <span>Next</span>
+            </button>
+            <button
+              type="button"
+              className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
+              title="Delete node"
+              aria-label="Delete node"
+              onClick={(event) => {
+                event.stopPropagation();
+                onDeleteRequest(task.id);
+              }}
+            >
+              <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
         )}
-      </div>
-      {/* Actions */}
-      {!isLocked && (
-        <div className={`px-4 pb-3 flex items-center justify-between ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
-          <button
-            type="button"
-            className={`nodrag flex items-center gap-1 font-bold text-emerald-600 hover:text-white hover:bg-emerald-500 rounded-lg transition-all ${isCompact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1'}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onAddNext(task.id);
-            }}
-          >
-            <span className="text-sm leading-none">+</span>
-            <span>Next</span>
-          </button>
-          <button
-            type="button"
-            className="nodrag text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-all"
-            title="Delete node"
-            aria-label="Delete node"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDeleteRequest(task.id);
-            }}
-          >
-            <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      )}
-      <Handle
-        type="source"
-        position={isVerticalLayout ? Position.Bottom : Position.Right}
-        style={{ background: '#10b981', width: 10, height: 10, border: '2px solid white' }}
-      />
+        <Handle
+          type="source"
+          position={isVerticalLayout ? Position.Bottom : Position.Right}
+          style={{ background: '#10b981', width: 10, height: 10, border: '2px solid white' }}
+        />
       </div>
     </>
   );
@@ -968,7 +944,19 @@ function CanvasInteractivitySync({ locked }: { locked: boolean }) {
   return null;
 }
 
-function CanvasNodeMeasureSync({ nodeIdsKey, displayMode, layoutDirection, layoutTick, locked }: { nodeIdsKey: string; displayMode: DisplayMode; layoutDirection: LayoutDirection; layoutTick: number; locked: boolean }) {
+function CanvasNodeMeasureSync({
+  nodeIdsKey,
+  displayMode,
+  layoutDirection,
+  layoutTick,
+  locked,
+}: {
+  nodeIdsKey: string;
+  displayMode: DisplayMode;
+  layoutDirection: LayoutDirection;
+  layoutTick: number;
+  locked: boolean;
+}) {
   const updateNodeInternals = useUpdateNodeInternals();
 
   useEffect(() => {
@@ -1096,19 +1084,14 @@ export default function DependencyViewsPanel({
   selectedGraphIdRef.current = selectedGraphId;
   selectedEdgeIdRef.current = selectedEdgeId;
   isCanvasLockedRef.current = isCanvasLocked;
-  const tagMap = useMemo(
-    () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
-    [tags]
-  );
+  const tagMap = useMemo(() => Object.fromEntries(tags.map((tag) => [tag.id, tag])), [tags]);
   const visibleTaskIdSet = useMemo(() => new Set(visibleTaskIds), [visibleTaskIds]);
   const nodeIdsKey = useMemo(() => nodes.map((node) => node.id).join('|'), [nodes]);
 
   const existingTaskCandidates = useMemo(() => {
     const nodeIds = new Set((currentView?.nodes ?? []).map((node) => node.taskId));
     const query = existingTaskQuery.trim().toLowerCase();
-    return tasks
-      .filter((task) => !nodeIds.has(task.id))
-      .filter((task) => (query ? task.title.toLowerCase().includes(query) : true));
+    return tasks.filter((task) => !nodeIds.has(task.id)).filter((task) => (query ? task.title.toLowerCase().includes(query) : true));
   }, [currentView, tasks, existingTaskQuery]);
 
   // Load graphs when projectId changes
@@ -1129,7 +1112,7 @@ export default function DependencyViewsPanel({
 
     void (async () => {
       const res = await fetch(`/api/projects/${projectId}/dependency-views`);
-      const payload = await res.json() as { success: boolean; data: Array<GraphSummary & { nodes: ViewNode[] }> };
+      const payload = (await res.json()) as { success: boolean; data: Array<GraphSummary & { nodes: ViewNode[] }> };
       if (requestId !== graphListRequestIdRef.current || projectIdRef.current !== projectId) {
         return;
       }
@@ -1249,54 +1232,57 @@ export default function DependencyViewsPanel({
     return () => window.clearTimeout(timer);
   }, [selectedGraphId]);
 
-  const syncGraphSummary = useCallback((view: DependencyView | null) => {
-    if (!view) {
-      return;
-    }
-
-    setGraphs((currentGraphs) => {
-      let hasChanges = false;
-      const nextGraphs = currentGraphs.map((graph) => {
-        if (graph.id !== view.id) {
-          return graph;
-        }
-
-        const nextGraph = {
-          ...graph,
-          name: view.name,
-          description: view.description,
-          dimension: view.dimension,
-          revision: view.revision,
-          nodeCount: view.nodes.length,
-        };
-
-        if (
-          nextGraph.name !== graph.name ||
-          nextGraph.description !== graph.description ||
-          nextGraph.dimension !== graph.dimension ||
-          nextGraph.revision !== graph.revision ||
-          nextGraph.nodeCount !== graph.nodeCount
-        ) {
-          hasChanges = true;
-        }
-
-        return nextGraph;
-      });
-
-      if (!hasChanges) {
-        return currentGraphs;
+  const syncGraphSummary = useCallback(
+    (view: DependencyView | null) => {
+      if (!view) {
+        return;
       }
 
-      onGraphsChange(nextGraphs);
-      return nextGraphs;
-    });
-  }, [onGraphsChange]);
+      setGraphs((currentGraphs) => {
+        let hasChanges = false;
+        const nextGraphs = currentGraphs.map((graph) => {
+          if (graph.id !== view.id) {
+            return graph;
+          }
+
+          const nextGraph = {
+            ...graph,
+            name: view.name,
+            description: view.description,
+            dimension: view.dimension,
+            revision: view.revision,
+            nodeCount: view.nodes.length,
+          };
+
+          if (
+            nextGraph.name !== graph.name ||
+            nextGraph.description !== graph.description ||
+            nextGraph.dimension !== graph.dimension ||
+            nextGraph.revision !== graph.revision ||
+            nextGraph.nodeCount !== graph.nodeCount
+          ) {
+            hasChanges = true;
+          }
+
+          return nextGraph;
+        });
+
+        if (!hasChanges) {
+          return currentGraphs;
+        }
+
+        onGraphsChange(nextGraphs);
+        return nextGraphs;
+      });
+    },
+    [onGraphsChange]
+  );
 
   const loadTaskTemplates = useCallback(async () => {
     setIsTaskTemplatesLoading(true);
     try {
       const res = await fetch('/api/task-templates');
-      const payload = await res.json() as { success?: boolean; data?: TaskTemplateListItem[] };
+      const payload = (await res.json()) as { success?: boolean; data?: TaskTemplateListItem[] };
       if (payload.success && Array.isArray(payload.data)) {
         setTaskTemplates(payload.data);
       }
@@ -1318,20 +1304,23 @@ export default function DependencyViewsPanel({
     setTemplateModalError('');
   }, []);
 
-  const handleOpenAddTaskModal = useCallback((successorId: string | null = null) => {
-    if (isCanvasLockedRef.current) {
-      return;
-    }
-    setAddTaskSuccessorId(successorId);
-    setSelectedTemplateName(null);
-    setAddTaskStep('template');
-    setAddTaskForm(null);
-    setExistingTaskQuery('');
-    setAddTaskLinkDescription('');
-    setTemplateModalError('');
-    setIsAddTaskOpen(true);
-    void loadTaskTemplates();
-  }, [loadTaskTemplates]);
+  const handleOpenAddTaskModal = useCallback(
+    (successorId: string | null = null) => {
+      if (isCanvasLockedRef.current) {
+        return;
+      }
+      setAddTaskSuccessorId(successorId);
+      setSelectedTemplateName(null);
+      setAddTaskStep('template');
+      setAddTaskForm(null);
+      setExistingTaskQuery('');
+      setAddTaskLinkDescription('');
+      setTemplateModalError('');
+      setIsAddTaskOpen(true);
+      void loadTaskTemplates();
+    },
+    [loadTaskTemplates]
+  );
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1390,7 +1379,7 @@ export default function DependencyViewsPanel({
 
     void (async () => {
       const res = await fetch(`/api/projects/${projectId}/dependency-views/${selectedGraphId}`);
-      const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+      const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
       if (
         requestId !== graphViewRequestIdRef.current ||
         projectIdRef.current !== projectId ||
@@ -1431,7 +1420,7 @@ export default function DependencyViewsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nodes: entries }),
       });
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         success?: boolean;
         data?: DependencyView | DependencyViewMutationResponse;
       };
@@ -1454,77 +1443,87 @@ export default function DependencyViewsPanel({
     setSelectedNodeId(node.id);
   }, []);
 
-  const handleNodeDragStop: OnNodeDrag = useCallback((_event, node) => {
-    isDraggingNodeRef.current = false;
-    if (isCanvasLockedRef.current) {
-      return;
-    }
+  const handleNodeDragStop: OnNodeDrag = useCallback(
+    (_event, node) => {
+      isDraggingNodeRef.current = false;
+      if (isCanvasLockedRef.current) {
+        return;
+      }
 
-    const position = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
-    if (position.x === 0 && position.y === 0) {
-      position.y = 1;
-    }
-    setCurrentView((view) => (view
-      ? {
+      const position = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
+      if (position.x === 0 && position.y === 0) {
+        position.y = 1;
+      }
+      setCurrentView((view) =>
+        view
+          ? {
+              ...view,
+              nodes: view.nodes.map((item) => (item.taskId === node.id ? { ...item, x: position.x, y: position.y } : item)),
+            }
+          : view
+      );
+      void persistNodePositions({ [node.id]: position });
+    },
+    [persistNodePositions]
+  );
+
+  const handleAutoLayout = useCallback(
+    async (direction: LayoutDirection = layoutDirection) => {
+      const view = currentView;
+      if (!view || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
+        return;
+      }
+
+      const taskIds = new Set(tasks.map((task) => task.id));
+      const nodeIds = view.nodes.filter((node) => taskIds.has(node.taskId) && visibleTaskIdSet.has(node.taskId)).map((node) => node.taskId);
+      if (nodeIds.length === 0) {
+        return;
+      }
+
+      isAutoLayoutingRef.current = true;
+      setIsAutoLayouting(true);
+      try {
+        const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode], direction);
+        setCurrentView({
           ...view,
-          nodes: view.nodes.map((item) => (
-            item.taskId === node.id ? { ...item, x: position.x, y: position.y } : item
-          )),
-        }
-      : view));
-    void persistNodePositions({ [node.id]: position });
-  }, [persistNodePositions]);
+          nodes: view.nodes.map((node) => {
+            const position = positions[node.taskId];
+            return position ? { ...node, x: position.x, y: position.y } : node;
+          }),
+        });
+        await persistNodePositions(positions);
+        setLayoutTick((tick) => tick + 1);
+        window.setTimeout(() => {
+          reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 260 });
+        }, 0);
+      } finally {
+        isAutoLayoutingRef.current = false;
+        setIsAutoLayouting(false);
+      }
+    },
+    [currentView, displayMode, layoutDirection, persistNodePositions, tasks, visibleTaskIdSet]
+  );
 
-  const handleAutoLayout = useCallback(async (direction: LayoutDirection = layoutDirection) => {
-    const view = currentView;
-    if (!view || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
-      return;
-    }
-
-    const taskIds = new Set(tasks.map((task) => task.id));
-    const nodeIds = view.nodes
-      .filter((node) => taskIds.has(node.taskId) && visibleTaskIdSet.has(node.taskId))
-      .map((node) => node.taskId);
-    if (nodeIds.length === 0) {
-      return;
-    }
-
-    isAutoLayoutingRef.current = true;
-    setIsAutoLayouting(true);
-    try {
-      const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode], direction);
-      setCurrentView({
-        ...view,
-        nodes: view.nodes.map((node) => {
-          const position = positions[node.taskId];
-          return position ? { ...node, x: position.x, y: position.y } : node;
-        }),
-      });
-      await persistNodePositions(positions);
-      setLayoutTick((tick) => tick + 1);
-      window.setTimeout(() => {
-        reactFlowInstanceRef.current?.fitView({ padding: 0.2, duration: 260 });
-      }, 0);
-    } finally {
-      isAutoLayoutingRef.current = false;
-      setIsAutoLayouting(false);
-    }
-  }, [currentView, displayMode, layoutDirection, persistNodePositions, tasks, visibleTaskIdSet]);
-
-  const handleLayoutDirectionSelect = useCallback((value: string) => {
-    const nextDirection: LayoutDirection = value === 'vertical' ? 'vertical' : 'horizontal';
-    if (nextDirection === layoutDirection) {
-      return;
-    }
-    setLayoutDirection(nextDirection);
-    setItem(STORAGE_KEYS.GRAPH_LAYOUT_DIRECTION, nextDirection);
-    void handleAutoLayout(nextDirection);
-  }, [handleAutoLayout, layoutDirection]);
+  const handleLayoutDirectionSelect = useCallback(
+    (value: string) => {
+      const nextDirection: LayoutDirection = value === 'vertical' ? 'vertical' : 'horizontal';
+      if (nextDirection === layoutDirection) {
+        return;
+      }
+      setLayoutDirection(nextDirection);
+      setItem(STORAGE_KEYS.GRAPH_LAYOUT_DIRECTION, nextDirection);
+      void handleAutoLayout(nextDirection);
+    },
+    [handleAutoLayout, layoutDirection]
+  );
 
   // Stable callbacks via refs
-  const handleAddNext = useCallback((taskId: string) => {
-    handleOpenAddTaskModal(taskId);
-  }, [handleOpenAddTaskModal]);
+  const handleAddNext = useCallback(
+    (taskId: string) => {
+      handleOpenAddTaskModal(taskId);
+    },
+    [handleOpenAddTaskModal]
+  );
 
   useEffect(() => {
     resetAddTaskState();
@@ -1537,53 +1536,62 @@ export default function DependencyViewsPanel({
     setUpdatingTaskIds(new Set());
   }, [projectId, selectedGraphId, resetAddTaskState]);
 
-  const handleTaskStatusChange = useCallback(async (taskId: string, status: TaskStatus) => {
-    if (isCanvasLockedRef.current) {
-      return false;
-    }
-    setUpdatingTaskIds((current) => {
-      const next = new Set(current);
-      next.add(taskId);
-      return next;
-    });
-    try {
-      return await onTaskStatusChange(taskId, status);
-    } finally {
+  const handleTaskStatusChange = useCallback(
+    async (taskId: string, status: TaskStatus) => {
+      if (isCanvasLockedRef.current) {
+        return false;
+      }
       setUpdatingTaskIds((current) => {
         const next = new Set(current);
-        next.delete(taskId);
+        next.add(taskId);
         return next;
       });
-    }
-  }, [onTaskStatusChange]);
+      try {
+        return await onTaskStatusChange(taskId, status);
+      } finally {
+        setUpdatingTaskIds((current) => {
+          const next = new Set(current);
+          next.delete(taskId);
+          return next;
+        });
+      }
+    },
+    [onTaskStatusChange]
+  );
 
-  const handleTaskPriorityChange = useCallback(async (taskId: string, priority: string) => {
-    if (isCanvasLockedRef.current) {
-      return;
-    }
-    setUpdatingTaskIds((current) => {
-      const next = new Set(current);
-      next.add(taskId);
-      return next;
-    });
-    try {
-      await onTaskUpdate(taskId, { priority });
-    } finally {
+  const handleTaskPriorityChange = useCallback(
+    async (taskId: string, priority: string) => {
+      if (isCanvasLockedRef.current) {
+        return;
+      }
       setUpdatingTaskIds((current) => {
         const next = new Set(current);
-        next.delete(taskId);
+        next.add(taskId);
         return next;
       });
-    }
-  }, [onTaskUpdate]);
+      try {
+        await onTaskUpdate(taskId, { priority });
+      } finally {
+        setUpdatingTaskIds((current) => {
+          const next = new Set(current);
+          next.delete(taskId);
+          return next;
+        });
+      }
+    },
+    [onTaskUpdate]
+  );
 
-  const handleTaskEditOpen = useCallback((taskId: string) => {
-    if (isCanvasLockedRef.current) {
-      return;
-    }
-    const task = tasks.find((item) => item.id === taskId);
-    setDescriptionTask({ id: taskId, title: task?.title ?? taskId, startInEdit: true });
-  }, [tasks]);
+  const handleTaskEditOpen = useCallback(
+    (taskId: string) => {
+      if (isCanvasLockedRef.current) {
+        return;
+      }
+      const task = tasks.find((item) => item.id === taskId);
+      setDescriptionTask({ id: taskId, title: task?.title ?? taskId, startInEdit: true });
+    },
+    [tasks]
+  );
 
   const handleAddTaskTemplateNext = useCallback(() => {
     const template = taskTemplates.find((item) => item.name === selectedTemplateName);
@@ -1648,7 +1656,7 @@ export default function DependencyViewsPanel({
           assignee: addTaskForm.assignee.trim() || undefined,
         }),
       });
-      const createPayload = await createRes.json() as {
+      const createPayload = (await createRes.json()) as {
         success?: boolean;
         data?: { id: string };
         error?: string;
@@ -1665,7 +1673,7 @@ export default function DependencyViewsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId }),
       });
-      const addPayload = await addRes.json() as {
+      const addPayload = (await addRes.json()) as {
         success: boolean;
         data: DependencyView | DependencyViewMutationResponse;
         error?: string;
@@ -1688,7 +1696,7 @@ export default function DependencyViewsPanel({
             description: addTaskLinkDescription.trim() || undefined,
           }),
         });
-        const edgePayload = await edgeRes.json() as {
+        const edgePayload = (await edgeRes.json()) as {
           success: boolean;
           data: DependencyView | DependencyViewMutationResponse;
         };
@@ -1714,74 +1722,77 @@ export default function DependencyViewsPanel({
     }
   }, [addTaskForm, addTaskSuccessorId, addTaskLinkDescription]);
 
-  const handleAddExistingTask = useCallback(async (taskId: string) => {
-    if (isCanvasLockedRef.current || isAddingExistingTask) {
-      return;
-    }
-
-    const pid = projectIdRef.current;
-    const gid = selectedGraphIdRef.current;
-
-    if (!pid || !gid) {
-      setTemplateModalError('Pick a graph before adding tasks.');
-      return;
-    }
-
-    setIsAddingExistingTask(true);
-    setTemplateModalError('');
-
-    try {
-      const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId }),
-      });
-      const addPayload = await addRes.json() as {
-        success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
-        error?: string;
-      };
-      const addedView = normalizeDependencyView(addPayload.data);
-
-      if (!addRes.ok || !addPayload.success || !addedView) {
-        setTemplateModalError(addPayload.error ?? 'Failed to add the task to the graph');
+  const handleAddExistingTask = useCallback(
+    async (taskId: string) => {
+      if (isCanvasLockedRef.current || isAddingExistingTask) {
         return;
       }
 
-      let updatedView: DependencyView | null = addedView;
+      const pid = projectIdRef.current;
+      const gid = selectedGraphIdRef.current;
 
-      if (addTaskSuccessorId && addTaskSuccessorId !== taskId) {
-        const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+      if (!pid || !gid) {
+        setTemplateModalError('Pick a graph before adding tasks.');
+        return;
+      }
+
+      setIsAddingExistingTask(true);
+      setTemplateModalError('');
+
+      try {
+        const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fromTaskId: addTaskSuccessorId,
-            toTaskId: taskId,
-            description: addTaskLinkDescription.trim() || undefined,
-          }),
+          body: JSON.stringify({ taskId }),
         });
-        const edgePayload = await edgeRes.json() as {
+        const addPayload = (await addRes.json()) as {
           success?: boolean;
           data?: DependencyView | DependencyViewMutationResponse;
+          error?: string;
         };
-        const nextView = normalizeDependencyView(edgePayload.data);
-        if (edgeRes.ok && edgePayload.success && nextView) {
-          updatedView = nextView;
+        const addedView = normalizeDependencyView(addPayload.data);
+
+        if (!addRes.ok || !addPayload.success || !addedView) {
+          setTemplateModalError(addPayload.error ?? 'Failed to add the task to the graph');
+          return;
         }
-      }
 
-      if (updatedView) {
-        setCurrentView(updatedView);
-      }
+        let updatedView: DependencyView | null = addedView;
 
-      resetAddTaskState();
-    } catch (error) {
-      console.error('Failed to add existing task:', error);
-      setTemplateModalError('Failed to add the task to the graph');
-    } finally {
-      setIsAddingExistingTask(false);
-    }
-  }, [addTaskSuccessorId, addTaskLinkDescription, isAddingExistingTask, resetAddTaskState]);
+        if (addTaskSuccessorId && addTaskSuccessorId !== taskId) {
+          const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fromTaskId: addTaskSuccessorId,
+              toTaskId: taskId,
+              description: addTaskLinkDescription.trim() || undefined,
+            }),
+          });
+          const edgePayload = (await edgeRes.json()) as {
+            success?: boolean;
+            data?: DependencyView | DependencyViewMutationResponse;
+          };
+          const nextView = normalizeDependencyView(edgePayload.data);
+          if (edgeRes.ok && edgePayload.success && nextView) {
+            updatedView = nextView;
+          }
+        }
+
+        if (updatedView) {
+          setCurrentView(updatedView);
+        }
+
+        resetAddTaskState();
+      } catch (error) {
+        console.error('Failed to add existing task:', error);
+        setTemplateModalError('Failed to add the task to the graph');
+      } finally {
+        setIsAddingExistingTask(false);
+      }
+    },
+    [addTaskSuccessorId, addTaskLinkDescription, isAddingExistingTask, resetAddTaskState]
+  );
 
   const openEditTemplate = useCallback((template: TaskTemplateListItem) => {
     setEditingTemplateName(template.name);
@@ -1795,30 +1806,33 @@ export default function DependencyViewsPanel({
     setIsCreateTemplateOpen(true);
   }, []);
 
-  const handleDeleteTemplate = useCallback(async (name: string) => {
-    if (!window.confirm(`Delete task template "${name}"?`)) {
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/task-templates/${encodeURIComponent(name)}`, { method: 'DELETE' });
-      const payload = await res.json() as { success?: boolean; error?: string };
-      if (!res.ok || !payload.success) {
-        alert(payload.error ?? 'Failed to delete template');
+  const handleDeleteTemplate = useCallback(
+    async (name: string) => {
+      if (!window.confirm(`Delete task template "${name}"?`)) {
         return;
       }
 
-      if (selectedTemplateName === name) {
-        setSelectedTemplateName(null);
+      try {
+        const res = await fetch(`/api/task-templates/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        const payload = (await res.json()) as { success?: boolean; error?: string };
+        if (!res.ok || !payload.success) {
+          alert(payload.error ?? 'Failed to delete template');
+          return;
+        }
+
+        if (selectedTemplateName === name) {
+          setSelectedTemplateName(null);
+        }
+        setEditingTemplateName(null);
+        setIsCreateTemplateOpen(false);
+        await loadTaskTemplates();
+      } catch (error) {
+        console.error('Failed to delete task template', error);
+        alert('Failed to delete template');
       }
-      setEditingTemplateName(null);
-      setIsCreateTemplateOpen(false);
-      await loadTaskTemplates();
-    } catch (error) {
-      console.error('Failed to delete task template', error);
-      alert('Failed to delete template');
-    }
-  }, [loadTaskTemplates, selectedTemplateName]);
+    },
+    [loadTaskTemplates, selectedTemplateName]
+  );
 
   const handleUpdateGraph = useCallback(async () => {
     if (!editingGraph) {
@@ -1838,7 +1852,7 @@ export default function DependencyViewsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description: editingGraph.description }),
       });
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         success?: boolean;
         data?: DependencyView | DependencyViewMutationResponse;
         error?: string;
@@ -1851,9 +1865,7 @@ export default function DependencyViewsPanel({
 
       const description = editingGraph.description;
       setGraphs((current) => {
-        const next = current.map((graph) => (
-          graph.id === editingGraph.id ? { ...graph, name, description } : graph
-        ));
+        const next = current.map((graph) => (graph.id === editingGraph.id ? { ...graph, name, description } : graph));
         onGraphsChange(next);
         return next;
       });
@@ -1894,7 +1906,7 @@ export default function DependencyViewsPanel({
           description: newTemplateForm.description,
         }),
       });
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         success?: boolean;
         data?: TaskTemplateListItem;
         error?: string;
@@ -1929,7 +1941,7 @@ export default function DependencyViewsPanel({
       const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edgeId}`, {
         method: 'DELETE',
       });
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         success?: boolean;
         data?: DependencyView | DependencyViewMutationResponse;
         error?: string;
@@ -1946,74 +1958,83 @@ export default function DependencyViewsPanel({
     }
   }, []);
 
-  const handleReverseEdge = useCallback(async (edgeId: string) => {
-    if (isCanvasLockedRef.current) return;
-    const pid = projectIdRef.current;
-    const gid = selectedGraphIdRef.current;
-    const view = currentView;
-    if (!pid || !gid || !view) return;
+  const handleReverseEdge = useCallback(
+    async (edgeId: string) => {
+      if (isCanvasLockedRef.current) return;
+      const pid = projectIdRef.current;
+      const gid = selectedGraphIdRef.current;
+      const view = currentView;
+      if (!pid || !gid || !view) return;
 
-    const edge = view.edges.find((item) => item.id === edgeId);
-    if (!edge) return;
+      const edge = view.edges.find((item) => item.id === edgeId);
+      if (!edge) return;
 
-    setIsUpdatingEdge(true);
-    try {
-      const updateRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edgeId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fromTaskId: edge.toTaskId, toTaskId: edge.fromTaskId }),
-      });
-      const updatePayload = await updateRes.json() as {
-        success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
-        error?: string;
-      };
-      const nextView = normalizeDependencyView(updatePayload.data);
-      if (!updateRes.ok || !updatePayload.success || !nextView) {
-        alert(updatePayload.error ?? 'Failed to reverse edge');
-        return;
+      setIsUpdatingEdge(true);
+      try {
+        const updateRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edgeId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fromTaskId: edge.toTaskId, toTaskId: edge.fromTaskId }),
+        });
+        const updatePayload = (await updateRes.json()) as {
+          success?: boolean;
+          data?: DependencyView | DependencyViewMutationResponse;
+          error?: string;
+        };
+        const nextView = normalizeDependencyView(updatePayload.data);
+        if (!updateRes.ok || !updatePayload.success || !nextView) {
+          alert(updatePayload.error ?? 'Failed to reverse edge');
+          return;
+        }
+
+        setCurrentView(nextView);
+        setSelectedEdgeId(null);
+      } finally {
+        setIsUpdatingEdge(false);
       }
-
-      setCurrentView(nextView);
-      setSelectedEdgeId(null);
-    } finally {
-      setIsUpdatingEdge(false);
-    }
-  }, [currentView]);
+    },
+    [currentView]
+  );
 
   useEffect(() => {
     syncGraphSummary(currentView);
   }, [currentView, syncGraphSummary]);
 
-  const handleEdgeEditRequest = useCallback((edgeId: string) => {
-    const viewEdge = currentView?.edges.find((item) => item.id === edgeId);
-    if (!viewEdge) {
-      return;
-    }
+  const handleEdgeEditRequest = useCallback(
+    (edgeId: string) => {
+      const viewEdge = currentView?.edges.find((item) => item.id === edgeId);
+      if (!viewEdge) {
+        return;
+      }
 
-    const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
-    setEdgeDescription({
-      id: viewEdge.id,
-      from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
-      to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
-      description: viewEdge.description ?? '',
-    });
-  }, [currentView, tasks]);
+      const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
+      setEdgeDescription({
+        id: viewEdge.id,
+        from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
+        to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
+        description: viewEdge.description ?? '',
+      });
+    },
+    [currentView, tasks]
+  );
 
   const handleClearSelection = useCallback(() => {
     setSelectedNodeId(null);
     setSelectedEdgeId(null);
   }, []);
 
-  const handleDeleteNodeRequest = useCallback((taskId: string) => {
-    if (isCanvasLockedRef.current) {
-      return;
-    }
-    const task = tasks.find((item) => item.id === taskId);
+  const handleDeleteNodeRequest = useCallback(
+    (taskId: string) => {
+      if (isCanvasLockedRef.current) {
+        return;
+      }
+      const task = tasks.find((item) => item.id === taskId);
 
-    setDeletePromptError('');
-    setNodeDeletePrompt({ taskId, title: task?.title ?? taskId });
-  }, [tasks]);
+      setDeletePromptError('');
+      setNodeDeletePrompt({ taskId, title: task?.title ?? taskId });
+    },
+    [tasks]
+  );
 
   const handleConfirmNodeDelete = useCallback(async () => {
     if (!nodeDeletePrompt) {
@@ -2032,7 +2053,7 @@ export default function DependencyViewsPanel({
       const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes/${nodeDeletePrompt.taskId}`, {
         method: 'DELETE',
       });
-      const payload = await res.json() as {
+      const payload = (await res.json()) as {
         success?: boolean;
         data?: DependencyView | DependencyViewMutationResponse;
         error?: string;
@@ -2091,9 +2112,7 @@ export default function DependencyViewsPanel({
 
     const taskMap = new Map(tasks.map((t) => [t.id, t]));
     const layoutConfig = DISPLAY_MODE_CONFIG[displayMode];
-    const visibleViewNodes = currentView.nodes.filter(
-      (node) => taskMap.has(node.taskId) && visibleTaskIdSet.has(node.taskId)
-    );
+    const visibleViewNodes = currentView.nodes.filter((node) => taskMap.has(node.taskId) && visibleTaskIdSet.has(node.taskId));
     const visibleViewNodeIds = new Set(visibleViewNodes.map((node) => node.taskId));
 
     // React Flow resets node measurements (and hides the node) when a rebuilt node loses `measured`,
@@ -2103,41 +2122,42 @@ export default function DependencyViewsPanel({
     measuredModeKeyRef.current = measurementModeKey;
     const previousNodesById = new Map(nodesRef.current.map((node) => [node.id, node]));
 
-    const buildNodes = (positions: Map<string, { x: number; y: number }>): TaskFlowNode[] => visibleViewNodes.map((n) => {
-      const task = taskMap.get(n.taskId) as TaskItem;
-      const blockingTasks = currentView.edges
-        .filter((edge) => edge.toTaskId === n.taskId)
-        .map((edge) => taskMap.get(edge.fromTaskId))
-        .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
-        .filter((upstreamTask) => upstreamTask.status !== 'done');
-      const previousNode = canReuseMeasurements ? previousNodesById.get(n.taskId) : undefined;
+    const buildNodes = (positions: Map<string, { x: number; y: number }>): TaskFlowNode[] =>
+      visibleViewNodes.map((n) => {
+        const task = taskMap.get(n.taskId) as TaskItem;
+        const blockingTasks = currentView.edges
+          .filter((edge) => edge.toTaskId === n.taskId)
+          .map((edge) => taskMap.get(edge.fromTaskId))
+          .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
+          .filter((upstreamTask) => upstreamTask.status !== 'done');
+        const previousNode = canReuseMeasurements ? previousNodesById.get(n.taskId) : undefined;
 
-      return {
-        id: n.taskId,
-        type: 'taskNode' as const,
-        position: positions.get(n.taskId) ?? { x: 0, y: 0 },
-        dragHandle: `.${DRAG_HANDLE_CLASS}`,
-        measured: previousNode?.measured,
-        selected: n.taskId === selectedNodeId,
-        data: {
-          task,
-          tagMap,
-          isDone: task.status === 'done',
-          isReady: blockingTasks.length === 0,
-          blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
-          displayMode,
-          layoutDirection,
-          onAddNext: handleAddNext,
-          onDeleteRequest: handleDeleteNodeRequest,
-          onClearSelection: handleClearSelection,
-          onStatusChange: handleTaskStatusChange,
-          onPriorityChange: handleTaskPriorityChange,
-          onEditTask: handleTaskEditOpen,
-          isStatusUpdating: updatingTaskIds.has(n.taskId),
-          isLocked: isCanvasLocked,
-        } as unknown as TaskNodeData,
-      };
-    });
+        return {
+          id: n.taskId,
+          type: 'taskNode' as const,
+          position: positions.get(n.taskId) ?? { x: 0, y: 0 },
+          dragHandle: `.${DRAG_HANDLE_CLASS}`,
+          measured: previousNode?.measured,
+          selected: n.taskId === selectedNodeId,
+          data: {
+            task,
+            tagMap,
+            isDone: task.status === 'done',
+            isReady: blockingTasks.length === 0,
+            blockedByTitles: blockingTasks.map((blockingTask) => blockingTask.title),
+            displayMode,
+            layoutDirection,
+            onAddNext: handleAddNext,
+            onDeleteRequest: handleDeleteNodeRequest,
+            onClearSelection: handleClearSelection,
+            onStatusChange: handleTaskStatusChange,
+            onPriorityChange: handleTaskPriorityChange,
+            onEditTask: handleTaskEditOpen,
+            isStatusUpdating: updatingTaskIds.has(n.taskId),
+            isLocked: isCanvasLocked,
+          } as unknown as TaskNodeData,
+        };
+      });
 
     const viewEdges: TaskFlowEdge[] = currentView.edges
       .filter((edge) => visibleViewNodeIds.has(edge.fromTaskId) && visibleViewNodeIds.has(edge.toTaskId))
@@ -2209,7 +2229,31 @@ export default function DependencyViewsPanel({
     return () => {
       isCancelled = true;
     };
-  }, [currentView, tasks, tagMap, handleAddNext, handleDeleteNodeRequest, handleEdgeEditRequest, handleReverseEdge, handleDeleteEdge, handleClearSelection, handleTaskStatusChange, handleTaskPriorityChange, handleTaskEditOpen, selectedEdgeId, selectedNodeId, displayMode, layoutDirection, isUpdatingEdge, setNodes, setEdges, updatingTaskIds, visibleTaskIdSet, isCanvasLocked, persistNodePositions]);
+  }, [
+    currentView,
+    tasks,
+    tagMap,
+    handleAddNext,
+    handleDeleteNodeRequest,
+    handleEdgeEditRequest,
+    handleReverseEdge,
+    handleDeleteEdge,
+    handleClearSelection,
+    handleTaskStatusChange,
+    handleTaskPriorityChange,
+    handleTaskEditOpen,
+    selectedEdgeId,
+    selectedNodeId,
+    displayMode,
+    layoutDirection,
+    isUpdatingEdge,
+    setNodes,
+    setEdges,
+    updatingTaskIds,
+    visibleTaskIdSet,
+    isCanvasLocked,
+    persistNodePositions,
+  ]);
 
   useEffect(() => {
     if (!currentView || !selectedEdgeId) {
@@ -2233,7 +2277,7 @@ export default function DependencyViewsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: connection.source, toTaskId: connection.target }),
       });
-      const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+      const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
       if (payload.success) {
         setCurrentView(normalizeDependencyView(payload.data));
       }
@@ -2251,7 +2295,7 @@ export default function DependencyViewsPanel({
         const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edge.id}`, {
           method: 'DELETE',
         });
-        const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+        const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
         if (payload.success) {
           setCurrentView(normalizeDependencyView(payload.data));
           if (edge.id === selectedEdgeIdRef.current) {
@@ -2280,9 +2324,12 @@ export default function DependencyViewsPanel({
     setDescriptionTask({ id: node.id, title: task?.title ?? node.id });
   }, []);
 
-  const handleEdgeDoubleClick: EdgeMouseHandler = useCallback((_event, edge) => {
-    handleEdgeEditRequest(edge.id);
-  }, [handleEdgeEditRequest]);
+  const handleEdgeDoubleClick: EdgeMouseHandler = useCallback(
+    (_event, edge) => {
+      handleEdgeEditRequest(edge.id);
+    },
+    [handleEdgeEditRequest]
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -2317,7 +2364,16 @@ export default function DependencyViewsPanel({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNodeId, selectedEdgeId, descriptionTask, edgeDescription, nodeDeletePrompt, taskDeletePrompt, handleDeleteNodeRequest, handleDeleteEdge]);
+  }, [
+    selectedNodeId,
+    selectedEdgeId,
+    descriptionTask,
+    edgeDescription,
+    nodeDeletePrompt,
+    taskDeletePrompt,
+    handleDeleteNodeRequest,
+    handleDeleteEdge,
+  ]);
 
   const handleExportImage = useCallback(async () => {
     const viewport = reactFlowWrapperRef.current?.querySelector('.react-flow__viewport');
@@ -2340,11 +2396,12 @@ export default function DependencyViewsPanel({
       });
 
       const downloadLink = document.createElement('a');
-      const exportName = (currentView?.name || 'dependency-graph')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'dependency-graph';
+      const exportName =
+        (currentView?.name || 'dependency-graph')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'dependency-graph';
       downloadLink.download = `${exportName}.png`;
       downloadLink.href = dataUrl;
       downloadLink.click();
@@ -2382,15 +2439,19 @@ export default function DependencyViewsPanel({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: newGraphName.trim(), description: newGraphDesc }),
     });
-    const payload = await res.json() as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+    const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
     if (payload.success) {
       const v = normalizeDependencyView(payload.data);
       if (!v) {
         return;
       }
       const summary: GraphSummary = {
-        id: v.id, name: v.name, description: v.description,
-        dimension: v.dimension, revision: v.revision, nodeCount: v.nodes.length,
+        id: v.id,
+        name: v.name,
+        description: v.description,
+        dimension: v.dimension,
+        revision: v.revision,
+        nodeCount: v.nodes.length,
       };
       const updated = [...graphs, summary];
       setGraphs(updated);
@@ -2403,19 +2464,22 @@ export default function DependencyViewsPanel({
   }, [newGraphName, newGraphDesc, graphs, onGraphsChange]);
 
   // Delete graph
-  const handleDeleteGraph = useCallback(async (graphId: string) => {
-    const pid = projectIdRef.current;
-    if (!pid || !confirm('Delete this dependency graph? This cannot be undone.')) return;
-    const res = await fetch(`/api/projects/${pid}/dependency-views/${graphId}`, { method: 'DELETE' });
-    if (res.ok) {
-      const updated = graphs.filter((g) => g.id !== graphId);
-      setGraphs(updated);
-      onGraphsChange(updated);
-      if (selectedGraphId === graphId) {
-        setSelectedGraphId(updated.length > 0 ? updated[0].id : null);
+  const handleDeleteGraph = useCallback(
+    async (graphId: string) => {
+      const pid = projectIdRef.current;
+      if (!pid || !confirm('Delete this dependency graph? This cannot be undone.')) return;
+      const res = await fetch(`/api/projects/${pid}/dependency-views/${graphId}`, { method: 'DELETE' });
+      if (res.ok) {
+        const updated = graphs.filter((g) => g.id !== graphId);
+        setGraphs(updated);
+        onGraphsChange(updated);
+        if (selectedGraphId === graphId) {
+          setSelectedGraphId(updated.length > 0 ? updated[0].id : null);
+        }
       }
-    }
-  }, [graphs, onGraphsChange, selectedGraphId]);
+    },
+    [graphs, onGraphsChange, selectedGraphId]
+  );
 
   if (!projectId) {
     return (
@@ -2431,7 +2495,6 @@ export default function DependencyViewsPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-0 lg:flex-row">
-
       {/* Sidebar */}
       <aside
         className={`flex flex-shrink-0 flex-col overflow-hidden rounded-2xl bg-white/45 shadow-sm backdrop-blur-sm transition-all duration-300 ${
@@ -2443,9 +2506,7 @@ export default function DependencyViewsPanel({
         <div className="mb-4 flex shrink-0 items-center justify-between">
           <div className="min-w-0">
             <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Graphs</h2>
-            {projectName && (
-              <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{projectName}</p>
-            )}
+            {projectName && <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{projectName}</p>}
           </div>
           <div className="flex items-center gap-2 ml-auto">
             <button
@@ -2462,7 +2523,9 @@ export default function DependencyViewsPanel({
               onClick={() => setIsCreateGraphOpen(true)}
               className="w-8 h-8 flex-shrink-0 flex items-center justify-center bg-emerald-500 text-white rounded-full hover:bg-emerald-600 active:scale-95 transition-all shadow-sm shadow-emerald-500/30 text-xl leading-none"
               title="Create new graph"
-            >+</button>
+            >
+              +
+            </button>
           </div>
         </div>
 
@@ -2474,23 +2537,26 @@ export default function DependencyViewsPanel({
                 <p className="text-xs font-medium">No graphs yet</p>
                 <p className="text-xs text-slate-300">Click + to create one</p>
               </div>
-            ) : graphs.map((graph) => (
-              <div key={graph.id} className="group relative">
-                <button
-                  type="button"
-                  onClick={() => setSelectedGraphId(graph.id)}
-                  className={`w-full rounded-xl transition-all duration-300 ${
-                    selectedGraphId === graph.id
-                      ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold'
-                      : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-                  } text-left px-3 py-2.5 text-sm`}
-                >
-                  <div className="truncate pr-12">{graph.name}</div>
-                  <div className={`text-[10px] mt-0.5 font-bold px-2 py-0.5 rounded-full inline-block ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                    {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount} nodes
-                  </div>
-                </button>
-                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+            ) : (
+              graphs.map((graph) => (
+                <div key={graph.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGraphId(graph.id)}
+                    className={`w-full rounded-xl transition-all duration-300 ${
+                      selectedGraphId === graph.id
+                        ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold'
+                        : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
+                    } text-left px-3 py-2.5 text-sm`}
+                  >
+                    <div className="truncate pr-12">{graph.name}</div>
+                    <div
+                      className={`text-[10px] mt-0.5 font-bold px-2 py-0.5 rounded-full inline-block ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}
+                    >
+                      {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount} nodes
+                    </div>
+                  </button>
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -2505,7 +2571,10 @@ export default function DependencyViewsPanel({
                     </button>
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); void handleDeleteGraph(graph.id); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDeleteGraph(graph.id);
+                      }}
                       className="p-1.5 text-slate-300 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-50"
                       title="Delete graph"
                       aria-label="Delete graph"
@@ -2515,14 +2584,18 @@ export default function DependencyViewsPanel({
                       </svg>
                     </button>
                   </div>
-              </div>
-            ))}
+                </div>
+              ))
+            )}
           </div>
         </div>
       </aside>
 
       {/* Main Canvas */}
-      <div ref={reactFlowWrapperRef} className={`roadmap-graph relative h-[60vh] flex-none overflow-hidden bg-slate-50 lg:h-auto lg:min-h-0 lg:flex-1 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}>
+      <div
+        ref={reactFlowWrapperRef}
+        className={`roadmap-graph relative h-[60vh] flex-none overflow-hidden bg-slate-50 lg:h-auto lg:min-h-0 lg:flex-1 ${isCanvasLocked ? 'roadmap-graph-locked' : ''} ${isCanvasFullscreen ? 'h-screen w-screen rounded-none border-0 shadow-none' : 'rounded-2xl border border-white/50 shadow-sm'}`}
+      >
         {canvasOverlay}
         {!selectedGraphId ? (
           <div className="flex items-center justify-center h-full">
@@ -2543,75 +2616,83 @@ export default function DependencyViewsPanel({
         ) : (
           <>
             {/* Toolbar overlay */}
-             <div className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${leadingOverlayCount >= 2 ? 'left-24' : leadingOverlayCount === 1 ? 'left-14' : ''}`}>
+            <div
+              className={`absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2 lg:right-auto ${leadingOverlayCount >= 2 ? 'left-24' : leadingOverlayCount === 1 ? 'left-14' : ''}`}
+            >
+              <button
+                type="button"
+                onClick={() => handleOpenAddTaskModal(null)}
+                disabled={isCanvasLocked}
+                title={isCanvasLocked ? 'Unlock the canvas padlock to edit the graph' : undefined}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400 disabled:hover:shadow-sm"
+              >
+                <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
+              </button>
+              <div className="flex items-stretch overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all hover:border-indigo-200 hover:shadow-md">
                 <button
                   type="button"
-                  onClick={() => handleOpenAddTaskModal(null)}
-                  disabled={isCanvasLocked}
-                  title={isCanvasLocked ? 'Unlock the canvas padlock to edit the graph' : undefined}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400 disabled:hover:shadow-sm"
+                  onClick={() => void handleAutoLayout()}
+                  disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
+                  title={
+                    isCanvasLocked
+                      ? 'Unlock the canvas padlock to relayout the graph'
+                      : `Arrange all nodes with the automatic layout (${layoutDirection})`
+                  }
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:text-slate-400"
                 >
-                 <span className="text-emerald-500 text-sm leading-none">+</span> Add Task
-               </button>
-                <div className="flex items-stretch overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all hover:border-indigo-200 hover:shadow-md">
-                  <button
-                    type="button"
-                    onClick={() => void handleAutoLayout()}
-                    disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
-                    title={isCanvasLocked ? 'Unlock the canvas padlock to relayout the graph' : `Arrange all nodes with the automatic layout (${layoutDirection})`}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:text-slate-400"
-                  >
-                    <span className={`text-indigo-500 text-sm leading-none ${isAutoLayouting ? 'animate-spin' : ''}`}>✦</span>
-                    {isAutoLayouting ? 'Layouting...' : 'Auto layout'}
-                  </button>
-                  <SelectMenu
-                    label="Layout direction"
-                    value={layoutDirection}
-                    items={LAYOUT_DIRECTION_MENU_ITEMS}
-                    onSelect={handleLayoutDirectionSelect}
-                    disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
-                    title={isCanvasLocked ? 'Unlock the canvas padlock to choose a layout direction' : 'Choose the auto layout direction'}
-                    ariaLabel="Choose the auto layout direction"
-                    menuWidth={208}
-                    triggerClassName="flex items-center gap-1 border-l border-slate-100 pl-2 pr-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-indigo-600 disabled:cursor-not-allowed disabled:text-slate-300"
-                    trigger={(
-                      <span className="flex items-center gap-1">
-                        <span aria-hidden="true" className="text-sm leading-none">{layoutDirection === 'vertical' ? '↓' : '→'}</span>
-                        <svg aria-hidden="true" className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                        </svg>
+                  <span className={`text-indigo-500 text-sm leading-none ${isAutoLayouting ? 'animate-spin' : ''}`}>✦</span>
+                  {isAutoLayouting ? 'Layouting...' : 'Auto layout'}
+                </button>
+                <SelectMenu
+                  label="Layout direction"
+                  value={layoutDirection}
+                  items={LAYOUT_DIRECTION_MENU_ITEMS}
+                  onSelect={handleLayoutDirectionSelect}
+                  disabled={isCanvasLocked || isAutoLayouting || nodes.length === 0}
+                  title={isCanvasLocked ? 'Unlock the canvas padlock to choose a layout direction' : 'Choose the auto layout direction'}
+                  ariaLabel="Choose the auto layout direction"
+                  menuWidth={208}
+                  triggerClassName="flex items-center gap-1 border-l border-slate-100 pl-2 pr-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-indigo-600 disabled:cursor-not-allowed disabled:text-slate-300"
+                  trigger={
+                    <span className="flex items-center gap-1">
+                      <span aria-hidden="true" className="text-sm leading-none">
+                        {layoutDirection === 'vertical' ? '↓' : '→'}
                       </span>
-                    )}
-                  />
-                </div>
-               {isCanvasLocked && (
-                 <span
-                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-700 shadow-sm"
-                   title="The graph is read-only. Click the closed padlock in the bottom-left corner to unlock editing."
-                 >
-                   <span aria-hidden="true">🔒</span>
-                   Read-only
-                 </span>
-               )}
-                <button
-                  type="button"
-                  onClick={() => void handleExportImage()}
-                  disabled={isExportingImage || nodes.length === 0}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-sky-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400"
+                      <svg aria-hidden="true" className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  }
+                />
+              </div>
+              {isCanvasLocked && (
+                <span
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-700 shadow-sm"
+                  title="The graph is read-only. Click the closed padlock in the bottom-left corner to unlock editing."
                 >
-                  <span className="text-sky-500 text-sm leading-none">↓</span>
-                  {isExportingImage ? 'Exporting...' : 'Export PNG'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleFullscreen()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-violet-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all"
-                  title={isCanvasFullscreen ? 'Exit fullscreen' : 'View graph in fullscreen'}
-                >
-                  <span className="text-violet-500 text-sm leading-none">⛶</span>
-                  {isCanvasFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                </button>
-               </div>
+                  <span aria-hidden="true">🔒</span>
+                  Read-only
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleExportImage()}
+                disabled={isExportingImage || nodes.length === 0}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-sky-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all disabled:cursor-not-allowed disabled:border-slate-100 disabled:text-slate-400"
+              >
+                <span className="text-sky-500 text-sm leading-none">↓</span>
+                {isExportingImage ? 'Exporting...' : 'Export PNG'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleToggleFullscreen()}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-slate-100 hover:border-violet-200 hover:shadow-md text-xs font-bold text-slate-700 transition-all"
+                title={isCanvasFullscreen ? 'Exit fullscreen' : 'View graph in fullscreen'}
+              >
+                <span className="text-violet-500 text-sm leading-none">⛶</span>
+                {isCanvasFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              </button>
+            </div>
 
             <ReactFlow
               nodes={nodes}
@@ -2647,7 +2728,13 @@ export default function DependencyViewsPanel({
               <style>{GRAPH_MOTION_STYLES}</style>
               <Background gap={24} color="#e2e8f0" />
               <CanvasInteractivitySync locked={isCanvasLocked} />
-              <CanvasNodeMeasureSync nodeIdsKey={nodeIdsKey} displayMode={displayMode} layoutDirection={layoutDirection} layoutTick={layoutTick} locked={isCanvasLocked} />
+              <CanvasNodeMeasureSync
+                nodeIdsKey={nodeIdsKey}
+                displayMode={displayMode}
+                layoutDirection={layoutDirection}
+                layoutTick={layoutTick}
+                locked={isCanvasLocked}
+              />
               <Controls
                 className="!rounded-xl !shadow-md !border-0 !bg-white"
                 onInteractiveChange={(interactive) => setIsCanvasLocked(!interactive)}
@@ -2667,345 +2754,317 @@ export default function DependencyViewsPanel({
         )}
       </div>
 
-      {editingGraph && createPortal(
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">Edit Dependency Graph</h2>
-              <p className="text-sm text-slate-500 mt-0.5">Rename the graph or change its description</p>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label htmlFor="dependency-graph-edit-name" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Graph Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="dependency-graph-edit-name"
-                  type="text"
-                  value={editingGraph.name}
-                  onChange={(e) => setEditingGraph({ ...editingGraph, name: e.target.value })}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm transition-all"
-                />
+      {editingGraph &&
+        createPortal(
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+              <div className="px-6 py-5 border-b border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900">Edit Dependency Graph</h2>
+                <p className="text-sm text-slate-500 mt-0.5">Rename the graph or change its description</p>
               </div>
-              <div>
-                <label htmlFor="dependency-graph-edit-description" className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
-                <textarea
-                  id="dependency-graph-edit-description"
-                  value={editingGraph.description}
-                  onChange={(e) => setEditingGraph({ ...editingGraph, description: e.target.value })}
-                  placeholder="Optional description…"
-                  rows={2}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm resize-none transition-all"
-                />
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setEditingGraph(null)}
-                className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-              >Cancel</button>
-              <button
-                type="button"
-                onClick={() => void handleUpdateGraph()}
-                disabled={!editingGraph.name.trim() || isSavingGraphEdit}
-                className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
-              >
-                {isSavingGraphEdit ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {isCreateGraphOpen && createPortal(
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">Create Dependency Graph</h2>
-              <p className="text-sm text-slate-500 mt-0.5">Visualize task dependencies as a directed graph</p>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label htmlFor="dependency-graph-name" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Graph Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="dependency-graph-name"
-                  type="text"
-                  value={newGraphName}
-                  onChange={(e) => setNewGraphName(e.target.value)}
-                  placeholder="e.g. Sprint 1 Dependencies"
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm transition-all"
-                  onKeyDown={(e) => { if (e.key === 'Enter' && newGraphName.trim()) void handleCreateGraph(); }}
-                />
-              </div>
-              <div>
-                <label htmlFor="dependency-graph-description" className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
-                <textarea
-                  id="dependency-graph-description"
-                  value={newGraphDesc}
-                  onChange={(e) => setNewGraphDesc(e.target.value)}
-                  placeholder="Optional description…"
-                  rows={2}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm resize-none transition-all"
-                />
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsCreateGraphOpen(false)}
-                className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-              >Cancel</button>
-              <button
-                type="button"
-                onClick={() => void handleCreateGraph()}
-                disabled={!newGraphName.trim()}
-                className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
-              >Create Graph</button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {isAddTaskOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-slate-100 px-6 py-5">
-              <h2 className="text-lg font-bold text-slate-900">
-                {addTaskStep === 'form'
-                  ? `New task${selectedTemplateName ? ` from template "${selectedTemplateName}"` : ''}`
-                  : addTaskStep === 'existing'
-                    ? addTaskSuccessorId
-                      ? 'Add Next Task from Project'
-                      : 'Add Existing Task to Graph'
-                    : addTaskSuccessorId
-                      ? 'Add Next Task'
-                      : 'Add Task to Graph'}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {addTaskStep === 'form'
-                  ? 'Fill in the task details: the task is created in the project and added to the graph.'
-                  : addTaskStep === 'existing'
-                    ? 'Pick a task from this project that is not in this graph yet. A task can live in several graphs of the same project.'
-                    : 'Pick a task template to start from, then fill in the task details.'}
-              </p>
-              {addTaskStep !== 'form' && (
-                <div className="mt-4 inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddTaskStep('template');
-                      setTemplateModalError('');
-                    }}
-                    className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'template' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    New task
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddTaskStep('existing');
-                      setTemplateModalError('');
-                    }}
-                    className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'existing' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    Existing task
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {addTaskStep === 'template' ? (
-              <>
-                <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-5">
-                  {isTaskTemplatesLoading && taskTemplates.length === 0 && (
-                    <p className="text-sm text-slate-400">Loading templates...</p>
-                  )}
-                  {!isTaskTemplatesLoading && taskTemplates.length === 0 && (
-                    <p className="text-sm text-slate-400">No templates yet. Create your own template to start.</p>
-                  )}
-                  {taskTemplates.map((template) => {
-                    const isSelected = selectedTemplateName === template.name;
-                    const preview = template.description
-                      .split('\n')
-                      .map((line) => line.trim())
-                      .find((line) => line && !line.startsWith('#')) ?? '';
-
-                    return (
-                      <div key={template.name} className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedTemplateName(template.name);
-                            setTemplateModalError('');
-                          }}
-                          className={`min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-semibold text-slate-800">{template.name}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                              {template.source}
-                            </span>
-                          </div>
-                          {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
-                        </button>
-                        {template.source === 'user' && (
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditTemplate(template)}
-                              title="Edit template"
-                              aria-label={`Edit template ${template.name}`}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-emerald-200 hover:text-emerald-600"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteTemplate(template.name)}
-                              title="Delete template"
-                              aria-label={`Delete template ${template.name}`}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-rose-200 hover:text-rose-600"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {templateModalError && (
-                  <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
-                )}
-
-                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingTemplateName(null);
-                      setCreateTemplateError('');
-                      setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
-                      setIsCreateTemplateOpen(true);
-                    }}
-                    className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
-                  >
-                    New template
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetAddTaskState}
-                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAddTaskTemplateNext}
-                    disabled={!selectedTemplateName}
-                    className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                  >
-                    Next
-                  </button>
-                </div>
-              </>
-            ) : addTaskStep === 'existing' ? (
-              <>
-                <div className="px-6 pt-5">
+              <div className="p-6 space-y-4">
+                <div>
+                  <label htmlFor="dependency-graph-edit-name" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Graph Name <span className="text-rose-500">*</span>
+                  </label>
                   <input
-                    type="search"
-                    value={existingTaskQuery}
-                    onChange={(event) => setExistingTaskQuery(event.target.value)}
-                    placeholder="Search tasks in this project..."
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
+                    id="dependency-graph-edit-name"
+                    type="text"
+                    value={editingGraph.name}
+                    onChange={(e) => setEditingGraph({ ...editingGraph, name: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm transition-all"
                   />
                 </div>
-                <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-4">
-                  {existingTaskCandidates.length === 0 ? (
-                    <p className="text-sm text-slate-400">
-                      {existingTaskQuery.trim()
-                        ? 'No matching tasks outside this graph.'
-                        : 'Every task of this project is already in this graph.'}
-                    </p>
-                  ) : (
-                    existingTaskCandidates.map((task) => (
-                      <button
-                        key={task.id}
-                        type="button"
-                        onClick={() => void handleAddExistingTask(task.id)}
-                        disabled={isAddingExistingTask}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-transparent px-4 py-3 text-left transition-all hover:border-emerald-200 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold text-slate-800">{task.title}</span>
-                          <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                            {task.status} · {task.priority}
-                          </span>
-                        </span>
-                        <span className="shrink-0 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                          {isAddingExistingTask ? 'Adding...' : 'Add'}
-                        </span>
-                      </button>
-                    ))
-                  )}
+                <div>
+                  <label htmlFor="dependency-graph-edit-description" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Description
+                  </label>
+                  <textarea
+                    id="dependency-graph-edit-description"
+                    value={editingGraph.description}
+                    onChange={(e) => setEditingGraph({ ...editingGraph, description: e.target.value })}
+                    placeholder="Optional description…"
+                    rows={2}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm resize-none transition-all"
+                  />
                 </div>
-                {addTaskSuccessorId && (
-                  <div className="px-6 pb-3">
-                    <label htmlFor="task-existing-link-description" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                      Reason for the link (optional)
-                    </label>
-                    <input
-                      id="task-existing-link-description"
-                      type="text"
-                      value={addTaskLinkDescription}
-                      onChange={(event) => setAddTaskLinkDescription(event.target.value)}
-                      placeholder="Why this task comes after the current one"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
-                    />
+              </div>
+              <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingGraph(null)}
+                  className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleUpdateGraph()}
+                  disabled={!editingGraph.name.trim() || isSavingGraphEdit}
+                  className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
+                >
+                  {isSavingGraphEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {isCreateGraphOpen &&
+        createPortal(
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+              <div className="px-6 py-5 border-b border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900">Create Dependency Graph</h2>
+                <p className="text-sm text-slate-500 mt-0.5">Visualize task dependencies as a directed graph</p>
+              </div>
+              <div className="p-6 space-y-4">
+                <div>
+                  <label htmlFor="dependency-graph-name" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Graph Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="dependency-graph-name"
+                    type="text"
+                    value={newGraphName}
+                    onChange={(e) => setNewGraphName(e.target.value)}
+                    placeholder="e.g. Sprint 1 Dependencies"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm transition-all"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && newGraphName.trim()) void handleCreateGraph();
+                    }}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="dependency-graph-description" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Description
+                  </label>
+                  <textarea
+                    id="dependency-graph-description"
+                    value={newGraphDesc}
+                    onChange={(e) => setNewGraphDesc(e.target.value)}
+                    placeholder="Optional description…"
+                    rows={2}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm resize-none transition-all"
+                  />
+                </div>
+              </div>
+              <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateGraphOpen(false)}
+                  className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCreateGraph()}
+                  disabled={!newGraphName.trim()}
+                  className="px-5 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20"
+                >
+                  Create Graph
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {isAddTaskOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <div className="border-b border-slate-100 px-6 py-5">
+                <h2 className="text-lg font-bold text-slate-900">
+                  {addTaskStep === 'form'
+                    ? `New task${selectedTemplateName ? ` from template "${selectedTemplateName}"` : ''}`
+                    : addTaskStep === 'existing'
+                      ? addTaskSuccessorId
+                        ? 'Add Next Task from Project'
+                        : 'Add Existing Task to Graph'
+                      : addTaskSuccessorId
+                        ? 'Add Next Task'
+                        : 'Add Task to Graph'}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {addTaskStep === 'form'
+                    ? 'Fill in the task details: the task is created in the project and added to the graph.'
+                    : addTaskStep === 'existing'
+                      ? 'Pick a task from this project that is not in this graph yet. A task can live in several graphs of the same project.'
+                      : 'Pick a task template to start from, then fill in the task details.'}
+                </p>
+                {addTaskStep !== 'form' && (
+                  <div className="mt-4 inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddTaskStep('template');
+                        setTemplateModalError('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'template' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                      New task
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddTaskStep('existing');
+                        setTemplateModalError('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 transition-colors ${addTaskStep === 'existing' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                      Existing task
+                    </button>
                   </div>
                 )}
-                {templateModalError && (
-                  <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>
-                )}
-                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={resetAddTaskState}
-                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="max-h-[60vh] overflow-y-auto px-6 py-5">
-                  {addTaskForm && (
-                    <TaskFormFields
-                      form={addTaskForm}
-                      onChange={setAddTaskForm}
-                      tags={tags}
-                      onCreateTag={onCreateTag}
-                      idPrefix="task-create"
+              </div>
+
+              {addTaskStep === 'template' ? (
+                <>
+                  <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-5">
+                    {isTaskTemplatesLoading && taskTemplates.length === 0 && <p className="text-sm text-slate-400">Loading templates...</p>}
+                    {!isTaskTemplatesLoading && taskTemplates.length === 0 && (
+                      <p className="text-sm text-slate-400">No templates yet. Create your own template to start.</p>
+                    )}
+                    {taskTemplates.map((template) => {
+                      const isSelected = selectedTemplateName === template.name;
+                      const preview =
+                        template.description
+                          .split('\n')
+                          .map((line) => line.trim())
+                          .find((line) => line && !line.startsWith('#')) ?? '';
+
+                      return (
+                        <div key={template.name} className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTemplateName(template.name);
+                              setTemplateModalError('');
+                            }}
+                            className={`min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-left transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="truncate font-semibold text-slate-800">{template.name}</span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${template.source === 'user' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+                              >
+                                {template.source}
+                              </span>
+                            </div>
+                            {preview && <p className="mt-1 line-clamp-1 text-xs text-slate-400">{preview}</p>}
+                          </button>
+                          {template.source === 'user' && (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditTemplate(template)}
+                                title="Edit template"
+                                aria-label={`Edit template ${template.name}`}
+                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-emerald-200 hover:text-emerald-600"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteTemplate(template.name)}
+                                title="Delete template"
+                                aria-label={`Delete template ${template.name}`}
+                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-rose-200 hover:text-rose-600"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {templateModalError && <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>}
+
+                  <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingTemplateName(null);
+                        setCreateTemplateError('');
+                        setNewTemplateForm({ name: '', title: '', priority: 'medium', description: '' });
+                        setIsCreateTemplateOpen(true);
+                      }}
+                      className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                    >
+                      New template
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetAddTaskState}
+                      className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddTaskTemplateNext}
+                      disabled={!selectedTemplateName}
+                      className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </>
+              ) : addTaskStep === 'existing' ? (
+                <>
+                  <div className="px-6 pt-5">
+                    <input
+                      type="search"
+                      value={existingTaskQuery}
+                      onChange={(event) => setExistingTaskQuery(event.target.value)}
+                      placeholder="Search tasks in this project..."
+                      className="w-full rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
                     />
-                  )}
-                  {templateModalError && (
-                    <p className="mt-3 text-sm font-medium text-rose-600">{templateModalError}</p>
-                  )}
+                  </div>
+                  <div className="max-h-80 space-y-2 overflow-y-auto px-6 py-4">
+                    {existingTaskCandidates.length === 0 ? (
+                      <p className="text-sm text-slate-400">
+                        {existingTaskQuery.trim()
+                          ? 'No matching tasks outside this graph.'
+                          : 'Every task of this project is already in this graph.'}
+                      </p>
+                    ) : (
+                      existingTaskCandidates.map((task) => (
+                        <button
+                          key={task.id}
+                          type="button"
+                          onClick={() => void handleAddExistingTask(task.id)}
+                          disabled={isAddingExistingTask}
+                          className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-transparent px-4 py-3 text-left transition-all hover:border-emerald-200 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-slate-800">{task.title}</span>
+                            <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                              {task.status} · {task.priority}
+                            </span>
+                          </span>
+                          <span className="shrink-0 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                            {isAddingExistingTask ? 'Adding...' : 'Add'}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
                   {addTaskSuccessorId && (
-                    <div className="mt-4">
-                      <label htmlFor="task-create-link-description" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    <div className="px-6 pb-3">
+                      <label
+                        htmlFor="task-existing-link-description"
+                        className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400"
+                      >
                         Reason for the link (optional)
                       </label>
                       <input
-                        id="task-create-link-description"
+                        id="task-existing-link-description"
                         type="text"
                         value={addTaskLinkDescription}
                         onChange={(event) => setAddTaskLinkDescription(event.target.value)}
@@ -3014,146 +3073,187 @@ export default function DependencyViewsPanel({
                       />
                     </div>
                   )}
-                </div>
+                  {templateModalError && <p className="px-6 pb-3 text-sm font-medium text-rose-600">{templateModalError}</p>}
+                  <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={resetAddTaskState}
+                      className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="max-h-[60vh] overflow-y-auto px-6 py-5">
+                    {addTaskForm && (
+                      <TaskFormFields
+                        form={addTaskForm}
+                        onChange={setAddTaskForm}
+                        tags={tags}
+                        onCreateTag={onCreateTag}
+                        idPrefix="task-create"
+                      />
+                    )}
+                    {templateModalError && <p className="mt-3 text-sm font-medium text-rose-600">{templateModalError}</p>}
+                    {addTaskSuccessorId && (
+                      <div className="mt-4">
+                        <label
+                          htmlFor="task-create-link-description"
+                          className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400"
+                        >
+                          Reason for the link (optional)
+                        </label>
+                        <input
+                          id="task-create-link-description"
+                          type="text"
+                          value={addTaskLinkDescription}
+                          onChange={(event) => setAddTaskLinkDescription(event.target.value)}
+                          placeholder="Why this task comes after the current one"
+                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-emerald-400"
+                        />
+                      </div>
+                    )}
+                  </div>
 
-                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={handleAddTaskBackToTemplates}
-                    className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
-                  >
-                    Back to templates
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetAddTaskState}
-                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleCreateTaskFromForm()}
-                    disabled={isAddingFromTemplate || !addTaskForm}
-                    className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                  >
-                    {isAddingFromTemplate ? 'Creating...' : addTaskSuccessorId ? 'Create & link' : 'Create task'}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>,
-        document.body
-      )}
+                  <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={handleAddTaskBackToTemplates}
+                      className="rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                    >
+                      Back to templates
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetAddTaskState}
+                      className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCreateTaskFromForm()}
+                      disabled={isAddingFromTemplate || !addTaskForm}
+                      className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    >
+                      {isAddingFromTemplate ? 'Creating...' : addTaskSuccessorId ? 'Create & link' : 'Create task'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
-      {isCreateTemplateOpen && createPortal(
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-slate-100 px-6 py-5">
-              <h2 className="text-lg font-bold text-slate-900">
-                {editingTemplateName ? 'Edit Task Template' : 'New Task Template'}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {editingTemplateName
-                  ? 'Update the default title, priority and markdown body of this template.'
-                  : 'Templates are stored next to your projects and can be reused in any project or from MCP.'}
-              </p>
-            </div>
-            <div className="space-y-4 p-6">
-              <div>
-                <label htmlFor="new-template-name" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Name *
-                </label>
-                <input
-                  id="new-template-name"
-                  type="text"
-                  value={newTemplateForm.name}
-                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, name: event.target.value })}
-                  placeholder="e.g. bugfix, feature, release"
-                  disabled={editingTemplateName !== null}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                  autoFocus
-                />
+      {isCreateTemplateOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <div className="border-b border-slate-100 px-6 py-5">
+                <h2 className="text-lg font-bold text-slate-900">{editingTemplateName ? 'Edit Task Template' : 'New Task Template'}</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {editingTemplateName
+                    ? 'Update the default title, priority and markdown body of this template.'
+                    : 'Templates are stored next to your projects and can be reused in any project or from MCP.'}
+                </p>
               </div>
-              <div>
-                <label htmlFor="new-template-title" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Default title
-                </label>
-                <input
-                  id="new-template-title"
-                  type="text"
-                  value={newTemplateForm.title}
-                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, title: event.target.value })}
-                  placeholder="e.g. Fix bug"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+              <div className="space-y-4 p-6">
+                <div>
+                  <label htmlFor="new-template-name" className="mb-1 block text-sm font-semibold text-slate-700">
+                    Name *
+                  </label>
+                  <input
+                    id="new-template-name"
+                    type="text"
+                    value={newTemplateForm.name}
+                    onChange={(event) => setNewTemplateForm({ ...newTemplateForm, name: event.target.value })}
+                    placeholder="e.g. bugfix, feature, release"
+                    disabled={editingTemplateName !== null}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label htmlFor="new-template-title" className="mb-1 block text-sm font-semibold text-slate-700">
+                    Default title
+                  </label>
+                  <input
+                    id="new-template-title"
+                    type="text"
+                    value={newTemplateForm.title}
+                    onChange={(event) => setNewTemplateForm({ ...newTemplateForm, title: event.target.value })}
+                    placeholder="e.g. Fix bug"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="new-template-priority" className="mb-1 block text-sm font-semibold text-slate-700">
+                    Priority
+                  </label>
+                  <select
+                    id="new-template-priority"
+                    value={newTemplateForm.priority}
+                    onChange={(event) => setNewTemplateForm({ ...newTemplateForm, priority: event.target.value as TaskPriority })}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="new-template-description" className="mb-1 block text-sm font-semibold text-slate-700">
+                    Description (markdown) *
+                  </label>
+                  <textarea
+                    id="new-template-description"
+                    value={newTemplateForm.description}
+                    onChange={(event) => setNewTemplateForm({ ...newTemplateForm, description: event.target.value })}
+                    rows={8}
+                    placeholder={'# Task title\n\n## Goal\n...\n\n## Acceptance criteria\n- [ ] ...'}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 font-mono text-xs leading-relaxed focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                {createTemplateError && <p className="text-sm font-medium text-rose-600">{createTemplateError}</p>}
               </div>
-              <div>
-                <label htmlFor="new-template-priority" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Priority
-                </label>
-                <select
-                  id="new-template-priority"
-                  value={newTemplateForm.priority}
-                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, priority: event.target.value as TaskPriority })}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="new-template-description" className="mb-1 block text-sm font-semibold text-slate-700">
-                  Description (markdown) *
-                </label>
-                <textarea
-                  id="new-template-description"
-                  value={newTemplateForm.description}
-                  onChange={(event) => setNewTemplateForm({ ...newTemplateForm, description: event.target.value })}
-                  rows={8}
-                  placeholder={'# Task title\n\n## Goal\n...\n\n## Acceptance criteria\n- [ ] ...'}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 font-mono text-xs leading-relaxed focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              {createTemplateError && <p className="text-sm font-medium text-rose-600">{createTemplateError}</p>}
-            </div>
-            <div className="flex items-center gap-3 border-t border-slate-100 px-6 py-4">
-              {editingTemplateName && (
+              <div className="flex items-center gap-3 border-t border-slate-100 px-6 py-4">
+                {editingTemplateName && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteTemplate(editingTemplateName)}
+                    disabled={isSavingTemplate}
+                    className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    Delete template
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => void handleDeleteTemplate(editingTemplateName)}
-                  disabled={isSavingTemplate}
-                  className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  onClick={() => {
+                    setIsCreateTemplateOpen(false);
+                    setEditingTemplateName(null);
+                  }}
+                  className="ml-auto rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
                 >
-                  Delete template
+                  Cancel
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCreateTemplateOpen(false);
-                  setEditingTemplateName(null);
-                }}
-                className="ml-auto rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSaveTemplate()}
-                disabled={isSavingTemplate}
-                className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-              >
-                {isSavingTemplate ? 'Saving...' : 'Save template'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveTemplate()}
+                  disabled={isSavingTemplate}
+                  className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                >
+                  {isSavingTemplate ? 'Saving...' : 'Save template'}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
 
       {descriptionTask && (
         <TaskDescriptionModal
@@ -3194,16 +3294,14 @@ export default function DependencyViewsPanel({
       {nodeDeletePrompt && (
         <ConfirmModal
           title="Remove node"
-          message={(
-            <>
-              Remove node &ldquo;{nodeDeletePrompt.title}&rdquo; from this graph?
-            </>
-          )}
+          message={<>Remove node &ldquo;{nodeDeletePrompt.title}&rdquo; from this graph?</>}
           confirmLabel="Remove node"
           cancelLabel="Cancel"
           isBusy={isDeletingNode}
           error={isDeletingNode ? '' : deletePromptError}
-          onConfirm={() => { void handleConfirmNodeDelete(); }}
+          onConfirm={() => {
+            void handleConfirmNodeDelete();
+          }}
           onCancel={() => {
             setNodeDeletePrompt(null);
             setDeletePromptError('');
@@ -3214,23 +3312,25 @@ export default function DependencyViewsPanel({
       {taskDeletePrompt && (
         <ConfirmModal
           title="Delete task"
-          message={(
+          message={
             <>
-              Delete task &ldquo;{taskDeletePrompt.title}&rdquo; from the project? Its description file will be removed and its nodes will disappear from every graph.
+              Delete task &ldquo;{taskDeletePrompt.title}&rdquo; from the project? Its description file will be removed and its nodes will
+              disappear from every graph.
             </>
-          )}
+          }
           confirmLabel="Delete task"
           cancelLabel="Keep task"
           isBusy={isDeletingTask}
           error={isDeletingTask ? '' : deletePromptError}
-          onConfirm={() => { void handleConfirmTaskDelete(); }}
+          onConfirm={() => {
+            void handleConfirmTaskDelete();
+          }}
           onCancel={() => {
             setTaskDeletePrompt(null);
             setDeletePromptError('');
           }}
         />
       )}
-
     </div>
   );
 }

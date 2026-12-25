@@ -1,11 +1,5 @@
 import type { ProjectStorage } from '../storage/index.js';
-import type {
-  DependencyView,
-  DependencyViewAnalysis,
-  DependencyViewEdge,
-  DependencyViewNode,
-  ProjectData,
-} from '../models/index.js';
+import type { DependencyView, DependencyViewAnalysis, DependencyViewEdge, DependencyViewNode, ProjectData } from '../models/index.js';
 import type {
   AddDependencyViewEdgeData,
   AddDependencyViewNodeData,
@@ -61,9 +55,7 @@ function applyNodeUpdate(node: DependencyViewNode, data: UpdateDependencyViewNod
   }
 }
 
-function createMutationChanges(
-  partial?: Partial<DependencyViewMutationChanges>
-): DependencyViewMutationChanges {
+function createMutationChanges(partial?: Partial<DependencyViewMutationChanges>): DependencyViewMutationChanges {
   return {
     addedNodeIds: partial?.addedNodeIds ?? [],
     updatedNodeIds: partial?.updatedNodeIds ?? [],
@@ -174,9 +166,7 @@ function analyzeDependencyView(view: DependencyView): DependencyViewAnalysis {
     blockedTaskIds: nodeIds.filter((nodeId) => (indegree.get(nodeId) ?? 0) > 0),
     roots: nodeIds.filter((nodeId) => (indegree.get(nodeId) ?? 0) === 0),
     leaves: nodeIds.filter((nodeId) => (outgoing.get(nodeId) ?? 0) === 0),
-    isolatedTaskIds: nodeIds.filter(
-      (nodeId) => (indegree.get(nodeId) ?? 0) === 0 && (outgoing.get(nodeId) ?? 0) === 0
-    ),
+    isolatedTaskIds: nodeIds.filter((nodeId) => (indegree.get(nodeId) ?? 0) === 0 && (outgoing.get(nodeId) ?? 0) === 0),
   };
 }
 
@@ -295,11 +285,7 @@ export class DependencyViewService {
     }
   }
 
-  async update(
-    projectId: string,
-    viewId: string,
-    data: UpdateDependencyViewData
-  ): Promise<ServiceResult<DependencyView>> {
+  async update(projectId: string, viewId: string, data: UpdateDependencyViewData): Promise<ServiceResult<DependencyView>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<DependencyView>>(projectId, async (projectData) => {
         if (Object.keys(data).length === 0) {
@@ -415,11 +401,7 @@ export class DependencyViewService {
     }
   }
 
-  async addNode(
-    projectId: string,
-    viewId: string,
-    data: AddDependencyViewNodeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async addNode(projectId: string, viewId: string, data: AddDependencyViewNodeData): Promise<ServiceResult<DependencyViewMutationResult>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
         const view = findView(projectData, viewId);
@@ -692,9 +674,7 @@ export class DependencyViewService {
         }
 
         view.nodes.splice(nodeIndex, 1);
-        const removedEdgeIds = view.edges
-          .filter((edge) => edge.fromTaskId === taskId || edge.toTaskId === taskId)
-          .map((edge) => edge.id);
+        const removedEdgeIds = view.edges.filter((edge) => edge.fromTaskId === taskId || edge.toTaskId === taskId).map((edge) => edge.id);
         view.edges = view.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
 
         const now = new Date().toISOString();
@@ -735,11 +715,7 @@ export class DependencyViewService {
     }
   }
 
-  async addEdge(
-    projectId: string,
-    viewId: string,
-    data: AddDependencyViewEdgeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async addEdge(projectId: string, viewId: string, data: AddDependencyViewEdgeData): Promise<ServiceResult<DependencyViewMutationResult>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
         const view = findView(projectData, viewId);
@@ -777,9 +753,7 @@ export class DependencyViewService {
           };
         }
 
-        const duplicateEdge = view.edges.find(
-          (edge) => edge.fromTaskId === data.fromTaskId && edge.toTaskId === data.toTaskId
-        );
+        const duplicateEdge = view.edges.find((edge) => edge.fromTaskId === data.fromTaskId && edge.toTaskId === data.toTaskId);
         if (duplicateEdge) {
           return {
             result: {
@@ -933,9 +907,7 @@ export class DependencyViewService {
 
         const adjacency = buildAdjacency({
           ...view,
-          edges: view.edges
-            .filter((item) => item.id !== edgeId)
-            .map((item) => ({ ...item })),
+          edges: view.edges.filter((item) => item.id !== edgeId).map((item) => ({ ...item })),
         });
         if (canReach(adjacency, nextToTaskId, nextFromTaskId)) {
           return {

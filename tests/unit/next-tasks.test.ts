@@ -7,11 +7,7 @@ import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool, listTasksTool, updateTaskTool } from '../../src/tools/task-tools.js';
 import { getNextTasksTool } from '../../src/tools/next-task-tools.js';
-import {
-  addDependencyViewEdgeTool,
-  addTaskTool,
-  createDependencyViewTool,
-} from '../../src/tools/dependency-view-tools.js';
+import { addDependencyViewEdgeTool, addTaskTool, createDependencyViewTool } from '../../src/tools/dependency-view-tools.js';
 
 describe('task readiness and next task recommendations', () => {
   let tempDir: string;
@@ -171,10 +167,6 @@ describe('task readiness and next task recommendations', () => {
     expect(result.success).toBe(true);
     if (!result.success) return;
 
-    expect(result.data.tasks.map((task: { title: string }) => task.title)).toEqual([
-      'Delta',
-      'Epsilon',
-      'Alpha',
-    ]);
+    expect(result.data.tasks.map((task: { title: string }) => task.title)).toEqual(['Delta', 'Epsilon', 'Alpha']);
   });
 });

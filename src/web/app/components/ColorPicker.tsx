@@ -24,24 +24,20 @@ const PRESET_COLORS = [
 /**
  * ColorPicker component for selecting from a set of preset colors
  */
-const ColorPicker: React.FC<ColorPickerProps> = ({
-  selectedColor,
-  onChange,
-  className = '',
-}) => {
+const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onChange, className = '' }) => {
   return (
     <div className={`flex flex-wrap gap-2.5 ${className}`}>
       {PRESET_COLORS.map((color) => {
         const isSelected = selectedColor.toLowerCase() === color.toLowerCase();
-        
+
         return (
           <button
             key={color}
             type="button"
             onClick={() => onChange(color)}
             className={`w-8 h-8 rounded-full transition-all duration-300 hover:scale-110 active:scale-90 ${
-              isSelected 
-                ? 'border-2 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.1),0_8_16px_-4px_rgba(0,0,0,0.2)] scale-115 z-10' 
+              isSelected
+                ? 'border-2 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.1),0_8_16px_-4px_rgba(0,0,0,0.2)] scale-115 z-10'
                 : 'hover:shadow-md'
             }`}
             style={{ backgroundColor: color }}

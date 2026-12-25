@@ -16,7 +16,7 @@ export default defineConfig([
     shims: true,
     banner: {
       js: '#!/usr/bin/env node',
-    }
+    },
   },
   {
     entry: ['src/web/server.ts'],
@@ -34,6 +34,6 @@ export default defineConfig([
     external: ['express'],
     banner: {
       js: '#!/usr/bin/env node',
-    }
-  }
+    },
+  },
 ]);

@@ -94,19 +94,15 @@ function compareCandidates(a: NextTaskEntry, b: NextTaskEntry): number {
 
 export const getNextTasksTool = {
   name: 'get_next_tasks',
-  description: 'Recommend the next tasks to work on, taking dependencies into account. A task is ready when no unfinished task blocks it in the project dependency views; blocked tasks are skipped unless includeBlocked=true. Todo and in-progress tasks are considered and ready tasks are ranked by priority, then due date. Without projectId the active projects are analyzed.',
+  description:
+    'Recommend the next tasks to work on, taking dependencies into account. A task is ready when no unfinished task blocks it in the project dependency views; blocked tasks are skipped unless includeBlocked=true. Todo and in-progress tasks are considered and ready tasks are ranked by priority, then due date. Without projectId the active projects are analyzed.',
   inputSchema: z.object({
     projectId: z.string().min(1).optional(),
     limit: z.number().int().min(1).max(20).default(3),
     includeBlocked: z.boolean().optional(),
     assignee: z.string().optional(),
   }),
-  async execute(input: {
-    projectId?: string;
-    limit?: number;
-    includeBlocked?: boolean;
-    assignee?: string;
-  }) {
+  async execute(input: { projectId?: string; limit?: number; includeBlocked?: boolean; assignee?: string }) {
     try {
       const limit = input.limit ?? 3;
       const projectIds: string[] = [];
@@ -168,9 +164,7 @@ export const getNextTasksTool = {
       ready.sort(compareCandidates);
       blocked.sort(compareCandidates);
 
-      const tasks = input.includeBlocked
-        ? [...ready, ...blocked].slice(0, limit)
-        : ready.slice(0, limit);
+      const tasks = input.includeBlocked ? [...ready, ...blocked].slice(0, limit) : ready.slice(0, limit);
 
       return {
         success: true,

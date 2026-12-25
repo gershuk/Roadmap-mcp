@@ -34,28 +34,37 @@ Use this template for every task file:
 # <Task title>
 
 ## Goal
+
 One or two sentences describing the outcome this task delivers.
 
 ## Context
+
 Why the task exists, related decisions, links, prior art.
 
 ## Scope
+
 ### In scope
+
 - ...
 
 ### Out of scope
+
 - ...
 
 ## Acceptance criteria
+
 - [ ] Observable, checkable criterion
 
 ## Implementation notes
+
 - Modules, files, API, data shapes, constraints, order of work.
 
 ## Risks and open questions
+
 - ...
 
 ## Verification
+
 - Commands, tests or manual steps that prove the task is done.
 ```
 

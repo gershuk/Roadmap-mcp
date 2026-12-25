@@ -41,26 +41,23 @@ export const getTaskTemplateTool = {
 
 export const createTaskTemplateTool = {
   name: 'create_task_template',
-  description: 'Create or overwrite a user task template. Built-in task templates are read-only and cannot be overwritten. The description is the markdown body of tasks created from this template; keep it atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification.',
+  description:
+    'Create or overwrite a user task template. Built-in task templates are read-only and cannot be overwritten. The description is the markdown body of tasks created from this template; keep it atomic (one responsibility, one verifiable outcome) and follow the task file template: Goal, Context, Scope (in/out), Acceptance criteria, Implementation notes, Risks and open questions, Verification.',
   inputSchema: z.object({
     name: z.string().min(1, 'Template name is required'),
     description: z.string().min(1, 'Template description is required'),
     title: z.string().optional(),
     priority: TaskPriorityEnum.optional(),
   }),
-  async execute(input: {
-    name: string;
-    description: string;
-    title?: string;
-    priority?: 'low' | 'medium' | 'high' | 'critical';
-  }) {
+  async execute(input: { name: string; description: string; title?: string; priority?: 'low' | 'medium' | 'high' | 'critical' }) {
     return TaskTemplateService.save(input);
   },
 };
 
 export const saveTaskAsTemplateTool = {
   name: 'save_task_as_template',
-  description: 'Save an existing task as a reusable user task template. The task markdown description file becomes the template body and title and priority default to the task values; pass templateName to control the template name. Built-in template names are reserved and cannot be overwritten.',
+  description:
+    'Save an existing task as a reusable user task template. The task markdown description file becomes the template body and title and priority default to the task values; pass templateName to control the template name. Built-in template names are reserved and cannot be overwritten.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
@@ -134,7 +131,8 @@ export const deleteTaskTemplateTool = {
 
 export const createTaskFromTemplateTool = {
   name: 'create_task_from_template',
-  description: 'Create a task in a project from a task template. The template markdown becomes the task description file; title and priority can be overridden. Returns summary by default; set verbose=true for full data.',
+  description:
+    'Create a task in a project from a task template. The template markdown becomes the task description file; title and priority can be overridden. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     templateName: z.string().min(1, 'Template name is required'),

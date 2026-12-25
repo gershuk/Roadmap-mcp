@@ -95,13 +95,15 @@ describe('dependency view tool read model', () => {
   }
 
   async function createTask(projectId: string, title: string): Promise<{ id: string }> {
-    return expectSuccess(await createTaskTool.execute({
-      projectId,
-      title,
-      description: 'Task description',
-      priority: 'medium',
-      tags: [],
-    })) as { id: string };
+    return expectSuccess(
+      await createTaskTool.execute({
+        projectId,
+        title,
+        description: 'Task description',
+        priority: 'medium',
+        tags: [],
+      })
+    ) as { id: string };
   }
 
   it('returns hydrated task snapshots by default without internal node or edge fields', async () => {
@@ -109,40 +111,50 @@ describe('dependency view tool read model', () => {
     const taskA = await createTask(project.project.id, 'Design API');
     const taskB = await createTask(project.project.id, 'Ship UI');
 
-    const view = expectSuccess(await createDependencyViewTool.execute({
-      projectId: project.project.id,
-      name: 'Delivery Plan',
-      description: 'Tracks delivery order',
-      verbose: true,
-    })) as DependencyView;
+    const view = expectSuccess(
+      await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'Delivery Plan',
+        description: 'Tracks delivery order',
+        verbose: true,
+      })
+    ) as DependencyView;
 
-    expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskA.id,
-      x: 120,
-      y: 240,
-      collapsed: true,
-      note: 'Hidden from Agent by default',
-    }));
-    expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskB.id,
-    }));
+    expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskA.id,
+        x: 120,
+        y: 240,
+        collapsed: true,
+        note: 'Hidden from Agent by default',
+      })
+    );
+    expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskB.id,
+      })
+    );
 
-    expectSuccess(await addDependencyViewEdgeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      fromTaskId: taskA.id,
-      toTaskId: taskB.id,
-      verbose: true,
-    }));
+    expectSuccess(
+      await addDependencyViewEdgeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        fromTaskId: taskA.id,
+        toTaskId: taskB.id,
+        verbose: true,
+      })
+    );
 
-    const agentView = expectSuccess(await getDependencyViewTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-    })) as {
+    const agentView = expectSuccess(
+      await getDependencyViewTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+      })
+    ) as {
       id: string;
       projectId: string;
       name: string;
@@ -222,28 +234,34 @@ describe('dependency view tool read model', () => {
     const project = await createTestProject();
     const task = await createTask(project.project.id, 'Design API');
 
-    const view = expectSuccess(await createDependencyViewTool.execute({
-      projectId: project.project.id,
-      name: 'Raw View',
-      description: '',
-      verbose: true,
-    })) as DependencyView;
+    const view = expectSuccess(
+      await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'Raw View',
+        description: '',
+        verbose: true,
+      })
+    ) as DependencyView;
 
-    expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: task.id,
-      x: 120,
-      y: 240,
-      collapsed: true,
-      note: 'Visible only in verbose mode',
-    }));
+    expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: task.id,
+        x: 120,
+        y: 240,
+        collapsed: true,
+        note: 'Visible only in verbose mode',
+      })
+    );
 
-    const rawView = expectSuccess(await getDependencyViewTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      verbose: true,
-    })) as DependencyView;
+    const rawView = expectSuccess(
+      await getDependencyViewTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        verbose: true,
+      })
+    ) as DependencyView;
 
     expect(rawView.nodes[0]).toMatchObject({
       taskId: task.id,
@@ -258,26 +276,32 @@ describe('dependency view tool read model', () => {
     const project = await createTestProject();
     const task = await createTask(project.project.id, 'Ship UI');
 
-    const view = expectSuccess(await createDependencyViewTool.execute({
-      projectId: project.project.id,
-      name: 'List View',
-      description: 'Used for list hydration',
-      verbose: true,
-    })) as DependencyView;
+    const view = expectSuccess(
+      await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'List View',
+        description: 'Used for list hydration',
+        verbose: true,
+      })
+    ) as DependencyView;
 
-    expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: task.id,
-      x: 88,
-      y: 144,
-      collapsed: true,
-      note: 'Not part of hydrated list view',
-    }));
+    expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: task.id,
+        x: 88,
+        y: 144,
+        collapsed: true,
+        note: 'Not part of hydrated list view',
+      })
+    );
 
-    const summaryList = expectSuccess(await listDependencyViewsTool.execute({
-      projectId: project.project.id,
-    })) as Array<{
+    const summaryList = expectSuccess(
+      await listDependencyViewsTool.execute({
+        projectId: project.project.id,
+      })
+    ) as Array<{
       id: string;
       nodeCount: number;
       edgeCount: number;
@@ -296,10 +320,12 @@ describe('dependency view tool read model', () => {
       },
     ]);
 
-    const hydratedList = expectSuccess(await listDependencyViewsTool.execute({
-      projectId: project.project.id,
-      includeTasks: true,
-    })) as Array<{
+    const hydratedList = expectSuccess(
+      await listDependencyViewsTool.execute({
+        projectId: project.project.id,
+        includeTasks: true,
+      })
+    ) as Array<{
       id: string;
       nodes: Array<{
         taskId: string;
@@ -329,10 +355,12 @@ describe('dependency view tool read model', () => {
     expect(hydratedList[0].nodes[0]).not.toHaveProperty('note');
     expect(hydratedList[0].edges).toEqual([]);
 
-    const rawList = expectSuccess(await listDependencyViewsTool.execute({
-      projectId: project.project.id,
-      verbose: true,
-    })) as DependencyView[];
+    const rawList = expectSuccess(
+      await listDependencyViewsTool.execute({
+        projectId: project.project.id,
+        verbose: true,
+      })
+    ) as DependencyView[];
 
     expect(rawList[0].nodes[0]).toMatchObject({
       taskId: task.id,
@@ -348,96 +376,116 @@ describe('dependency view tool read model', () => {
     const taskA = await createTask(project.project.id, 'Task A');
     const taskB = await createTask(project.project.id, 'Task B');
 
-    const view = expectSuccess(await createDependencyViewTool.execute({
-      projectId: project.project.id,
-      name: 'Mutation View',
-      description: '',
-      verbose: true,
-    })) as DependencyView;
+    const view = expectSuccess(
+      await createDependencyViewTool.execute({
+        projectId: project.project.id,
+        name: 'Mutation View',
+        description: '',
+        verbose: true,
+      })
+    ) as DependencyView;
 
-    const addNodeResult = expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskA.id,
-    })) as {
+    const addNodeResult = expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskA.id,
+      })
+    ) as {
       revision: number;
       changes: { addedNodeIds: string[] };
     };
     expect(addNodeResult.revision).toBe(2);
     expect(addNodeResult.changes.addedNodeIds).toEqual([taskA.id]);
 
-    const batchNodeResult = expectSuccess(await batchUpdateDependencyViewNodesTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      nodes: [{ taskId: taskA.id, x: 32, y: 64 }],
-    })) as {
+    const batchNodeResult = expectSuccess(
+      await batchUpdateDependencyViewNodesTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        nodes: [{ taskId: taskA.id, x: 32, y: 64 }],
+      })
+    ) as {
       changes: { updatedNodeIds: string[] };
     };
     expect(batchNodeResult.changes.updatedNodeIds).toEqual([taskA.id]);
 
-    expectSuccess(await addTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskB.id,
-    }));
+    expectSuccess(
+      await addTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskB.id,
+      })
+    );
 
-    const addEdgeResult = expectSuccess(await addDependencyViewEdgeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      fromTaskId: taskA.id,
-      toTaskId: taskB.id,
-    })) as {
+    const addEdgeResult = expectSuccess(
+      await addDependencyViewEdgeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        fromTaskId: taskA.id,
+        toTaskId: taskB.id,
+      })
+    ) as {
       changes: { addedEdgeIds: string[] };
     };
     expect(addEdgeResult.changes.addedEdgeIds).toHaveLength(1);
     const edgeId = addEdgeResult.changes.addedEdgeIds[0];
 
-    const updateNodeResult = expectSuccess(await updateDependencyViewNodeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskA.id,
-      note: 'Updated note',
-    })) as {
+    const updateNodeResult = expectSuccess(
+      await updateDependencyViewNodeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskA.id,
+        note: 'Updated note',
+      })
+    ) as {
       changes: { updatedNodeIds: string[] };
     };
     expect(updateNodeResult.changes.updatedNodeIds).toEqual([taskA.id]);
 
-    const updateEdgeResult = expectSuccess(await updateDependencyViewEdgeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      edgeId,
-      fromTaskId: taskB.id,
-      toTaskId: taskA.id,
-    })) as {
+    const updateEdgeResult = expectSuccess(
+      await updateDependencyViewEdgeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        edgeId,
+        fromTaskId: taskB.id,
+        toTaskId: taskA.id,
+      })
+    ) as {
       changes: { updatedEdgeIds: string[] };
     };
     expect(updateEdgeResult.changes.updatedEdgeIds).toEqual([edgeId]);
 
-    const removeEdgeResult = expectSuccess(await removeEdgeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      edgeId,
-    })) as {
+    const removeEdgeResult = expectSuccess(
+      await removeEdgeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        edgeId,
+      })
+    ) as {
       changes: { removedEdgeIds: string[] };
       edges?: unknown[];
     };
     expect(removeEdgeResult.changes.removedEdgeIds).toEqual([edgeId]);
     expect(removeEdgeResult).not.toHaveProperty('edges');
 
-    const addSecondEdgeResult = expectSuccess(await addDependencyViewEdgeTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      fromTaskId: taskA.id,
-      toTaskId: taskB.id,
-    })) as {
+    const addSecondEdgeResult = expectSuccess(
+      await addDependencyViewEdgeTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        fromTaskId: taskA.id,
+        toTaskId: taskB.id,
+      })
+    ) as {
       changes: { addedEdgeIds: string[] };
     };
 
-    const removeNodeResult = expectSuccess(await removeTaskTool.execute({
-      projectId: project.project.id,
-      viewId: view.id,
-      taskId: taskA.id,
-    })) as {
+    const removeNodeResult = expectSuccess(
+      await removeTaskTool.execute({
+        projectId: project.project.id,
+        viewId: view.id,
+        taskId: taskA.id,
+      })
+    ) as {
       changes: { removedNodeIds: string[]; removedEdgeIds: string[] };
     };
     expect(removeNodeResult.changes.removedNodeIds).toEqual([taskA.id]);

@@ -87,15 +87,33 @@ describe('TagService', () => {
       const bugId = bugResult.data.id;
       const featId = featResult.data.id;
 
-      await createTaskTool.execute({ projectId: project.project.id, title: 'Bug Task', description: '', priority: 'medium', tags: [bugId] });
-      await createTaskTool.execute({ projectId: project.project.id, title: 'Feat Task 1', description: '', priority: 'medium', tags: [featId] });
-      await createTaskTool.execute({ projectId: project.project.id, title: 'Feat Task 2', description: '', priority: 'medium', tags: [featId] });
+      await createTaskTool.execute({
+        projectId: project.project.id,
+        title: 'Bug Task',
+        description: '',
+        priority: 'medium',
+        tags: [bugId],
+      });
+      await createTaskTool.execute({
+        projectId: project.project.id,
+        title: 'Feat Task 1',
+        description: '',
+        priority: 'medium',
+        tags: [featId],
+      });
+      await createTaskTool.execute({
+        projectId: project.project.id,
+        title: 'Feat Task 2',
+        description: '',
+        priority: 'medium',
+        tags: [featId],
+      });
 
       const result = await listTagsTool.execute({ projectId: project.project.id });
 
       if (!result.success) throw new Error(result.error);
-      const bugTag = result.data.find(t => t.name === 'Bug') as any;
-      const featTag = result.data.find(t => t.name === 'Feature') as any;
+      const bugTag = result.data.find((t) => t.name === 'Bug') as any;
+      const featTag = result.data.find((t) => t.name === 'Feature') as any;
       expect(bugTag.taskCount).toBe(1);
       expect(featTag.taskCount).toBe(2);
     });

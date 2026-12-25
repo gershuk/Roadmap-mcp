@@ -11,13 +11,13 @@ Implementation:
 
 ## Running the Server
 
-| Entry point | Notes |
-| --- | --- |
-| MCP tool `open_web_interface` | optional `port`, default `7860`, `0` picks a free port; starts the server and opens the browser |
-| MCP tool `close_web_interface` | closes the server started by `open_web_interface` |
-| `roadmap-mcp-web [port]` | standalone binary from the installed package; default `7860` |
-| `npm run dev:server` | development backend on port `7863` |
-| `npm run dev:web` | Vite dev server for the UI on port `7861`, proxying `/api` to `7863` |
+| Entry point                    | Notes                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| MCP tool `open_web_interface`  | optional `port`, default `7860`, `0` picks a free port; starts the server and opens the browser |
+| MCP tool `close_web_interface` | closes the server started by `open_web_interface`                                               |
+| `roadmap-mcp-web [port]`       | standalone binary from the installed package; default `7860`                                    |
+| `npm run dev:server`           | development backend on port `7863`                                                              |
+| `npm run dev:web`              | Vite dev server for the UI on port `7861`, proxying `/api` to `7863`                            |
 
 The server listens on `127.0.0.1` only. There is no authentication: it is a single-user local workspace.
 
@@ -29,83 +29,83 @@ The API returns JSON. Service failures map to `404` for `NOT_FOUND`, `400` for v
 
 ### Meta and events
 
-| Method | Path | Response |
-| --- | --- | --- |
-| `GET` | `/api/meta` | `{ version, repositoryUrl }` read from `package.json` |
-| `GET` | `/api/events` | Server-Sent Events stream (see below) |
+| Method | Path          | Response                                              |
+| ------ | ------------- | ----------------------------------------------------- |
+| `GET`  | `/api/meta`   | `{ version, repositoryUrl }` read from `package.json` |
+| `GET`  | `/api/events` | Server-Sent Events stream (see below)                 |
 
 ### Projects
 
-| Method | Path | Body / query | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/projects` | — | projects with task counts |
-| `GET` | `/api/projects/:id` | — | full `ProjectData` or `404` |
-| `POST` | `/api/projects` | project fields | `{ success, data }` created project |
-| `PUT` | `/api/projects` | `{ projectId, ...fields }` | updated project |
-| `DELETE` | `/api/projects?projectId=…` | — | `{ success: true }` |
+| Method   | Path                        | Body / query               | Response                            |
+| -------- | --------------------------- | -------------------------- | ----------------------------------- |
+| `GET`    | `/api/projects`             | —                          | projects with task counts           |
+| `GET`    | `/api/projects/:id`         | —                          | full `ProjectData` or `404`         |
+| `POST`   | `/api/projects`             | project fields             | `{ success, data }` created project |
+| `PUT`    | `/api/projects`             | `{ projectId, ...fields }` | updated project                     |
+| `DELETE` | `/api/projects?projectId=…` | —                          | `{ success: true }`                 |
 
 ### Tasks
 
-| Method | Path | Body / query | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/tasks` | filters: `projectId`, `status`, `priority`, `tags`, `assignee`, `dueBefore`, `dueAfter`, `includeCompleted` | array of `{ task, project }` |
-| `POST` | `/api/tasks` | `{ projectId, title, description, status, priority, tags, dueDate, assignee }` | created task |
-| `PUT` | `/api/tasks` | `{ projectId, taskId, ...fields }` | updated task |
-| `DELETE` | `/api/tasks?projectId=…&taskId=…` | — | `{ success: true }` |
-| `GET` | `/api/projects/:projectId/tasks/:taskId/description` | — | `{ success, data: { content } }` markdown task file |
-| `POST` | `/api/projects/:projectId/tasks/from-template` | `{ templateName, title?, priority?, tags? }` | created task |
+| Method   | Path                                                 | Body / query                                                                                                | Response                                            |
+| -------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `GET`    | `/api/tasks`                                         | filters: `projectId`, `status`, `priority`, `tags`, `assignee`, `dueBefore`, `dueAfter`, `includeCompleted` | array of `{ task, project }`                        |
+| `POST`   | `/api/tasks`                                         | `{ projectId, title, description, status, priority, tags, dueDate, assignee }`                              | created task                                        |
+| `PUT`    | `/api/tasks`                                         | `{ projectId, taskId, ...fields }`                                                                          | updated task                                        |
+| `DELETE` | `/api/tasks?projectId=…&taskId=…`                    | —                                                                                                           | `{ success: true }`                                 |
+| `GET`    | `/api/projects/:projectId/tasks/:taskId/description` | —                                                                                                           | `{ success, data: { content } }` markdown task file |
+| `POST`   | `/api/projects/:projectId/tasks/from-template`       | `{ templateName, title?, priority?, tags? }`                                                                | created task                                        |
 
 ### Tags
 
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/projects/:projectId/tags` | — | tags |
-| `POST` | `/api/projects/:projectId/tags` | `{ name, color?, description? }` | created tag |
-| `PUT` | `/api/projects/:projectId/tags/:tagId` | changed fields | updated tag |
-| `DELETE` | `/api/projects/:projectId/tags/:tagId` | — | `{ deleted, tag, tasksUpdated }` |
+| Method   | Path                                   | Body                             | Response                         |
+| -------- | -------------------------------------- | -------------------------------- | -------------------------------- |
+| `GET`    | `/api/projects/:projectId/tags`        | —                                | tags                             |
+| `POST`   | `/api/projects/:projectId/tags`        | `{ name, color?, description? }` | created tag                      |
+| `PUT`    | `/api/projects/:projectId/tags/:tagId` | changed fields                   | updated tag                      |
+| `DELETE` | `/api/projects/:projectId/tags/:tagId` | —                                | `{ deleted, tag, tasksUpdated }` |
 
 ### Dependency views (planning graphs)
 
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/projects/:projectId/dependency-views` | — | view summaries |
-| `POST` | `/api/projects/:projectId/dependency-views` | `{ name, description?, dimension? }` | created view |
-| `GET` | `/api/projects/:projectId/dependency-views/:viewId` | — | one view |
-| `PUT` | `/api/projects/:projectId/dependency-views/:viewId` | changed fields | updated view |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId` | — | `{ success: true }` |
-| `POST` | `/api/projects/:projectId/dependency-views/:viewId/nodes` | `{ taskId, x?, y?, collapsed?, note? }` | updated view |
-| `PUT` | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | node fields | updated view |
-| `PUT` | `/api/projects/:projectId/dependency-views/:viewId/nodes` | batch node updates | updated view |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | — | updated view |
-| `POST` | `/api/projects/:projectId/dependency-views/:viewId/edges` | `{ fromTaskId, toTaskId, description? }` | updated view |
-| `PUT` | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | `{ fromTaskId?, toTaskId?, description? }` | updated view |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | — | updated view |
-| `GET` | `/api/projects/:projectId/dependency-views/:viewId/analyze` | — | analysis: topological order, layers, ready/blocked, roots, leaves, isolated |
+| Method   | Path                                                              | Body                                       | Response                                                                    |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| `GET`    | `/api/projects/:projectId/dependency-views`                       | —                                          | view summaries                                                              |
+| `POST`   | `/api/projects/:projectId/dependency-views`                       | `{ name, description?, dimension? }`       | created view                                                                |
+| `GET`    | `/api/projects/:projectId/dependency-views/:viewId`               | —                                          | one view                                                                    |
+| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId`               | changed fields                             | updated view                                                                |
+| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId`               | —                                          | `{ success: true }`                                                         |
+| `POST`   | `/api/projects/:projectId/dependency-views/:viewId/nodes`         | `{ taskId, x?, y?, collapsed?, note? }`    | updated view                                                                |
+| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | node fields                                | updated view                                                                |
+| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/nodes`         | batch node updates                         | updated view                                                                |
+| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | —                                          | updated view                                                                |
+| `POST`   | `/api/projects/:projectId/dependency-views/:viewId/edges`         | `{ fromTaskId, toTaskId, description? }`   | updated view                                                                |
+| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | `{ fromTaskId?, toTaskId?, description? }` | updated view                                                                |
+| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | —                                          | updated view                                                                |
+| `GET`    | `/api/projects/:projectId/dependency-views/:viewId/analyze`       | —                                          | analysis: topological order, layers, ready/blocked, roots, leaves, isolated |
 
 Dependency view mutations return the updated view; the same project-isolation rules as the MCP tools apply (a view accepts only tasks of its own project).
 
 ### Templates
 
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/project-templates` | — | built-in and user templates with task and tag counts |
-| `GET` | `/api/project-templates/:name` | — | template detail: tasks, tags, priorities |
-| `POST` | `/api/project-templates/:name/apply` | `{ projectName?, projectId?, description?, startDate?, targetDate? }` | created project id or applied changes |
-| `POST` | `/api/project-templates/save-from-project` | `{ projectId, templateName?, description? }` | saved user template |
-| `DELETE` | `/api/project-templates/:name` | — | `{ deleted: true }` |
-| `GET` | `/api/task-templates` | — | task templates with markdown bodies |
-| `GET` | `/api/task-templates/:name` | — | one task template |
-| `POST` | `/api/task-templates` | `{ name, description, title?, priority? }` | saved user task template |
-| `DELETE` | `/api/task-templates/:name` | — | `{ deleted: true }` |
+| Method   | Path                                       | Body                                                                  | Response                                             |
+| -------- | ------------------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| `GET`    | `/api/project-templates`                   | —                                                                     | built-in and user templates with task and tag counts |
+| `GET`    | `/api/project-templates/:name`             | —                                                                     | template detail: tasks, tags, priorities             |
+| `POST`   | `/api/project-templates/:name/apply`       | `{ projectName?, projectId?, description?, startDate?, targetDate? }` | created project id or applied changes                |
+| `POST`   | `/api/project-templates/save-from-project` | `{ projectId, templateName?, description? }`                          | saved user template                                  |
+| `DELETE` | `/api/project-templates/:name`             | —                                                                     | `{ deleted: true }`                                  |
+| `GET`    | `/api/task-templates`                      | —                                                                     | task templates with markdown bodies                  |
+| `GET`    | `/api/task-templates/:name`                | —                                                                     | one task template                                    |
+| `POST`   | `/api/task-templates`                      | `{ name, description, title?, priority? }`                            | saved user task template                             |
+| `DELETE` | `/api/task-templates/:name`                | —                                                                     | `{ deleted: true }`                                  |
 
 Built-in template names are reserved: saving or deleting them fails with a validation error.
 
 ### Backups
 
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| `GET` | `/api/backup` | — | full backup JSON as a download (`roadmap-mcp-backup-YYYY-MM-DD.json`) |
-| `POST` | `/api/backup` | backup payload | `{ success, imported, errors, errorDetails }` |
+| Method | Path          | Body           | Response                                                              |
+| ------ | ------------- | -------------- | --------------------------------------------------------------------- |
+| `GET`  | `/api/backup` | —              | full backup JSON as a download (`roadmap-mcp-backup-YYYY-MM-DD.json`) |
+| `POST` | `/api/backup` | backup payload | `{ success, imported, errors, errorDetails }`                         |
 
 `POST /api/backup` writes projects by project id: existing projects with the same id are overwritten and other projects stay untouched. Task markdown files from the payload are restored as well.
 
@@ -235,11 +235,11 @@ Keyboard and navigation:
 
 Stored in `localStorage` (with an in-memory fallback when storage is unavailable):
 
-| Key | Content |
-| --- | --- |
-| `roadmap_mcp:selected_project_id` | selected project |
-| `roadmap_mcp:view_preferences` | card density and workspace mode |
-| `roadmap_mcp:selected_graph_by_project` | last opened graph per project |
-| `roadmap_mcp:project_sidebar_collapsed` | project sidebar state |
-| `roadmap_mcp:graph_sidebar_collapsed` | graph panel state |
-| `roadmap_mcp:graph_layout_direction` | last auto-layout direction |
+| Key                                     | Content                         |
+| --------------------------------------- | ------------------------------- |
+| `roadmap_mcp:selected_project_id`       | selected project                |
+| `roadmap_mcp:view_preferences`          | card density and workspace mode |
+| `roadmap_mcp:selected_graph_by_project` | last opened graph per project   |
+| `roadmap_mcp:project_sidebar_collapsed` | project sidebar state           |
+| `roadmap_mcp:graph_sidebar_collapsed`   | graph panel state               |
+| `roadmap_mcp:graph_layout_direction`    | last auto-layout direction      |

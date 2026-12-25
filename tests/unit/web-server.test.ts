@@ -31,8 +31,20 @@ describe('Web Server API', () => {
     projectId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const projectData: ProjectData = {
       version: 1,
-      project: { id: projectId, name: 'Test', description: '', projectType: 'kanban', status: 'active', startDate: '2026-01-01', targetDate: '2026-12-31', createdAt: now, updatedAt: now },
-      tasks: [], tags: [], dependencyViews: [],
+      project: {
+        id: projectId,
+        name: 'Test',
+        description: '',
+        projectType: 'kanban',
+        status: 'active',
+        startDate: '2026-01-01',
+        targetDate: '2026-12-31',
+        createdAt: now,
+        updatedAt: now,
+      },
+      tasks: [],
+      tags: [],
+      dependencyViews: [],
     };
     await ensureDir(tempDir);
     await writeJsonFile(path.join(tempDir, `${projectId}.json`), projectData);
@@ -54,7 +66,7 @@ describe('Web Server API', () => {
     it('should return project list', async () => {
       const res = await fetch(api('/api/projects'));
       expect(res.status).toBe(200);
-      const data = await res.json() as any[];
+      const data = (await res.json()) as any[];
       expect(Array.isArray(data)).toBe(true);
       expect(data[0].project.id).toBe(projectId);
     });
@@ -65,7 +77,7 @@ describe('Web Server API', () => {
       const res = await fetch(api('/api/meta'));
       expect(res.status).toBe(200);
 
-      const data = await res.json() as { version: string; repositoryUrl: string };
+      const data = (await res.json()) as { version: string; repositoryUrl: string };
       expect(data.version).toBe(packageMetadata.version);
       expect(data.version).not.toBe('0.0.0');
       expect(data.repositoryUrl).toContain('github.com/gershuk/Roadmap-mcp');
@@ -76,7 +88,7 @@ describe('Web Server API', () => {
     it('should return project by id', async () => {
       const res = await fetch(api(`/api/projects/${projectId}`));
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.project.id).toBe(projectId);
     });
 
@@ -94,7 +106,7 @@ describe('Web Server API', () => {
         body: JSON.stringify({ name: 'Bug', color: '#FF0000' }),
       });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
       expect(data.data.name).toBe('Bug');
       expect(data.data.id).toBeDefined();
@@ -110,7 +122,7 @@ describe('Web Server API', () => {
 
       const res = await fetch(api(`/api/projects/${projectId}/tags`));
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
       expect(data.data).toHaveLength(1);
       expect(data.data[0].name).toBe('Feature');
@@ -122,7 +134,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'OldName', color: '#FF0000' }),
       });
-      const { data: tag } = await createRes.json() as any;
+      const { data: tag } = (await createRes.json()) as any;
 
       const res = await fetch(api(`/api/projects/${projectId}/tags/${tag.id}`), {
         method: 'PUT',
@@ -130,7 +142,7 @@ describe('Web Server API', () => {
         body: JSON.stringify({ name: 'NewName', color: '#0000FF' }),
       });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
       expect(data.data.name).toBe('NewName');
     });
@@ -141,15 +153,15 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'ToDelete', color: '#FF0000' }),
       });
-      const { data: tag } = await createRes.json() as any;
+      const { data: tag } = (await createRes.json()) as any;
 
       const res = await fetch(api(`/api/projects/${projectId}/tags/${tag.id}`), { method: 'DELETE' });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
 
       const listRes = await fetch(api(`/api/projects/${projectId}/tags`));
-      const listData = await listRes.json() as any;
+      const listData = (await listRes.json()) as any;
       expect(listData.data).toHaveLength(0);
     });
 
@@ -181,7 +193,7 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'My Task', description: 'desc', priority: 'medium', tags: [] }),
       });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
       expect(data.data.title).toBe('My Task');
     });
@@ -195,7 +207,7 @@ describe('Web Server API', () => {
 
       const res = await fetch(api(`/api/tasks?projectId=${projectId}`));
       expect(res.status).toBe(200);
-      const data = await res.json() as any[];
+      const data = (await res.json()) as any[];
       expect(data.length).toBeGreaterThan(0);
       expect(data[0].project.id).toBe(projectId);
     });
@@ -206,7 +218,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
-      const { data: task } = await createRes.json() as any;
+      const { data: task } = (await createRes.json()) as any;
 
       const res = await fetch(api('/api/tasks'), {
         method: 'PUT',
@@ -214,7 +226,7 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, taskId: task.id, status: 'done' }),
       });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.data.status).toBe('done');
     });
 
@@ -224,11 +236,11 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId, title: 'Task C', description: '', priority: 'medium', tags: [] }),
       });
-      const { data: task } = await createRes.json() as any;
+      const { data: task } = (await createRes.json()) as any;
 
       const res = await fetch(api(`/api/tasks?projectId=${projectId}&taskId=${task.id}`), { method: 'DELETE' });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
     });
   });
@@ -246,8 +258,8 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
@@ -255,7 +267,7 @@ describe('Web Server API', () => {
         body: JSON.stringify({ name: 'Release Graph', description: 'Release ordering', dimension: 'release' }),
       });
       expect(createViewRes.status).toBe(200);
-      const createViewData = await createViewRes.json() as any;
+      const createViewData = (await createViewRes.json()) as any;
       const viewId = createViewData.data.id;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/nodes`), {
@@ -278,7 +290,7 @@ describe('Web Server API', () => {
 
       const analyzeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/analyze`));
       expect(analyzeRes.status).toBe(200);
-      const analyzeData = await analyzeRes.json() as any;
+      const analyzeData = (await analyzeRes.json()) as any;
       expect(analyzeData.data.topologicalOrder).toEqual([taskA.id, taskB.id]);
       expect(analyzeData.data.readyTaskIds).toEqual([taskA.id]);
 
@@ -300,15 +312,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Cycle Guard', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
         method: 'POST',
@@ -334,7 +346,7 @@ describe('Web Server API', () => {
       });
 
       expect(cycleRes.status).toBe(400);
-      const cycleData = await cycleRes.json() as any;
+      const cycleData = (await cycleRes.json()) as any;
       expect(cycleData.error).toContain('cycle');
     });
 
@@ -350,15 +362,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Delete Edge Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
         method: 'POST',
@@ -376,7 +388,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
       });
-      const addEdgeData = await addEdgeRes.json() as any;
+      const addEdgeData = (await addEdgeRes.json()) as any;
       const edgeId = addEdgeData.data.edges[0].id;
 
       const deleteEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges/${edgeId}`), {
@@ -384,7 +396,7 @@ describe('Web Server API', () => {
       });
 
       expect(deleteEdgeRes.status).toBe(200);
-      const deleteEdgeData = await deleteEdgeRes.json() as any;
+      const deleteEdgeData = (await deleteEdgeRes.json()) as any;
       expect(deleteEdgeData.success).toBe(true);
       expect(deleteEdgeData.data.edges).toHaveLength(0);
       expect(deleteEdgeData.data.nodes).toHaveLength(2);
@@ -402,15 +414,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Reverse Edge Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
         method: 'POST',
@@ -428,7 +440,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
       });
-      const addEdgeData = await addEdgeRes.json() as any;
+      const addEdgeData = (await addEdgeRes.json()) as any;
       const edgeId = addEdgeData.data.edges[0].id;
 
       const updateEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges/${edgeId}`), {
@@ -438,7 +450,7 @@ describe('Web Server API', () => {
       });
 
       expect(updateEdgeRes.status).toBe(200);
-      const updateEdgeData = await updateEdgeRes.json() as any;
+      const updateEdgeData = (await updateEdgeRes.json()) as any;
       expect(updateEdgeData.success).toBe(true);
       expect(updateEdgeData.data.edges).toHaveLength(1);
       expect(updateEdgeData.data.edges[0].fromTaskId).toBe(taskB.id);
@@ -457,15 +469,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Edge B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Edge Description Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       for (const taskId of [taskA.id, taskB.id]) {
         await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
@@ -480,7 +492,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id, description: 'A lands before B' }),
       });
-      const addEdgeData = await addEdgeRes.json() as any;
+      const addEdgeData = (await addEdgeRes.json()) as any;
       expect(addEdgeData.data.edges[0].description).toBe('A lands before B');
 
       const edgeId = addEdgeData.data.edges[0].id;
@@ -489,7 +501,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description: 'Updated reason' }),
       });
-      const updateData = await updateRes.json() as any;
+      const updateData = (await updateRes.json()) as any;
       expect(updateRes.status).toBe(200);
       expect(updateData.data.edges[0].description).toBe('Updated reason');
     });
@@ -506,15 +518,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Surviving task', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Cleanup Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       for (const taskId of [taskA.id, taskB.id]) {
         await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
@@ -534,7 +546,7 @@ describe('Web Server API', () => {
       expect(deleteRes.status).toBe(200);
 
       const viewRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}`));
-      const viewData = await viewRes.json() as any;
+      const viewData = (await viewRes.json()) as any;
       expect(viewData.data.nodes.map((node: any) => node.taskId)).toEqual([taskB.id]);
       expect(viewData.data.edges).toHaveLength(0);
     });
@@ -551,15 +563,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Delete Node Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
         method: 'POST',
@@ -582,7 +594,7 @@ describe('Web Server API', () => {
       });
 
       expect(removeNodeRes.status).toBe(200);
-      const removeNodeData = await removeNodeRes.json() as any;
+      const removeNodeData = (await removeNodeRes.json()) as any;
       expect(removeNodeData.success).toBe(true);
       expect(removeNodeData.data.nodes).toHaveLength(1);
       expect(removeNodeData.data.nodes[0].taskId).toBe(taskB.id);
@@ -611,7 +623,7 @@ describe('Web Server API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Concurrent Graph', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as { data: { id: string } };
+      const { data: view } = (await createViewRes.json()) as { data: { id: string } };
 
       await Promise.all(
         createdTasks.map((task) =>
@@ -655,15 +667,15 @@ describe('Web Server API', () => {
         body: JSON.stringify({ projectId, title: 'Task B', description: '', priority: 'medium', tags: [] }),
       });
 
-      const { data: taskA } = await createTaskA.json() as any;
-      const { data: taskB } = await createTaskB.json() as any;
+      const { data: taskA } = (await createTaskA.json()) as any;
+      const { data: taskB } = (await createTaskB.json()) as any;
 
       const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Batch Layout', description: '' }),
       });
-      const { data: view } = await createViewRes.json() as any;
+      const { data: view } = (await createViewRes.json()) as any;
 
       await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
         method: 'POST',
@@ -688,7 +700,7 @@ describe('Web Server API', () => {
       });
 
       expect(batchRes.status).toBe(200);
-      const batchData = await batchRes.json() as any;
+      const batchData = (await batchRes.json()) as any;
       expect(batchData.success).toBe(true);
 
       const savedProject = await readJsonFile<ProjectData>(path.join(tempDir, `${projectId}.json`));
@@ -702,7 +714,7 @@ describe('Web Server API', () => {
     it('GET /api/backup should export data', async () => {
       const res = await fetch(api('/api/backup'));
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.version).toBe(1);
       expect(Array.isArray(data.projects)).toBe(true);
     });
@@ -717,7 +729,7 @@ describe('Web Server API', () => {
         body: JSON.stringify(backup),
       });
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(true);
     });
 
@@ -742,7 +754,7 @@ describe('Web Server API', () => {
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
               },
-                      tasks: [],
+              tasks: [],
               tags: [],
               dependencyViews: [],
             },
@@ -751,7 +763,7 @@ describe('Web Server API', () => {
       });
 
       expect(res.status).toBe(200);
-      const data = await res.json() as any;
+      const data = (await res.json()) as any;
       expect(data.success).toBe(false);
       expect(data.imported).toBe(0);
       expect(data.errors).toBe(1);
@@ -825,7 +837,7 @@ describe('Web Server API', () => {
       const res = await fetch(api('/api/task-templates'));
       expect(res.status).toBe(200);
 
-      const payload = await res.json() as { success: boolean; data: Array<{ name: string; source: string }> };
+      const payload = (await res.json()) as { success: boolean; data: Array<{ name: string; source: string }> };
       expect(payload.success).toBe(true);
       expect(payload.data.some((template) => template.name === 'blank' && template.source === 'builtin')).toBe(true);
     });
@@ -838,7 +850,7 @@ describe('Web Server API', () => {
       });
       expect(res.status).toBe(200);
 
-      const payload = await res.json() as { success: boolean; data: { id: string; title: string; description: string } };
+      const payload = (await res.json()) as { success: boolean; data: { id: string; title: string; description: string } };
       expect(payload.success).toBe(true);
       expect(payload.data.title).toBe('Template task');
       expect(payload.data.description).toBe(`${projectId}/${payload.data.id}.md`);
@@ -873,13 +885,13 @@ describe('Web Server API', () => {
           tags: [],
         }),
       });
-      const created = await createRes.json() as { data: { id: string; description: string } };
+      const created = (await createRes.json()) as { data: { id: string; description: string } };
       expect(created.data.description).toBe(`${projectId}/${created.data.id}.md`);
 
       const res = await fetch(api(`/api/projects/${projectId}/tasks/${created.data.id}/description`));
       expect(res.status).toBe(200);
 
-      const payload = await res.json() as { success: boolean; data: { path: string; content: string } };
+      const payload = (await res.json()) as { success: boolean; data: { path: string; content: string } };
       expect(payload.success).toBe(true);
       expect(payload.data.path).toBe(`${projectId}/${created.data.id}.md`);
       expect(payload.data.content).toContain('Ship the endpoint.');

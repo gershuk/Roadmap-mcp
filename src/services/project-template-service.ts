@@ -145,8 +145,7 @@ async function loadTemplate(templateName: string): Promise<LoadedProjectTemplate
     return null;
   }
 
-  const userMatch = (await readTemplatesFromDirectory(userTemplatesDir()))
-    .find((entry) => entry.name === normalizedName);
+  const userMatch = (await readTemplatesFromDirectory(userTemplatesDir())).find((entry) => entry.name === normalizedName);
   if (userMatch) {
     return { ...userMatch, source: 'user' };
   }
@@ -154,15 +153,19 @@ async function loadTemplate(templateName: string): Promise<LoadedProjectTemplate
   return await loadBuiltinTemplate(normalizedName);
 }
 export const ProjectTemplateService = {
-  async list(): Promise<ServiceResult<Array<{
-    name: string;
-    source: 'builtin' | 'user';
-    displayName: string;
-    description: string;
-    projectType: string;
-    taskCount: number;
-    tagCount: number;
-  }>>> {
+  async list(): Promise<
+    ServiceResult<
+      Array<{
+        name: string;
+        source: 'builtin' | 'user';
+        displayName: string;
+        description: string;
+        projectType: string;
+        taskCount: number;
+        tagCount: number;
+      }>
+    >
+  > {
     try {
       const templates = await listAllTemplates();
 
@@ -187,20 +190,22 @@ export const ProjectTemplateService = {
     }
   },
 
-  async get(templateName: string): Promise<ServiceResult<{
-    name: string;
-    source: 'builtin' | 'user';
-    description: string;
-    projectType: string;
-    tasks: Array<{
-      title: string;
+  async get(templateName: string): Promise<
+    ServiceResult<{
+      name: string;
+      source: 'builtin' | 'user';
       description: string;
-      priority: ProjectTemplatePriority;
-      tags: string[];
-      estimatedHours?: number;
-    }>;
-    tags: Array<{ name: string; color: string }>;
-  }>> {
+      projectType: string;
+      tasks: Array<{
+        title: string;
+        description: string;
+        priority: ProjectTemplatePriority;
+        tags: string[];
+        estimatedHours?: number;
+      }>;
+      tags: Array<{ name: string; color: string }>;
+    }>
+  > {
     try {
       const loaded = await loadTemplate(templateName);
       if (!loaded) {
@@ -235,16 +240,17 @@ export const ProjectTemplateService = {
     }
   },
 
-
-  async apply(input: ApplyProjectTemplateInput): Promise<ServiceResult<{
-    project: unknown;
-    projectId: string;
-    template: string;
-    taskCount: number;
-    tagCount: number;
-    tasksCreated: Array<{ id: string; title: string; priority: string }>;
-    tagsCreated: Array<{ id: string; name: string; color: string }>;
-  }>> {
+  async apply(input: ApplyProjectTemplateInput): Promise<
+    ServiceResult<{
+      project: unknown;
+      projectId: string;
+      template: string;
+      taskCount: number;
+      tagCount: number;
+      tasksCreated: Array<{ id: string; title: string; priority: string }>;
+      tagsCreated: Array<{ id: string; name: string; color: string }>;
+    }>
+  > {
     try {
       const loaded = await loadTemplate(input.templateName);
       if (!loaded) {
@@ -287,9 +293,7 @@ export const ProjectTemplateService = {
       const tagsCreated: Array<{ id: string; name: string; color: string }> = [];
 
       for (const templateTag of template.tags ?? []) {
-        const existingTag = existingTags.find(
-          (tag) => tag.name.toLowerCase() === templateTag.name.toLowerCase()
-        );
+        const existingTag = existingTags.find((tag) => tag.name.toLowerCase() === templateTag.name.toLowerCase());
 
         if (existingTag) {
           tagIdByName.set(templateTag.name, existingTag.id);
@@ -310,9 +314,7 @@ export const ProjectTemplateService = {
       const tasksCreated: Array<{ id: string; title: string; priority: string }> = [];
 
       for (const templateTask of template.tasks) {
-        const tagIds = (templateTask.tags ?? [])
-          .map((tagName) => tagIdByName.get(tagName))
-          .filter((id): id is string => Boolean(id));
+        const tagIds = (templateTask.tags ?? []).map((tagName) => tagIdByName.get(tagName)).filter((id): id is string => Boolean(id));
 
         const createdTask = await TaskService.create(projectId, {
           title: templateTask.title,
@@ -353,7 +355,6 @@ export const ProjectTemplateService = {
     }
   },
 
-
   async saveProject(input: {
     projectId: string;
     templateName?: string;
@@ -384,9 +385,7 @@ export const ProjectTemplateService = {
           title: task.title,
           description: description?.content ?? '',
           priority: task.priority,
-          tags: task.tags
-            .map((tagId) => tagNameById.get(tagId))
-            .filter((tagName): tagName is string => Boolean(tagName)),
+          tags: task.tags.map((tagId) => tagNameById.get(tagId)).filter((tagName): tagName is string => Boolean(tagName)),
         });
       }
 
@@ -453,4 +452,3 @@ export const ProjectTemplateService = {
     }
   },
 };
-

@@ -117,57 +117,56 @@ const SelectMenu: React.FC<SelectMenuProps> = ({
       >
         {trigger}
       </button>
-      {isOpen && menuStyle && createPortal(
-        <div
-          ref={menuRef}
-          className="rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md"
-          style={{
-            position: 'fixed',
-            top: menuStyle.top,
-            left: menuStyle.left,
-            width: menuStyle.width,
-            zIndex: 80,
-          }}
-        >
-          <p className="px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
-          <div className="space-y-1">
-            {items.map((item) => {
-              const isCurrent = item.value === value;
+      {isOpen &&
+        menuStyle &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md"
+            style={{
+              position: 'fixed',
+              top: menuStyle.top,
+              left: menuStyle.left,
+              width: menuStyle.width,
+              zIndex: 80,
+            }}
+          >
+            <p className="px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+            <div className="space-y-1">
+              {items.map((item) => {
+                const isCurrent = item.value === value;
 
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    if (!isCurrent) {
-                      onSelect(item.value);
-                    }
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${isCurrent ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.color ?? '#cbd5e1' }}
-                    />
-                    <span className="truncate">
-                      {item.label}
-                      {item.description && (
-                        <span className={`block text-[10px] font-medium ${isCurrent ? 'text-white/70' : 'text-slate-400'}`}>
-                          {item.description}
-                        </span>
-                      )}
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      if (!isCurrent) {
+                        onSelect(item.value);
+                      }
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${isCurrent ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color ?? '#cbd5e1' }} />
+                      <span className="truncate">
+                        {item.label}
+                        {item.description && (
+                          <span className={`block text-[10px] font-medium ${isCurrent ? 'text-white/70' : 'text-slate-400'}`}>
+                            {item.description}
+                          </span>
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  {isCurrent && <span className="text-[10px] font-black uppercase tracking-wide">Current</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>,
-        document.body
-      )}
+                    {isCurrent && <span className="text-[10px] font-black uppercase tracking-wide">Current</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 };

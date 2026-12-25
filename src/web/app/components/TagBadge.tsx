@@ -9,14 +9,7 @@ interface TagBadgeProps {
   className?: string;
 }
 
-const TagBadge: React.FC<TagBadgeProps> = ({
-  name,
-  color,
-  size = 'md',
-  variant = 'soft',
-  onClick,
-  className = '',
-}) => {
+const TagBadge: React.FC<TagBadgeProps> = ({ name, color, size = 'md', variant = 'soft', onClick, className = '' }) => {
   const sizeClasses = {
     sm: 'px-2 py-0.5 text-[10px]',
     md: 'px-3 py-1 text-xs',

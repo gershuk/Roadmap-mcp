@@ -41,11 +41,11 @@ function resolveAppPath(): string {
     }
   }
 
-  const triedPaths = candidates.map(c => `  - ${c.path} (${c.source})`).join('\n');
+  const triedPaths = candidates.map((c) => `  - ${c.path} (${c.source})`).join('\n');
   throw new Error(
     `Cannot find web app static files.\n\n` +
-    `Tried:\n${triedPaths}\n\n` +
-    `Ensure the package is installed correctly and web assets exist.`
+      `Tried:\n${triedPaths}\n\n` +
+      `Ensure the package is installed correctly and web assets exist.`
   );
 }
 
@@ -85,8 +85,7 @@ function resolveAppMetadata(): { version: string; repositoryUrl: string } {
     try {
       const pkgRoot = path.dirname(require.resolve('../../package.json'));
       candidates.push(path.join(pkgRoot, 'package.json'));
-    } catch {
-    }
+    } catch {}
 
     candidates.push(path.join(process.cwd(), 'package.json'));
     candidates.push(path.join(__dirname, '../../package.json'));
@@ -109,8 +108,7 @@ function resolveAppMetadata(): { version: string; repositoryUrl: string } {
         repositoryUrl: normalizeRepositoryUrl(repository) ?? pkg.homepage ?? fallback.repositoryUrl,
       };
     }
-  } catch {
-  }
+  } catch {}
 
   return fallback;
 }
@@ -240,12 +238,7 @@ export function createServer(port: number = 7860): Promise<Server> {
 
     app.put('/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId', async (req, res) => {
       try {
-        const result = await dependencyViewService.updateNode(
-          req.params.projectId,
-          req.params.viewId,
-          req.params.taskId,
-          req.body
-        );
+        const result = await dependencyViewService.updateNode(req.params.projectId, req.params.viewId, req.params.taskId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
@@ -259,11 +252,7 @@ export function createServer(port: number = 7860): Promise<Server> {
 
     app.put('/api/projects/:projectId/dependency-views/:viewId/nodes', async (req, res) => {
       try {
-        const result = await dependencyViewService.batchUpdateNodes(
-          req.params.projectId,
-          req.params.viewId,
-          req.body
-        );
+        const result = await dependencyViewService.batchUpdateNodes(req.params.projectId, req.params.viewId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
@@ -305,12 +294,7 @@ export function createServer(port: number = 7860): Promise<Server> {
 
     app.put('/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId', async (req, res) => {
       try {
-        const result = await dependencyViewService.updateEdge(
-          req.params.projectId,
-          req.params.viewId,
-          req.params.edgeId,
-          req.body
-        );
+        const result = await dependencyViewService.updateEdge(req.params.projectId, req.params.viewId, req.params.edgeId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
@@ -751,7 +735,7 @@ function isDirectRun(): boolean {
 // Start server if run directly
 if (isDirectRun()) {
   const port = parseInt(process.argv[2] || '7860', 10);
-  createServer(port).catch(err => {
+  createServer(port).catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);
   });
