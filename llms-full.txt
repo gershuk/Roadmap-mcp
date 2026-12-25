@@ -197,7 +197,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ## Public Data Model
 
-Core entities live in `src/models/index.ts`; one `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `dependencyViews`.
+Core entities live under `src/models/` and are re-exported from `src/models/index.ts`; one `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `dependencyViews`.
 
 Main entities: `Project`, `Task`, `Tag`, `DependencyView` (with `nodes` and `edges`), plus derived `DependencyViewAnalysis`.
 

@@ -23,7 +23,7 @@ Roadmap-mcp/
 ├── src/
 │   ├── index.ts                       # process entry: normalizes stdio, starts the MCP server
 │   ├── server.ts                      # MCP server: tool/resource/prompt registration and handlers
-│   ├── models/index.ts                # public entities, enums and input types
+│   ├── models/                        # public entities, enums and input types (project, task, tag, dependency-view, project-data)
 │   ├── tools/                         # public MCP tool definitions (9 categories, 48 tools)
 │   ├── resources/                     # static resources, resource templates, read handlers
 │   ├── prompts/                       # MCP prompts
@@ -115,7 +115,7 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 
 ## Data Model
 
-Core entities are defined in `src/models/index.ts` and stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `dependencyViews`.
+Core entities are defined per entity in `src/models/` (`project.ts`, `task.ts`, `tag.ts`, `dependency-view.ts`, `project-data.ts`) and re-exported from `src/models/index.ts`. They are stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `dependencyViews`.
 
 | Entity                   | Key fields                                                                                                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

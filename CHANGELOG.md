@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skills**: `get_next_tasks` is now mandatory before recommending or starting any task in the task-flow and planning-view skills, and `list_tasks` with `readyOnly: true` is only a fallback when `get_next_tasks` is unavailable
 - **Docs**: Rewrote `README.md` around the project purpose, goals and feature list (no badges, promotional copy or social links); added `docs/installation.md` with per-client configurations and `docs/web-workspace.md` with the web server API and UI features; rewrote `docs/architecture.md`; refreshed `docs/mcp-surface.md`, `docs/tool-interface-standard.md`, `llms.txt` and `llms-full.txt` to match the current architecture, web workspace and MCP surface
 - **Dead code**: Removed the unused model input interfaces and the unused service context and service interface types, dropped the dead barrel re-exports in `src/prompts/index.ts`, `src/resources/index.ts`, `src/services/index.ts` and `src/tools/index.ts`, and stopped exporting module-private helpers and types
+- **Models**: Split `src/models/index.ts` into per-entity modules (`project.ts`, `task.ts`, `tag.ts`, `dependency-view.ts`, `project-data.ts`) with `index.ts` kept as the re-export barrel
 
 ### Removed
 

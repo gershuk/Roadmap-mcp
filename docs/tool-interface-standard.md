@@ -328,5 +328,5 @@ Use these tools when a human or agent wants to inspect the local workspace visua
 - public registration: `src/server.ts`
 - tool exports: `src/tools/index.ts`
 - MCP resources, resource templates and prompts: `docs/mcp-surface.md`
-- data model: `src/models/index.ts`
+- data model: `src/models/` (re-exported from `src/models/index.ts`)
 - architecture overview: `docs/architecture.md`
