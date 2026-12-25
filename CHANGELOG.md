@@ -8,9 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Project Rename**: Renamed the project and repository from `roadmap-skill` to `Roadmap-mcp` (docs, badges, links and prose use `Roadmap-mcp` and point to https://github.com/gershuk/Roadmap-mcp), while the npm package, CLI binaries, MCP server name, log prefixes and backup file names use lowercase `roadmap-mcp`; the `roadmap://` resource URI scheme is unchanged
+- **Local Names**: Renamed the local identifiers from the original project: the storage directory is now `~/.roadmap-mcp` (was `~/.roadmap-skill`), the workspace marker is `.roadmap-mcp.json` (was `.roadmap-skill.json`), and the web UI persistence keys use the `roadmap_mcp:` prefix (was `roadmap_skill:`); existing data in the old directory is not migrated automatically
+- **Fork Attribution**: Documented that the project is a fork of [shiquda/roadmap-skill](https://github.com/shiquda/roadmap-skill) maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk), updated the LICENSE copyright holders and added a Contributors section to the README files
 - **Web graph**: Deleting a node now asks to confirm removing the node from the opened graph and, after that, whether to delete the task itself (deleting the task removes its nodes from every graph)
 - **Tools**: Renamed `remove_dependency_view_edge` to `remove_edge`, `add_task_to_dependency_view` to `add_task` and `remove_task_from_dependency_view` to `remove_task`, so the tool names match the graph vocabulary (exported symbols are `removeEdgeTool`, `addTaskTool` and `removeTaskTool`)
 - **Skills**: `get_next_tasks` is now mandatory before recommending or starting any task in the task-flow and planning-view skills, and `list_tasks` with `readyOnly: true` is only a fallback when `get_next_tasks` is unavailable
+- **Docs**: Rewrote `README.md` around the project purpose, goals and feature list (no badges, promotional copy or social links); added `docs/installation.md` with per-client configurations and `docs/web-workspace.md` with the web server API and UI features; rewrote `docs/architecture.md`; refreshed `docs/mcp-surface.md`, `docs/tool-interface-standard.md`, `llms.txt` and `llms-full.txt` to match the current architecture, web workspace and MCP surface
+
+### Removed
+- **Chinese docs**: Dropped the duplicated `README.zh.md` together with its language switcher in `README.md` and its references in `llms.txt` and `llms-full.txt`; the remaining Chinese code comments were translated to English, so the repository is English-only
+
+### Fixed
+- **Web binary**: `roadmap-mcp-web` now starts the server when launched through an npm bin symlink, because the direct-run check resolves the real script path before comparing it with `server.js`
 
 ## [0.4.0] - 2026-12-25
 
@@ -20,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Task Resources**: Added `roadmap://project/{projectId}/tasks-full` with every task's metadata, markdown body and dependency ID references, plus `.../tasks/{taskId}` (markdown file) and `.../tasks/{taskId}/meta` (full state with incoming and outgoing dependency edges) resource templates
 - **Web Graph Editing**: The Add Task dialog now has an Existing task tab so a task of the same project that already lives in another graph can be added to the current graph
 - **Project Isolation**: Dependency views accept only tasks of their own project; cross-project task and edge ids are rejected and covered by tests
-- **Workspace Rule**: Skills and project prompts now forbid using roadmap-skill in a folder without a `.roadmap-skill.json` marker (except for an explicit request to create or link a project) and keep agents inside the resolved project unless the user explicitly asks to work across projects
+- **Workspace Rule**: Skills and project prompts now forbid using Roadmap-mcp in a folder without a `.roadmap-skill.json` marker (except for an explicit request to create or link a project) and keep agents inside the resolved project unless the user explicitly asks to work across projects
 - **Workspace Markers**: Added `resolve_project`, which walks up from a folder to the nearest `.roadmap-skill.json` marker (nested markers win over parent folders), and `link_workspace` to write or replace that marker
 - **Task Readiness**: `list_tasks` now returns `ready` and `blockedBy` per task, supports `readyOnly: true`, and `get_next_tasks` recommends ready work ranked by priority and due date with the blockers of the skipped tasks
 - **Task Templates**: Added `save_task_as_template`, which saves an existing task's markdown file as a reusable user task template
