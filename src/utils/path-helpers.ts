@@ -23,10 +23,10 @@ export function getUserTemplatesDir(storageDir: string = getStorageDir()): strin
 
 /**
  * Resolve candidate directories with built-in MCP surface definitions shipped with the package
- * (prompts and resource definitions live in mcp-surface/)
+ * (prompts and resource definitions live in mcp/surface/)
  */
 export function resolveBuiltinMcpSurfaceDirs(): string[] {
-  return resolvePackageDirs('mcp-surface');
+  return resolvePackageDirs('mcp', 'surface');
 }
 
 /**
@@ -40,27 +40,27 @@ export function resolveBuiltinTemplateDirs(): string[] {
 /**
  * Resolve candidate directory paths for a top-level folder shipped with the package
  */
-function resolvePackageDirs(subdir: string): string[] {
+function resolvePackageDirs(...segments: string[]): string[] {
   const candidates: string[] = [];
 
   try {
     const require = createRequire(import.meta.url);
     const packageRoot = path.dirname(require.resolve('../../package.json'));
-    candidates.push(path.join(packageRoot, subdir));
+    candidates.push(path.join(packageRoot, ...segments));
   } catch {
     // package.json is not resolvable in bundled builds
   }
 
   try {
     const currentDir = path.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path.join(currentDir, subdir));
-    candidates.push(path.join(currentDir, '..', subdir));
-    candidates.push(path.join(currentDir, '..', '..', subdir));
+    candidates.push(path.join(currentDir, ...segments));
+    candidates.push(path.join(currentDir, '..', ...segments));
+    candidates.push(path.join(currentDir, '..', '..', ...segments));
   } catch {
     // import.meta.url is unavailable
   }
 
-  candidates.push(path.join(process.cwd(), subdir));
+  candidates.push(path.join(process.cwd(), ...segments));
 
   return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index && fs.existsSync(candidate));
 }

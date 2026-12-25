@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { resolveBuiltinMcpSurfaceDirs } from '../utils/path-helpers.js';
 
 /**
- * Resource definitions live in JSON files in the built-in MCP surface directory (mcp-surface/resources)
+ * Resource definitions live in JSON files in the built-in MCP surface directory (mcp/surface/resources)
  * and are discovered at runtime, so a new resource definition is a new file without code changes.
  * Only the resource payload builders stay in code.
  */

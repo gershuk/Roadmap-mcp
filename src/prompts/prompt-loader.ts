@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { resolveBuiltinMcpSurfaceDirs } from '../utils/path-helpers.js';
 
 /**
- * Prompts are JSON files in the built-in MCP surface directory (mcp-surface/prompts)
+ * Prompts are JSON files in the built-in MCP surface directory (mcp/surface/prompts)
  * and are discovered at runtime, so a new file is a new prompt without code changes
  */
 const PROMPTS_SUBDIR = 'prompts';
