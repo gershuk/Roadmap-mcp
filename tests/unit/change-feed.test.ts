@@ -5,6 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import type { Request, Response } from 'express';
 import { ProjectChangeFeed } from '../../src/web/change-feed.js';
+import { ProjectStorage } from '../../src/storage/index.js';
 
 function createFakeClient() {
   const chunks: string[] = [];
@@ -45,7 +46,8 @@ describe('ProjectChangeFeed', () => {
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-feed-test-'));
-    feed = new ProjectChangeFeed(() => tempDir);
+    const feedStorage = new ProjectStorage({ storageDir: tempDir });
+    feed = new ProjectChangeFeed((listener) => feedStorage.subscribeToProjectChanges(listener));
     client = createFakeClient();
     feed.registerClient(client.req as unknown as Request, client.res as unknown as Response);
   });

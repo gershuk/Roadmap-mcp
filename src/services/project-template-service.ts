@@ -2,35 +2,18 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 
 import type { CreateProjectInput } from '../models/index.js';
-import { storage } from '../storage/index.js';
-import { getUserTemplatesDir, resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
+import {
+  normalizeProjectTemplateName,
+  storage,
+  type LoadedProjectTemplate,
+  type ProjectTemplateMetadata,
+  type ProjectTemplatePriority,
+  type ProjectTemplateTask,
+} from '../storage/index.js';
+import { resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
 import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
-
-type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
-
-interface ProjectTemplateTask {
-  title: string;
-  description: string;
-  priority?: ProjectTemplatePriority;
-  tags?: string[];
-  estimatedHours?: number;
-}
-
-interface ProjectTemplateMetadata {
-  name: string;
-  description: string;
-  projectType: string;
-  tasks: ProjectTemplateTask[];
-  tags: Array<{ name: string; color: string }>;
-}
-
-interface LoadedProjectTemplate {
-  name: string;
-  source: 'builtin' | 'user';
-  template: ProjectTemplateMetadata;
-}
 
 interface ApplyProjectTemplateInput {
   templateName: string;
@@ -44,42 +27,11 @@ interface ApplyProjectTemplateInput {
 const tagService = new TagService(storage);
 const PROJECT_TEMPLATE_SUBDIR = 'project';
 
-function userTemplatesDir(): string {
-  return getUserTemplatesDir(storage.getStorageDir());
-}
-
 /**
  * Resolve built-in project template directories shipped with the package
  */
 function resolveBuiltinProjectTemplateDirs(): string[] {
   return resolveBuiltinTemplateDirs().map((directory) => path.join(directory, PROJECT_TEMPLATE_SUBDIR));
-}
-
-function normalizeProjectTemplateName(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[\\/:*?"<>|]+/g, '')
-    .replace(/\.{2,}/g, '.')
-    .replace(/^[.-]+|[.-]+$/g, '');
-}
-
-function resolveTemplateFile(directory: string, name: string): string {
-  const normalizedName = normalizeProjectTemplateName(name);
-  if (!normalizedName) {
-    throw new Error(`Invalid template name '${name}'`);
-  }
-
-  const resolvedDirectory = path.resolve(directory);
-  const filePath = path.resolve(resolvedDirectory, `${normalizedName}.json`);
-  const relative = path.relative(resolvedDirectory, filePath);
-
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new Error(`Invalid template name '${name}'`);
-  }
-
-  return filePath;
 }
 
 async function readTemplatesFromDirectory(directory: string): Promise<LoadedProjectTemplate[]> {
@@ -123,8 +75,8 @@ async function listAllTemplates(): Promise<LoadedProjectTemplate[]> {
     }
   }
 
-  for (const entry of await readTemplatesFromDirectory(userTemplatesDir())) {
-    templates.set(entry.name, { ...entry, source: 'user' });
+  for (const entry of await storage.listUserProjectTemplates()) {
+    templates.set(entry.name, entry);
   }
 
   return Array.from(templates.values()).sort((a, b) => a.name.localeCompare(b.name));
@@ -153,9 +105,9 @@ async function loadTemplate(templateName: string): Promise<LoadedProjectTemplate
     return null;
   }
 
-  const userMatch = (await readTemplatesFromDirectory(userTemplatesDir())).find((entry) => entry.name === normalizedName);
+  const userMatch = await storage.getUserProjectTemplate(normalizedName);
   if (userMatch) {
-    return { ...userMatch, source: 'user' };
+    return userMatch;
   }
 
   return await loadBuiltinTemplate(normalizedName);
@@ -405,16 +357,13 @@ export const ProjectTemplateService = {
         tags: projectData.tags.map((tag) => ({ name: tag.name, color: tag.color })),
       };
 
-      const directory = userTemplatesDir();
-      await fs.mkdir(directory, { recursive: true });
-      const filePath = resolveTemplateFile(directory, name);
-      await fs.writeFile(filePath, `${JSON.stringify(template, null, 2)}\n`, 'utf-8');
+      const saved = await storage.saveUserProjectTemplate(template);
 
       return {
         success: true,
         data: {
-          name,
-          file: filePath,
+          name: saved.name,
+          file: saved.file,
           taskCount: tasks.length,
           tagCount: template.tags.length,
         },
@@ -440,14 +389,9 @@ export const ProjectTemplateService = {
         };
       }
 
-      const filePath = resolveTemplateFile(userTemplatesDir(), templateName);
-      try {
-        await fs.unlink(filePath);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('ENOENT')) {
-          return { success: false, error: `Template '${templateName}' not found`, code: 'NOT_FOUND' };
-        }
-        throw error;
+      const deleted = await storage.deleteUserProjectTemplate(templateName);
+      if (!deleted) {
+        return { success: false, error: `Template '${templateName}' not found`, code: 'NOT_FOUND' };
       }
 
       return { success: true, data: { name, deleted: true } };

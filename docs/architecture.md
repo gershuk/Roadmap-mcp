@@ -36,11 +36,11 @@ Roadmap-mcp/
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   │   └── builtin-templates/         # built-in templates: project/ (project templates) and task/ (task templates)
-│   ├── storage/                       # project JSON storage, task markdown files, task templates
+│   ├── storage/                       # storage layer: projects, task files, user templates, change watcher
 │   ├── web/
 │   │   ├── server.ts                  # Express app factory: REST API, SSE feed, static web app
 │   │   ├── web-server.ts              # WebServer: owns the http.Server instance (start/stop)
-│   │   ├── change-feed.ts             # storage watcher broadcasting project change events
+│   │   ├── change-feed.ts             # SSE broadcaster subscribed to storage project changes
 │   │   └── app/                       # React web app (Kanban, Graph view, modals)
 │   └── utils/                         # path and file helpers
 ├── skills/                            # agent skill pack (distributed through git)
@@ -100,16 +100,19 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ### Storage layer
 
-- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance): project CRUD, `searchTasks`, task description access, `migrateTaskDescriptions`, `exportAllData`, `importAllData`.
+- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, user task templates (`listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), user project templates (`listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, `exportBackupToFile` and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
 - `src/storage/task-files.ts` — task markdown files: template, Goal extraction, 160-character summary, path safety.
-- `src/storage/task-templates.ts` — built-in (`templates/task/`) and user (`~/.roadmap-mcp/task-templates/`) task templates.
+- `src/storage/task-templates.ts` — built-in (`src/services/builtin-templates/task/`) and user task template parsing and persistence.
+- `src/storage/project-templates.ts` — user project templates next to the projects directory.
+- `src/storage/change-watcher.ts` — watches project JSON files (`fs.watch`, polling fallback), fingerprints, debounces 200 ms per project and notifies subscribers.
+- `src/utils/path-helpers.ts` — storage, user template and built-in template/default directory resolution (used inside the storage layer and by built-in resource loaders).
 - `src/utils/path-helpers.ts` — storage, user template and built-in template/default directory resolution.
 - `src/utils/file-helpers.ts` — JSON read/write; writes are atomic (temporary file plus rename).
 
 ### Web server and web app
 
 - `src/web/server.ts` exposes `createServer(port, { host, configure })`: it builds the Express app with all `/api/*` routes, the SSE feed endpoint `/api/events`, the extra routes registered through `configure` (the MCP router), and the static web app from `dist/web/app` (resolved lazily on the first non-API, non-MCP request).
-- `src/web/change-feed.ts` watches the storage directory, fingerprints project JSON files, debounces per project and broadcasts `project-changed` events; polling fallback every 2 seconds.
+- `src/web/change-feed.ts` subscribes to `storage.subscribeToProjectChanges()`, keeps the SSE clients and broadcasts `project-changed` events with `{ projectId, updatedAt }`; the watching, fingerprinting, debounce and polling fallback live in the storage layer.
 - `src/web/app/` is the React app; it talks only to `/api` and `/api/events`.
 - The server binds `127.0.0.1` by default; the Docker image sets `HOST=0.0.0.0`. There is no authentication: it is a single-user workspace.
 
@@ -187,7 +190,7 @@ Resources and prompts follow the same HTTP path: the router creates a server per
 
 1. The browser calls `/api/...` on the same server.
 2. Routes call storage/services directly and write the same files the MCP tools use.
-3. `ProjectChangeFeed` detects project file changes and emits `project-changed` over `/api/events` (SSE); the app refetches or polls every 5 seconds as a fallback.
+3. The storage change watcher detects project JSON changes and notifies `ProjectChangeFeed`, which emits `project-changed` over `/api/events` (SSE); the app refetches or polls every 5 seconds as a fallback.
 
 ### Startup and shutdown
 
@@ -201,7 +204,7 @@ Stable public contract:
 
 - MCP tools, resources and prompts exposed at `/mcp`
 - the HTTP API at `/api`, the web workspace at `/`, and the SSE stream `/api/events`
-- the storage locations, the `.roadmap-mcp.json` marker and the `roadmap://` URI scheme
+- the storage locations (`~/.roadmap-mcp`, the `roadmap-data` volume), the `.roadmap-mcp.json` marker and the `roadmap://` URI scheme
 
 Internal implementation: storage internals under `src/storage/`, domain logic under `src/services/`, helper modules and web app components.
 

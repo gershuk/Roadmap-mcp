@@ -5,7 +5,6 @@
 
 import type { ProjectData, Task, TaskStatus } from '../models/index.js';
 import { storage } from '../storage/index.js';
-import { deleteTaskFile, normalizeTaskDescription, summarizeTaskDescription, writeTaskFile } from '../storage/task-files.js';
 import type { ServiceResult, CreateTaskData, UpdateTaskData, BatchUpdateTaskData, BatchUpdateResult } from './types.js';
 
 /**
@@ -82,8 +81,7 @@ export const TaskService = {
 
         const now = new Date().toISOString();
         const taskId = generateTaskId();
-        const descriptionContent = normalizeTaskDescription(data.title, data.description);
-        const descriptionPath = await writeTaskFile(storage.getStorageDir(), projectId, taskId, descriptionContent);
+        const description = await storage.writeTaskDescription(projectId, taskId, data.title, data.description);
         createdTaskId = taskId;
         const status = data.status ?? 'todo';
 
@@ -91,8 +89,8 @@ export const TaskService = {
           id: taskId,
           projectId,
           title: data.title,
-          description: descriptionPath,
-          summary: summarizeTaskDescription(descriptionContent),
+          description: description.path,
+          summary: description.summary,
           status,
           priority: data.priority ?? 'medium',
           tags: incomingTagIds,
@@ -124,7 +122,7 @@ export const TaskService = {
       }
 
       if (!result.success && createdTaskId) {
-        await deleteTaskFile(storage.getStorageDir(), projectId, createdTaskId);
+        await storage.deleteTaskDescription(projectId, createdTaskId);
       }
 
       return result;
@@ -234,9 +232,9 @@ export const TaskService = {
         let summary = existingTask.summary;
 
         if (descriptionContent !== undefined) {
-          const content = normalizeTaskDescription(existingTask.title, descriptionContent);
-          descriptionPath = await writeTaskFile(storage.getStorageDir(), projectId, taskId, content);
-          summary = summarizeTaskDescription(content);
+          const written = await storage.writeTaskDescription(projectId, taskId, existingTask.title, descriptionContent);
+          descriptionPath = written.path;
+          summary = written.summary;
         }
 
         const updatedTask: Task = {
@@ -337,7 +335,7 @@ export const TaskService = {
       }
 
       if (result.success) {
-        await deleteTaskFile(storage.getStorageDir(), projectId, taskId);
+        await storage.deleteTaskDescription(projectId, taskId);
       }
 
       return result;

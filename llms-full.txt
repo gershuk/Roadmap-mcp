@@ -152,9 +152,11 @@ Services live in `src/services/` and return a uniform `ServiceResult` (`{ succes
 
 ### Storage Layer
 
-- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance): `createProject`, `readProject`, `updateProject`, `deleteProject`, `listProjects`, `searchTasks`, `readTaskDescription`, `migrateTaskDescriptions`, `exportAllData`, `importAllData`, `getStorageDir`
+- `src/storage/index.ts`: `ProjectStorage` (shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, user task templates, user project templates, `exportAllData`/`importAllData`, `exportBackupToFile`, `subscribeToProjectChanges`. The storage path is private to storage and configurable via `ProjectStorageOptions.storageDir`; nothing outside `src/storage/` accesses storage files
 - `src/storage/task-files.ts`: task markdown files, template, Goal extraction, 160-character summary, path safety
-- `src/storage/task-templates.ts`: built-in and user task template discovery and persistence
+- `src/storage/task-templates.ts`: built-in and user task template parsing and persistence
+- `src/storage/project-templates.ts`: user project templates
+- `src/storage/change-watcher.ts`: project file watcher (fs.watch with polling fallback, fingerprinting and 200 ms debounce)
 - `src/utils/path-helpers.ts`: storage, user template and built-in template directories
 - `src/utils/file-helpers.ts`: JSON read/write with atomic writes (temp file plus rename)
 
@@ -182,7 +184,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 - `src/web/web-server.ts`: `WebServer` entity owning the `http.Server` instance (`start()` / `stop()`)
 - `src/mcp/mcp-http.ts`: Express router for `/mcp` (`POST`, `GET`, `DELETE`), one `McpServer` and `StreamableHTTPServerTransport` per request
 - `src/web/server.ts`: Express app factory: REST API under `/api`, SSE endpoint `/api/events`, extra routes via `configure`, static web app from `dist/web/app` resolved lazily on the first UI request
-- `src/web/change-feed.ts`: watcher that fingerprints project JSON files, debounces 200 ms per project and broadcasts `project-changed` events; polling fallback every 2 seconds
+- `src/web/change-feed.ts`: SSE broadcaster subscribed to `storage.subscribeToProjectChanges()`; sends `project-changed` events with `{ projectId, updatedAt }`
 - `src/web/app/`: React app with the Kanban board, the graph canvas and the dialogs
 
 ### Templates
@@ -331,7 +333,7 @@ Per-project resources (enumerated in `resources/list` for existing projects and 
 
 ### Live Updates
 
-The server watches the storage directory and sends `project-changed` events over SSE with `{ projectId, updatedAt }`. The client shows `Live` when the stream is open, falls back to polling every 5 seconds after repeated stream errors, and retries the stream every 30 seconds. On events or reconnects it reloads projects, tasks, tags and graphs.
+The storage watcher detects project file changes and the server sends `project-changed` events over SSE with `{ projectId, updatedAt }`. The client shows `Live` when the stream is open, falls back to polling every 5 seconds after repeated stream errors, and retries the stream every 30 seconds. On events or reconnects it reloads projects, tasks, tags and graphs.
 
 ### UI Features
 

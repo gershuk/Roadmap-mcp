@@ -126,7 +126,7 @@ export interface WebServerSetupOptions {
 export function createServer(port: number = 7860, options: WebServerSetupOptions = {}): Promise<Server> {
   return new Promise((resolve, reject) => {
     const app = express();
-    const changeFeed = new ProjectChangeFeed(() => storage.getStorageDir());
+    const changeFeed = new ProjectChangeFeed();
 
     app.use(express.json());
 

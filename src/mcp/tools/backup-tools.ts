@@ -12,16 +12,6 @@ interface BackupPayload {
   taskFiles?: Record<string, string>;
 }
 
-function resolveBackupFilePath(storageDir: string, outputPath?: string): string {
-  const requestedPath = outputPath?.trim();
-  if (requestedPath) {
-    return path.resolve(requestedPath);
-  }
-
-  const date = new Date().toISOString().split('T')[0];
-  return path.join(storageDir, 'backups', `roadmap-mcp-backup-${date}.json`);
-}
-
 function isBackupPayload(value: unknown): value is BackupPayload {
   if (!value || typeof value !== 'object') {
     return false;
@@ -41,12 +31,7 @@ export const exportBackupTool = {
   }),
   async execute(input: { outputPath?: string; verbose?: boolean }) {
     try {
-      const backup = await storage.exportAllData();
-      const filePath = resolveBackupFilePath(storage.getStorageDir(), input.outputPath);
-      const serialized = JSON.stringify(backup, null, 2);
-
-      await fs.mkdir(path.dirname(filePath), { recursive: true });
-      await fs.writeFile(filePath, serialized, 'utf8');
+      const { path: filePath, bytes, backup } = await storage.exportBackupToFile(input.outputPath);
 
       return {
         success: true,
@@ -56,7 +41,7 @@ export const exportBackupTool = {
           exportedAt: backup.exportedAt,
           projectCount: backup.projects.length,
           taskFileCount: Object.keys(backup.taskFiles).length,
-          bytes: Buffer.byteLength(serialized, 'utf8'),
+          bytes,
           ...(input.verbose ? { projectIds: backup.projects.map((project) => project.project.id) } : {}),
         },
       };

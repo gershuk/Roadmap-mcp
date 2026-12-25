@@ -1,10 +1,22 @@
+import * as fs from 'fs/promises';
 import * as path from 'path';
+
 import type { Project, ProjectData, Task, TaskSearchFilters, CreateProjectInput, UpdateProjectInput } from '../models/index.js';
-import { getStorageDir } from '../utils/path-helpers.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../utils/file-helpers.js';
+import { getStorageDir } from '../utils/path-helpers.js';
+import { ProjectStorageWatcher } from './change-watcher.js';
+import {
+  deleteUserProjectTemplate as deleteUserProjectTemplateInDir,
+  getUserProjectTemplate as getUserProjectTemplateInDir,
+  listUserProjectTemplates as listUserProjectTemplatesInDir,
+  saveUserProjectTemplate as saveUserProjectTemplateInDir,
+  type LoadedProjectTemplate,
+  type ProjectTemplateMetadata,
+} from './project-templates.js';
 import {
   buildTaskFileTemplate,
   deleteProjectTaskFiles,
+  deleteTaskFile,
   getTaskFileRelativePath,
   isTaskDescriptionPath,
   normalizeTaskDescription,
@@ -14,11 +26,49 @@ import {
   writeTaskFile,
   writeTaskFiles,
 } from './task-files.js';
+import {
+  deleteUserTaskTemplate as deleteUserTaskTemplateInDir,
+  getUserTaskTemplate as getUserTaskTemplateInDir,
+  listUserTaskTemplates as listUserTaskTemplatesInDir,
+  saveUserTaskTemplate as saveUserTaskTemplateInDir,
+  type SaveTaskTemplateInput,
+  type TaskTemplate,
+} from './task-templates.js';
 
-type ProjectMutationResult<T> = {
+export type { LoadedProjectTemplate, ProjectTemplateMetadata, ProjectTemplatePriority, ProjectTemplateTask } from './project-templates.js';
+export { normalizeProjectTemplateName } from './project-templates.js';
+export type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from './task-templates.js';
+export { normalizeTaskTemplateName } from './task-templates.js';
+
+export type ProjectMutationResult<T> = {
   result: T;
   shouldSave: boolean;
 };
+
+export interface BackupData {
+  version: number;
+  exportedAt: string;
+  projects: ProjectData[];
+  taskFiles: Record<string, string>;
+}
+
+export interface ImportBackupInput {
+  version: number;
+  exportedAt: string;
+  projects: ProjectData[];
+  taskFiles?: Record<string, string>;
+}
+
+export interface ImportBackupResult {
+  success: boolean;
+  imported: number;
+  errors: number;
+  errorDetails: string[];
+}
+
+export interface ProjectStorageOptions {
+  storageDir?: string;
+}
 
 const INVALID_PROJECT_ID_SEGMENTS = ['..', '/', '\\', ':', '\0'];
 
@@ -29,10 +79,12 @@ const INVALID_PROJECT_ID_SEGMENTS = ['..', '/', '\\', ':', '\0'];
 export class ProjectStorage {
   private storageDir: string;
   private projectMutationQueues: Map<string, Promise<void>>;
+  private readonly changeWatcher: ProjectStorageWatcher;
 
-  constructor() {
-    this.storageDir = getStorageDir();
+  constructor(options: ProjectStorageOptions = {}) {
+    this.storageDir = options.storageDir ?? getStorageDir();
     this.projectMutationQueues = new Map();
+    this.changeWatcher = new ProjectStorageWatcher(() => this.storageDir);
   }
 
   private async runProjectMutation<T>(projectId: string, operation: () => Promise<T>): Promise<T> {
@@ -78,15 +130,8 @@ export class ProjectStorage {
   /**
    * Ensure the storage directory exists
    */
-  async ensureDirectory(): Promise<void> {
+  private async ensureDirectory(): Promise<void> {
     await ensureDir(this.storageDir);
-  }
-
-  /**
-   * Get the directory that holds the project JSON files
-   */
-  getStorageDir(): string {
-    return this.storageDir;
   }
 
   private resolveProjectFilePath(projectId: string): string {
@@ -112,7 +157,7 @@ export class ProjectStorage {
    * @param projectId - The project ID
    * @returns Full path to the project JSON file
    */
-  getFilePath(projectId: string): string {
+  private getFilePath(projectId: string): string {
     return this.resolveProjectFilePath(projectId);
   }
 
@@ -403,12 +448,7 @@ export class ProjectStorage {
     return { filesCreated, tasksUpdated };
   }
 
-  async exportAllData(): Promise<{
-    version: number;
-    exportedAt: string;
-    projects: ProjectData[];
-    taskFiles: Record<string, string>;
-  }> {
+  async exportAllData(): Promise<BackupData> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
@@ -435,12 +475,7 @@ export class ProjectStorage {
     };
   }
 
-  async importAllData(data: { version: number; exportedAt: string; projects: ProjectData[]; taskFiles?: Record<string, string> }): Promise<{
-    success: boolean;
-    imported: number;
-    errors: number;
-    errorDetails: string[];
-  }> {
+  async importAllData(data: ImportBackupInput): Promise<ImportBackupResult> {
     await this.ensureDirectory();
 
     let imported = 0;
@@ -482,6 +517,115 @@ export class ProjectStorage {
       errors,
       errorDetails,
     };
+  }
+
+  /**
+   * Normalize and write the markdown task description file
+   */
+  async writeTaskDescription(
+    projectId: string,
+    taskId: string,
+    title: string,
+    description: string
+  ): Promise<{ path: string; summary: string }> {
+    const content = normalizeTaskDescription(title, description);
+    const filePath = await writeTaskFile(this.storageDir, projectId, taskId, content);
+
+    return { path: filePath, summary: summarizeTaskDescription(content) };
+  }
+
+  /**
+   * Delete the markdown task description file
+   */
+  async deleteTaskDescription(projectId: string, taskId: string): Promise<void> {
+    await deleteTaskFile(this.storageDir, projectId, taskId);
+  }
+
+  /**
+   * List user task templates
+   */
+  async listUserTaskTemplates(): Promise<TaskTemplate[]> {
+    return listUserTaskTemplatesInDir(this.storageDir);
+  }
+
+  /**
+   * Read a user task template by name
+   */
+  async getUserTaskTemplate(name: string): Promise<TaskTemplate | null> {
+    return getUserTaskTemplateInDir(this.storageDir, name);
+  }
+
+  /**
+   * Create or overwrite a user task template
+   */
+  async saveUserTaskTemplate(input: SaveTaskTemplateInput): Promise<TaskTemplate> {
+    return saveUserTaskTemplateInDir(this.storageDir, input);
+  }
+
+  /**
+   * Delete a user task template, returning false when it does not exist
+   */
+  async deleteUserTaskTemplate(name: string): Promise<boolean> {
+    return deleteUserTaskTemplateInDir(this.storageDir, name);
+  }
+
+  /**
+   * List user project templates
+   */
+  async listUserProjectTemplates(): Promise<LoadedProjectTemplate[]> {
+    return listUserProjectTemplatesInDir(this.storageDir);
+  }
+
+  /**
+   * Read a user project template by name
+   */
+  async getUserProjectTemplate(name: string): Promise<LoadedProjectTemplate | null> {
+    return getUserProjectTemplateInDir(this.storageDir, name);
+  }
+
+  /**
+   * Save a user project template
+   */
+  async saveUserProjectTemplate(template: ProjectTemplateMetadata): Promise<{ name: string; file: string }> {
+    return saveUserProjectTemplateInDir(this.storageDir, template);
+  }
+
+  /**
+   * Delete a user project template, returning false when it does not exist
+   */
+  async deleteUserProjectTemplate(name: string): Promise<boolean> {
+    return deleteUserProjectTemplateInDir(this.storageDir, name);
+  }
+
+  /**
+   * Subscribe to project changes detected in the storage directory
+   */
+  subscribeToProjectChanges(listener: (projectId: string) => void): () => void {
+    return this.changeWatcher.subscribe(listener);
+  }
+
+  private resolveBackupFilePath(outputPath?: string): string {
+    const requestedPath = outputPath?.trim();
+    if (requestedPath) {
+      return path.resolve(requestedPath);
+    }
+
+    const date = new Date().toISOString().split('T')[0];
+    return path.join(this.storageDir, 'backups', `roadmap-mcp-backup-${date}.json`);
+  }
+
+  /**
+   * Export all data to a backup JSON file and return its path and stats
+   */
+  async exportBackupToFile(outputPath?: string): Promise<{ path: string; bytes: number; backup: BackupData }> {
+    const backup = await this.exportAllData();
+    const filePath = this.resolveBackupFilePath(outputPath);
+    const serialized = JSON.stringify(backup, null, 2);
+
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, serialized, 'utf-8');
+
+    return { path: filePath, bytes: Buffer.byteLength(serialized, 'utf-8'), backup };
   }
 }
 

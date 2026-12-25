@@ -17,7 +17,6 @@ describe('ProjectStorage', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
   });
 
   afterEach(async () => {
@@ -279,7 +278,7 @@ describe('ProjectStorage', () => {
             completedAt: new Date().toISOString(),
           },
         ];
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -346,7 +345,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -401,7 +400,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -458,7 +457,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -512,7 +511,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -566,7 +565,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -619,7 +618,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -673,7 +672,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 
@@ -730,7 +729,7 @@ describe('ProjectStorage', () => {
           },
         ];
 
-        const filePath = storage.getFilePath(created.project.id);
+        const filePath = join(tempDir, `${created.project.id}.json`);
         await writeJsonFile(filePath, projectData);
       }
 

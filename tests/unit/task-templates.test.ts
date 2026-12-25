@@ -24,7 +24,6 @@ describe('task templates', () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-task-templates-test-'));
     storageDir = join(tempDir, 'projects');
     Object.defineProperty(storage, 'storageDir', { value: storageDir, writable: true, configurable: true });
-    await storage.ensureDirectory();
 
     const project = await storage.createProject({
       name: 'Templates project',

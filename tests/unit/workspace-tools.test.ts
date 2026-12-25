@@ -27,7 +27,6 @@ describe('workspace project markers', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
 
     workspaceDir = join(tempDir, 'workspace');
     nestedDir = join(workspaceDir, 'packages', 'app');

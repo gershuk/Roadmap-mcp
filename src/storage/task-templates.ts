@@ -1,6 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { getStorageDir, resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
+import { resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
 
 export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -42,7 +42,7 @@ export function normalizeTaskTemplateName(name: string): string {
 /**
  * Resolve the user task templates directory that lives next to the projects directory
  */
-function resolveTaskTemplatesDir(storageDir: string = getStorageDir()): string {
+function resolveTaskTemplatesDir(storageDir: string): string {
   return path.join(path.dirname(path.resolve(storageDir)), TASK_TEMPLATE_SUBDIR);
 }
 
@@ -153,7 +153,7 @@ export async function getBuiltinTaskTemplate(name: string): Promise<TaskTemplate
 /**
  * List user task templates
  */
-export async function listUserTaskTemplates(storageDir: string = getStorageDir()): Promise<TaskTemplate[]> {
+export async function listUserTaskTemplates(storageDir: string): Promise<TaskTemplate[]> {
   const templates = await readTaskTemplatesFromDirectory(resolveTaskTemplatesDir(storageDir));
   return templates.sort((a, b) => a.name.localeCompare(b.name));
 }

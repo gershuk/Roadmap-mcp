@@ -25,7 +25,6 @@ describe('MCP resources and prompts surface', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
 
     const projectResult = await createProjectTool.execute({
       name: 'Surface project',

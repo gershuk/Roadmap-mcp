@@ -25,7 +25,6 @@ describe('graph project isolation', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
 
     const a = await createProjectTool.execute({
       name: 'Project A',
@@ -136,7 +135,7 @@ describe('graph project isolation', () => {
       description: null,
       createdAt: new Date().toISOString(),
     });
-    await writeJsonFile(storage.getFilePath(projectA), data);
+    await writeJsonFile(join(tempDir, 'projects', `${projectA}.json`), data);
 
     const result = await getGraphTool.execute({ projectId: projectA, graphId: graphA });
     expect(result.success).toBe(true);

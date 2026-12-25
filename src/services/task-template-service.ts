@@ -1,20 +1,12 @@
 import type { Task, TaskPriority } from '../models/index.js';
 import { storage } from '../storage/index.js';
-import {
-  deleteUserTaskTemplate,
-  getBuiltinTaskTemplate,
-  getUserTaskTemplate,
-  listUserTaskTemplates,
-  normalizeTaskTemplateName,
-  readTaskTemplatesFromDirectory,
-  resolveBuiltinTaskTemplateDirs,
-  saveUserTaskTemplate,
-  type SaveTaskTemplateInput,
-  type TaskTemplate,
-  type TaskTemplatePriority,
-} from '../storage/task-templates.js';
+import type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from '../storage/index.js';
+import { normalizeTaskTemplateName } from '../storage/index.js';
+import { getBuiltinTaskTemplate, readTaskTemplatesFromDirectory, resolveBuiltinTaskTemplateDirs } from '../storage/task-templates.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
+
+export { normalizeTaskTemplateName };
 
 export interface ResolvedTaskTemplate extends TaskTemplate {
   source: 'builtin' | 'user';
@@ -55,7 +47,7 @@ export const TaskTemplateService = {
         }
       }
 
-      for (const template of await listUserTaskTemplates(storage.getStorageDir())) {
+      for (const template of await storage.listUserTaskTemplates()) {
         templates.set(template.name, { ...template, source: 'user' });
       }
 
@@ -86,7 +78,7 @@ export const TaskTemplateService = {
         return { success: false, error: `Invalid task template name '${name}'`, code: 'VALIDATION_ERROR' };
       }
 
-      const userTemplate = await getUserTaskTemplate(storage.getStorageDir(), normalizedName);
+      const userTemplate = await storage.getUserTaskTemplate(normalizedName);
       if (userTemplate) {
         return { success: true, data: { ...userTemplate, source: 'user' } };
       }
@@ -132,7 +124,7 @@ export const TaskTemplateService = {
         };
       }
 
-      const template = await saveUserTaskTemplate(storage.getStorageDir(), {
+      const template = await storage.saveUserTaskTemplate({
         ...input,
         name: normalizedName,
       });
@@ -157,7 +149,7 @@ export const TaskTemplateService = {
         return { success: false, error: `Invalid task template name '${name}'`, code: 'VALIDATION_ERROR' };
       }
 
-      const deleted = await deleteUserTaskTemplate(storage.getStorageDir(), normalizedName);
+      const deleted = await storage.deleteUserTaskTemplate(normalizedName);
       if (!deleted) {
         const builtinTemplate = await getBuiltinTaskTemplate(normalizedName);
         if (builtinTemplate) {

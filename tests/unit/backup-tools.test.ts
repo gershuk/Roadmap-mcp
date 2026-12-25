@@ -19,7 +19,6 @@ describe('backup tools', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
 
     const projectResult = await createProjectTool.execute({
       name: 'Backup project',

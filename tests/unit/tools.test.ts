@@ -58,14 +58,10 @@ class TestableStorage {
 describe('Tools', () => {
   let tempDir: string;
   let testStorage: TestableStorage;
-  let originalStorageDir: string;
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-tools-test-'));
     testStorage = new TestableStorage(tempDir);
-
-    const { getStorageDir } = await import('../../src/utils/path-helpers.js');
-    originalStorageDir = getStorageDir();
 
     const { storage } = await import('../../src/storage/index.js');
     Object.defineProperty(storage, 'storageDir', {

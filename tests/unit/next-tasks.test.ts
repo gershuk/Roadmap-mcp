@@ -24,7 +24,6 @@ describe('task readiness and next task recommendations', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
 
     const projectResult = await createProjectTool.execute({
       name: 'Next tasks project',

@@ -20,7 +20,6 @@ describe('graph node fields through MCP tools', () => {
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-graph-node-fields-'));
     Object.defineProperty(storage, 'storageDir', { value: join(tempDir, 'projects'), writable: true, configurable: true });
-    await storage.ensureDirectory();
 
     const project = await storage.createProject({
       name: 'Graph fields project',

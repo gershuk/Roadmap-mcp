@@ -20,7 +20,6 @@ describe('graph layout tool and read-only built-in templates', () => {
       writable: true,
       configurable: true,
     });
-    await storage.ensureDirectory();
   });
 
   afterEach(async () => {
