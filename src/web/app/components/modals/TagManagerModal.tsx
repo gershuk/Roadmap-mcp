@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
+
+import type { Tag as TagModel } from '../../../../models/index.js';
 import TagBadge from '../TagBadge.js';
 import ColorPicker from '../ColorPicker.js';
 
-interface Tag {
-  id: string;
-  name: string;
-  color: string;
-  description?: string;
-  createdAt?: string;
-  taskCount?: number;
-}
+type Tag = TagModel & { taskCount?: number };
 
 interface TagManagerModalProps {
   isOpen: boolean;

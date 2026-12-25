@@ -46,11 +46,6 @@ export interface TaskDescriptionFile {
   content: string;
 }
 
-export interface TaskDescriptionWriteResult {
-  path: string;
-  summary: string;
-}
-
 export interface TaskDescriptionMigrationResult {
   filesCreated: number;
   tasksUpdated: number;
@@ -73,9 +68,7 @@ export interface TaskDependencyState {
   blockedBy: string[];
 }
 
-export interface TaskReadinessEntry {
-  task: Task;
-  project: Project;
+export interface TaskReadinessEntry extends TaskSearchResult {
   dependency: TaskDependencyState;
 }
 
@@ -87,13 +80,11 @@ export interface TaskDependencyReference {
   description: string | null;
 }
 
-export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
-
 export interface TaskTemplate {
   name: string;
   title: string;
   description: string;
-  priority: TaskTemplatePriority;
+  priority: TaskPriority;
   createdAt: string;
   updatedAt: string;
 }
@@ -102,41 +93,25 @@ export interface SaveTaskTemplateInput {
   name: string;
   description: string;
   title?: string;
-  priority?: TaskTemplatePriority;
+  priority?: TaskPriority;
 }
 
-export interface NextTaskBlocker {
+export type NextTaskBlocker = Omit<TaskDependencyReference, 'taskId'> & {
   id: string;
-  title: string;
   status: TaskStatus;
-  graphId: string;
-  graphName: string;
-  description: string | null;
-}
+};
 
-export interface NextTaskEntry {
-  id: string;
-  projectId: string;
+export type NextTaskEntry = Pick<
+  Task,
+  'id' | 'projectId' | 'title' | 'summary' | 'status' | 'priority' | 'dueDate' | 'assignee' | 'tags'
+> & {
   projectName: string;
-  title: string;
-  summary?: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  assignee: string | null;
-  tags: string[];
   ready: boolean;
   blockedBy: NextTaskBlocker[];
-}
-
-export interface NextTaskCounts {
-  ready: number;
-  blocked: number;
-  considered: number;
-}
+};
 
 export interface NextTaskResult {
   tasks: NextTaskEntry[];
-  counts: NextTaskCounts;
+  counts: { ready: number; blocked: number; considered: number };
   analyzedProjects: number;
 }

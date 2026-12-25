@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { ProjectService } from '../../services/index.js';
-import type { Project, ProjectSummary, Task, TaskSummary, CreateProjectInput, UpdateProjectInput } from '../../models/index.js';
+import type { Project, ProjectSummary, CreateProjectInput, UpdateProjectInput } from '../../models/index.js';
+import { toTaskSummary } from './task-summary.js';
 
 const ProjectTypeEnum = z.enum(['roadmap', 'skill-tree', 'kanban']);
 const ProjectStatusEnum = z.enum(['active', 'completed', 'archived']);
 
-function toProjectSummary(
-  project: Project,
-  taskCount: number,
-  graphCount: number,
-  tags?: Array<{ id: string; name: string; color: string }>
-): ProjectSummary {
+function toProjectSummary(project: Project, taskCount: number, graphCount: number, tags?: ProjectSummary['tags']): ProjectSummary {
   return {
     id: project.id,
     name: project.name,
@@ -20,18 +16,6 @@ function toProjectSummary(
     taskCount,
     graphCount,
     ...(tags ? { tags } : {}),
-  };
-}
-
-function toTaskSummary(task: Task): TaskSummary {
-  return {
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    priority: task.priority,
-    dueDate: task.dueDate,
-    assignee: task.assignee,
-    tags: task.tags,
   };
 }
 
@@ -147,7 +131,7 @@ export const getProjectTool = {
           ? projectData
           : {
               ...projectData,
-              tasks: projectData.tasks.map(toTaskSummary),
+              tasks: projectData.tasks.map((task) => toTaskSummary(task, { includeSummary: false })),
             },
       };
     } catch (error) {

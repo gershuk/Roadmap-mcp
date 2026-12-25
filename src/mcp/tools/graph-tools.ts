@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Graph, Task, TaskSummary } from '../../models/index.js';
+import { toTaskSummary } from './task-summary.js';
 import type { GraphMutationChanges, GraphMutationResult } from '../../services/types.js';
 import {
   GraphService,
@@ -40,18 +41,6 @@ function toGraphSummary(graph: {
   };
 }
 
-function toTaskSummary(task: Task): TaskSummary {
-  return {
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    priority: task.priority,
-    dueDate: task.dueDate,
-    assignee: task.assignee,
-    tags: [...task.tags],
-  };
-}
-
 function toAgentGraph(
   graph: Graph,
   tasks: Task[]
@@ -87,7 +76,7 @@ function toAgentGraph(
       return [
         {
           taskId: node.taskId,
-          task: toTaskSummary(task),
+          task: toTaskSummary(task, { includeSummary: false }),
         },
       ];
     }),
@@ -375,7 +364,7 @@ export const updateGraphNodeTool = {
               id: graphResult.data.id,
               projectId: graphResult.data.projectId,
               taskId,
-              task: updatedTask ? toTaskSummary(updatedTask) : null,
+              task: updatedTask ? toTaskSummary(updatedTask, { includeSummary: false }) : null,
             },
       };
     }
@@ -388,7 +377,7 @@ export const updateGraphNodeTool = {
     const baseData = verbose ? result.data.graph : toGraphMutationResult(result.data);
     return {
       success: true,
-      data: updatedTask && !verbose ? { ...baseData, task: toTaskSummary(updatedTask) } : baseData,
+      data: updatedTask && !verbose ? { ...baseData, task: toTaskSummary(updatedTask, { includeSummary: false }) } : baseData,
     };
   },
 };

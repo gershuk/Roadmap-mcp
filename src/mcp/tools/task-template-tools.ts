@@ -1,21 +1,8 @@
 import { z } from 'zod';
 import { TaskService, TaskTemplateService, normalizeTaskTemplateName } from '../../services/index.js';
-import type { Task, TaskSummary } from '../../models/index.js';
+import { toTaskSummary } from './task-summary.js';
 
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
-
-function toTaskSummary(task: Task): TaskSummary {
-  return {
-    id: task.id,
-    title: task.title,
-    summary: task.summary,
-    status: task.status,
-    priority: task.priority,
-    dueDate: task.dueDate,
-    assignee: task.assignee,
-    tags: task.tags,
-  };
-}
 
 export const listTaskTemplatesTool = {
   name: 'list_task_templates',

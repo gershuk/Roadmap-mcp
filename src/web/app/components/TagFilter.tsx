@@ -1,8 +1,10 @@
 import React from 'react';
+
+import type { Tag } from '../../../models/index.js';
 import TagBadge from './TagBadge.js';
 
 interface TagFilterProps {
-  tags: Array<{ id: string; name: string; color: string }>;
+  tags: Array<Pick<Tag, 'id' | 'name' | 'color'>>;
   selectedTags: string[]; // selected tag IDs
   onChange: (selectedTagIds: string[]) => void;
   className?: string;

@@ -2,12 +2,14 @@
  * Project template entity and lookup types
  */
 
-export type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
+import type { ProjectType } from './project.js';
+import type { Tag } from './tag.js';
+import type { TaskPriority } from './task.js';
 
 export interface ProjectTemplateTask {
   title: string;
   description: string;
-  priority?: ProjectTemplatePriority;
+  priority?: TaskPriority;
   tags?: string[];
   estimatedHours?: number;
 }
@@ -15,9 +17,13 @@ export interface ProjectTemplateTask {
 export interface ProjectTemplateMetadata {
   name: string;
   description: string;
-  projectType: string;
+  projectType: ProjectType;
   tasks: ProjectTemplateTask[];
-  tags: Array<{ name: string; color: string }>;
+  tags: Array<Pick<Tag, 'name' | 'color'>>;
+}
+
+export interface ProjectTemplatePreview extends ProjectTemplateMetadata {
+  source: 'builtin' | 'user';
 }
 
 export interface LoadedProjectTemplate {

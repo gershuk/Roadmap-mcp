@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
+
+import type { Tag } from '../../../models/index.js';
 import TagBadge from './TagBadge.js';
 
 interface TagSelectorProps {
-  tags: Array<{ id: string; name: string; color: string }>;
+  tags: Array<Pick<Tag, 'id' | 'name' | 'color'>>;
   selectedTagIds: string[];
   onChange: (selectedTagIds: string[]) => void;
-  onCreateTag?: (name: string) => Promise<{ id: string; name: string; color: string } | null>;
+  onCreateTag?: (name: string) => Promise<Pick<Tag, 'id' | 'name' | 'color'> | null>;
   className?: string;
 }
 

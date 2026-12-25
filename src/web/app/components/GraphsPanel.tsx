@@ -31,6 +31,8 @@ import {
 import { createElk, type ElkExtendedEdge, type ElkNode, type LayoutOptions } from '../utils/elk.js';
 import { toPng } from 'html-to-image';
 
+import type { Graph, GraphEdge, GraphNode, Tag, Task, TaskPriority, TaskStatus, TaskTemplate } from '../../../models/index.js';
+import type { GraphSummary } from '../utils/types.js';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
 import TagBadge from './TagBadge.js';
 import TaskDescriptionModal, { type TaskTagOption, type TaskUpdatePatch } from './TaskDescriptionModal.js';
@@ -41,75 +43,17 @@ import ConfirmModal from './ConfirmModal.js';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
-interface GraphSummary {
-  id: string;
-  name: string;
-  description: string;
-  dimension: string | null;
-  revision: number;
-  nodeCount: number;
-}
-
-interface ViewNode {
-  taskId: string;
-  x: number;
-  y: number;
-  collapsed: boolean;
-  note: string | null;
-}
-
-interface ViewEdge {
-  id: string;
-  fromTaskId: string;
-  toTaskId: string;
-  kind: 'hard';
-  description?: string | null;
-  createdAt: string;
-}
-
-interface Graph {
-  id: string;
-  projectId: string;
-  name: string;
-  description: string;
-  dimension: string | null;
-  createdAt: string;
-  updatedAt: string;
-  revision: number;
-  nodes: ViewNode[];
-  edges: ViewEdge[];
-}
-
 interface GraphMutationResponse {
   graph: Graph;
 }
 
-interface TaskItem {
-  id: string;
-  title: string;
-  status: string;
-  priority: 'low' | 'medium' | 'high' | 'critical';
-  description?: string;
-  summary?: string;
-  tags: string[];
-}
+type TaskItem = Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'description' | 'summary' | 'tags'>;
 
-interface TaskTemplateListItem {
-  name: string;
-  title: string;
-  description: string;
-  priority: 'low' | 'medium' | 'high' | 'critical';
+type TaskTemplateListItem = Pick<TaskTemplate, 'name' | 'title' | 'description' | 'priority'> & {
   source: 'builtin' | 'user';
-}
+};
 
-type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
-type TaskPriority = TaskItem['priority'];
-
-interface TagItem {
-  id: string;
-  name: string;
-  color: string;
-}
+type TagItem = Pick<Tag, 'id' | 'name' | 'color'>;
 
 interface LayoutedEdgeData extends Record<string, unknown> {
   sourceStatus: string;
@@ -382,13 +326,13 @@ function buildElkLayoutOptions(config: LayoutConfig, direction: LayoutDirection)
   };
 }
 
-function hasStoredPosition(node: ViewNode): boolean {
+function hasStoredPosition(node: GraphNode): boolean {
   return Number.isFinite(node.x) && Number.isFinite(node.y) && (node.x !== 0 || node.y !== 0);
 }
 
 async function computeAutoLayoutPositions(
   nodeIds: string[],
-  graphEdges: ViewEdge[],
+  graphEdges: GraphEdge[],
   config: LayoutConfig,
   direction: LayoutDirection
 ): Promise<Record<string, { x: number; y: number }>> {
@@ -1112,7 +1056,7 @@ export default function GraphsPanel({
 
     void (async () => {
       const res = await fetch(`/api/projects/${projectId}/graphs`);
-      const payload = (await res.json()) as { success: boolean; data: Array<GraphSummary & { nodes: ViewNode[] }> };
+      const payload = (await res.json()) as { success: boolean; data: Array<GraphSummary & { nodes: GraphNode[] }> };
       if (requestId !== graphListRequestIdRef.current || projectIdRef.current !== projectId) {
         return;
       }

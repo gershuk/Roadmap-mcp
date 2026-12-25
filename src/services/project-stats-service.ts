@@ -8,24 +8,35 @@ function calculateDaysRemaining(targetDate: string): number | null {
   return diffDays > 0 ? diffDays : null;
 }
 
-export function countTasksByStatus(tasks: Task[]): TaskStatusCounts {
+export function groupTasksByStatus(tasks: Task[]): Record<keyof TaskStatusCounts, Task[]> {
   return {
-    todo: tasks.filter((task) => task.status === 'todo').length,
-    inProgress: tasks.filter((task) => task.status === 'in-progress').length,
-    review: tasks.filter((task) => task.status === 'review').length,
-    done: tasks.filter((task) => task.status === 'done').length,
+    todo: tasks.filter((task) => task.status === 'todo'),
+    inProgress: tasks.filter((task) => task.status === 'in-progress'),
+    review: tasks.filter((task) => task.status === 'review'),
+    done: tasks.filter((task) => task.status === 'done'),
+  };
+}
+
+export function countTasksByStatus(tasks: Task[]): TaskStatusCounts {
+  const groups = groupTasksByStatus(tasks);
+  return {
+    todo: groups.todo.length,
+    inProgress: groups.inProgress.length,
+    review: groups.review.length,
+    done: groups.done.length,
   };
 }
 
 export function getProjectDetailsStats(projectData: ProjectData): ProjectDetailsStats {
   const graphs = Array.isArray(projectData.graphs) ? projectData.graphs : [];
+  const statusCounts = countTasksByStatus(projectData.tasks);
 
   return {
     taskCount: projectData.tasks.length,
     tagCount: projectData.tags.length,
     graphCount: graphs.length,
-    completedTasks: projectData.tasks.filter((task) => task.status === 'done').length,
-    inProgressTasks: projectData.tasks.filter((task) => task.status === 'in-progress').length,
+    completedTasks: statusCounts.done,
+    inProgressTasks: statusCounts.inProgress,
   };
 }
 
@@ -39,10 +50,7 @@ export function getProjectProgressStats(projectData: ProjectData): ProjectProgre
 
   return {
     total: totalTasks,
-    completed: statusCounts.done,
-    inProgress: statusCounts.inProgress,
-    review: statusCounts.review,
-    todo: statusCounts.todo,
+    statusCounts,
     completionPercentage,
     overdueTasks: overdueTasks.map((task) => ({
       id: task.id,

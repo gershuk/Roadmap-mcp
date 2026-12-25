@@ -1,15 +1,15 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-import type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from '../models/index.js';
+import type { SaveTaskTemplateInput, TaskPriority, TaskTemplate } from '../models/index.js';
 
 import { resolveBuiltinTemplateDirs } from './paths.js';
 
 const TEMPLATE_EXTENSION = '.json';
 const TASK_TEMPLATE_SUBDIR = 'task-templates';
 const BUILTIN_TASK_TEMPLATE_SUBDIR = 'task';
-const DEFAULT_PRIORITY: TaskTemplatePriority = 'medium';
-const PRIORITIES: TaskTemplatePriority[] = ['low', 'medium', 'high', 'critical'];
+const DEFAULT_PRIORITY: TaskPriority = 'medium';
+const PRIORITIES: TaskPriority[] = ['low', 'medium', 'high', 'critical'];
 
 /**
  * Convert a human readable template name into a file-safe slug
@@ -68,9 +68,7 @@ function parseTaskTemplate(raw: unknown, fallbackName: string): TaskTemplate | n
 
   const now = new Date().toISOString();
   const name = normalizeTaskTemplateName(typeof source.name === 'string' && source.name ? source.name : fallbackName);
-  const priority = PRIORITIES.includes(source.priority as TaskTemplatePriority)
-    ? (source.priority as TaskTemplatePriority)
-    : DEFAULT_PRIORITY;
+  const priority = PRIORITIES.includes(source.priority as TaskPriority) ? (source.priority as TaskPriority) : DEFAULT_PRIORITY;
 
   return {
     name,

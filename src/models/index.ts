@@ -3,7 +3,15 @@
  * All dates are stored as ISO 8601 strings
  */
 
-export type { Project, CreateProjectInput, UpdateProjectInput, ProjectListEntry, ProjectSummary } from './project.js';
+export type {
+  Project,
+  ProjectType,
+  ProjectStatus,
+  CreateProjectInput,
+  UpdateProjectInput,
+  ProjectListEntry,
+  ProjectSummary,
+} from './project.js';
 export type {
   Task,
   TaskSearchFilters,
@@ -12,26 +20,23 @@ export type {
   TaskPriority,
   TaskSearchResult,
   TaskDescriptionFile,
-  TaskDescriptionWriteResult,
   TaskDescriptionMigrationResult,
   TaskDependencyState,
   TaskReadinessEntry,
   TaskDependencyReference,
   TaskTemplate,
-  TaskTemplatePriority,
   SaveTaskTemplateInput,
   NextTaskBlocker,
   NextTaskEntry,
-  NextTaskCounts,
   NextTaskResult,
 } from './task.js';
 export type { Tag } from './tag.js';
 export type { Graph, GraphAnalysis, GraphEdge, GraphNode } from './graph.js';
 export type { ProjectData } from './project-data.js';
 export type {
-  ProjectTemplatePriority,
   ProjectTemplateTask,
   ProjectTemplateMetadata,
+  ProjectTemplatePreview,
   LoadedProjectTemplate,
   SavedProjectTemplate,
 } from './project-template.js';

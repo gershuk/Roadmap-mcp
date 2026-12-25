@@ -1,4 +1,4 @@
-import type { SaveTaskTemplateInput, Task, TaskPriority, TaskTemplate, TaskTemplatePriority } from '../models/index.js';
+import type { SaveTaskTemplateInput, Task, TaskPriority, TaskTemplate } from '../models/index.js';
 import { normalizeTaskTemplateName, storage } from '../storage/index.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
@@ -175,7 +175,7 @@ export const TaskTemplateService = {
 
     const template = templateResult.data;
     const title = overrides.title?.trim() || template.title || template.name;
-    const priority: TaskTemplatePriority = overrides.priority ?? template.priority;
+    const priority: TaskPriority = overrides.priority ?? template.priority;
 
     return TaskService.create(projectId, {
       title,

@@ -2,8 +2,10 @@
  * Project entity and project input types
  */
 
-type ProjectType = 'roadmap' | 'skill-tree' | 'kanban';
-type ProjectStatus = 'active' | 'completed' | 'archived';
+import type { Tag } from './tag.js';
+
+export type ProjectType = 'roadmap' | 'skill-tree' | 'kanban';
+export type ProjectStatus = 'active' | 'completed' | 'archived';
 
 export interface Project {
   id: string;
@@ -47,5 +49,5 @@ export interface ProjectSummary {
   targetDate: string;
   taskCount: number;
   graphCount?: number;
-  tags?: Array<{ id: string; name: string; color: string }>;
+  tags?: Array<Pick<Tag, 'id' | 'name' | 'color'>>;
 }

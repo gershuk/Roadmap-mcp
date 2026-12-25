@@ -2,7 +2,7 @@ import type { Resource, ResourceTemplate, TextResourceContents } from '@modelcon
 import type { ProjectData, ProjectListEntry } from '../../models/index.js';
 import { ProjectService, ProjectTemplateService, TaskService, TaskTemplateService } from '../../services/index.js';
 import { collectTaskDependencies, collectTaskDependencyIds } from '../../services/task-dependency-service.js';
-import { countTasksByStatus, getProjectDetailsStats, getProjectProgressStats } from '../../services/project-stats-service.js';
+import { getProjectDetailsStats, getProjectProgressStats, groupTasksByStatus } from '../../services/project-stats-service.js';
 import {
   buildListedResource,
   getListSpecs,
@@ -138,14 +138,7 @@ async function getProjectTasksResource(uri: string, projectId: string): Promise<
     return null;
   }
 
-  const tasksByStatus = {
-    todo: projectData.tasks.filter((t) => t.status === 'todo'),
-    inProgress: projectData.tasks.filter((t) => t.status === 'in-progress'),
-    review: projectData.tasks.filter((t) => t.status === 'review'),
-    done: projectData.tasks.filter((t) => t.status === 'done'),
-  };
-
-  const statusCounts = countTasksByStatus(projectData.tasks);
+  const tasksByStatus = groupTasksByStatus(projectData.tasks);
 
   const data = {
     projectId,
@@ -154,10 +147,10 @@ async function getProjectTasksResource(uri: string, projectId: string): Promise<
     tasksByStatus,
     summary: {
       total: projectData.tasks.length,
-      todo: statusCounts.todo,
-      inProgress: statusCounts.inProgress,
-      review: statusCounts.review,
-      done: statusCounts.done,
+      todo: tasksByStatus.todo.length,
+      inProgress: tasksByStatus.inProgress.length,
+      review: tasksByStatus.review.length,
+      done: tasksByStatus.done.length,
     },
   };
 
@@ -191,10 +184,10 @@ async function getProjectProgressResource(uri: string, projectId: string): Promi
     },
     taskProgress: {
       total: stats.total,
-      completed: stats.completed,
-      inProgress: stats.inProgress,
-      review: stats.review,
-      todo: stats.todo,
+      completed: stats.statusCounts.done,
+      inProgress: stats.statusCounts.inProgress,
+      review: stats.statusCounts.review,
+      todo: stats.statusCounts.todo,
       completionPercentage: stats.completionPercentage,
     },
     overdueTasks: {

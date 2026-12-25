@@ -1,13 +1,10 @@
 import React, { useCallback, useState } from 'react';
 
+import type { Tag } from '../../../models/index.js';
 import SelectMenu, { type SelectMenuItem } from './SelectMenu.js';
 import TagSelector from './TagSelector.js';
 
-export interface TaskTagOption {
-  id: string;
-  name: string;
-  color: string;
-}
+export type TaskTagOption = Pick<Tag, 'id' | 'name' | 'color'>;
 
 const PRIORITY_ITEMS: SelectMenuItem[] = [
   { value: 'critical', label: 'Critical', color: '#dc2626' },

@@ -11,12 +11,9 @@ export interface BackupData {
   taskFiles: Record<string, string>;
 }
 
-export interface ImportBackupInput {
-  version: number;
-  exportedAt: string;
-  projects: ProjectData[];
+export type ImportBackupInput = Omit<BackupData, 'taskFiles'> & {
   taskFiles?: Record<string, string>;
-}
+};
 
 export interface ImportBackupResult {
   success: boolean;
@@ -46,9 +43,6 @@ export interface BackupExportData {
   projectIds: string[];
 }
 
-export interface BackupImportData {
+export type BackupImportData = Omit<ImportBackupResult, 'success'> & {
   source: string;
-  imported: number;
-  errors: number;
-  errorDetails: string[];
-}
+};

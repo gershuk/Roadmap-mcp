@@ -2,7 +2,7 @@ import type {
   CreateProjectInput,
   LoadedProjectTemplate,
   ProjectTemplateMetadata,
-  ProjectTemplatePriority,
+  ProjectTemplatePreview,
   ProjectTemplateTask,
 } from '../models/index.js';
 import { normalizeProjectTemplateName, storage } from '../storage/index.js';
@@ -91,22 +91,7 @@ export const ProjectTemplateService = {
     }
   },
 
-  async get(templateName: string): Promise<
-    ServiceResult<{
-      name: string;
-      source: 'builtin' | 'user';
-      description: string;
-      projectType: string;
-      tasks: Array<{
-        title: string;
-        description: string;
-        priority: ProjectTemplatePriority;
-        tags: string[];
-        estimatedHours?: number;
-      }>;
-      tags: Array<{ name: string; color: string }>;
-    }>
-  > {
+  async get(templateName: string): Promise<ServiceResult<ProjectTemplatePreview>> {
     try {
       const loaded = await loadTemplate(templateName);
       if (!loaded) {

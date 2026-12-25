@@ -1,6 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import type {
+  Project,
+  ProjectListEntry,
+  ProjectTemplateMetadata,
+  ProjectTemplatePreview,
+  Tag,
+  Task,
+  TaskPriority,
+  TaskStatus,
+} from '../../models/index.js';
 import { getItem, setItem, STORAGE_KEYS } from './utils/storage.js';
 import { useProjectEvents } from './utils/realtime.js';
+import type { GraphSummary } from './utils/types.js';
 import TagBadge from './components/TagBadge.js';
 import TagFilter from './components/TagFilter.js';
 import TagSelector from './components/TagSelector.js';
@@ -8,69 +20,12 @@ import GraphsPanel from './components/GraphsPanel.js';
 import SelectMenu, { type SelectMenuItem } from './components/SelectMenu.js';
 import TagManagerModal from './components/modals/TagManagerModal.js';
 
-interface Project {
-  id: string;
-  name: string;
-  description?: string;
-  projectType: string;
-  status: string;
-  updatedAt: string;
-}
-
-interface ProjectSummary {
-  project: Project;
-  taskCount: number;
-  graphCount?: number;
-}
-
-interface GraphSummary {
-  id: string;
-  name: string;
-  description: string;
-  dimension: string | null;
-  revision: number;
-  nodeCount?: number;
-}
-
-interface ProjectTemplateListItem {
-  name: string;
+type ProjectTemplateListItem = Pick<ProjectTemplateMetadata, 'name' | 'description' | 'projectType'> & {
   source: 'builtin' | 'user';
   displayName: string;
-  description: string;
-  projectType: string;
   taskCount: number;
   tagCount: number;
-}
-
-interface ProjectTemplateDetail {
-  name: string;
-  source: 'builtin' | 'user';
-  description: string;
-  projectType: string;
-  tasks: Array<{ title: string; description: string; priority: string; tags: string[] }>;
-  tags: Array<{ name: string; color: string }>;
-}
-
-interface Task {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  description?: string;
-  summary?: string;
-  dueDate?: string;
-  assignee?: string;
-  tags: string[];
-}
-
-interface Tag {
-  id: string;
-  name: string;
-  color: string;
-  description?: string;
-  createdAt?: string;
-  taskCount?: number;
-}
+};
 
 const PRIORITY_MENU_ITEMS: SelectMenuItem[] = [
   { value: 'critical', label: 'Critical', color: '#dc2626' },
@@ -88,20 +43,15 @@ const STATUS_MENU_ITEMS: SelectMenuItem[] = [
 
 type CardMode = 'compact' | 'detailed';
 type StatusFilter = 'all' | 'active' | 'completed';
-type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
-type TaskPriority = 'critical' | 'high' | 'medium' | 'low';
 type WorkspaceMode = 'kanban' | 'graph';
 
-interface CreateTaskInput {
-  projectId: string;
-  title: string;
-  description: string;
-  status: TaskStatus;
-  priority: TaskPriority;
+type CreateTaskInput = Omit<
+  Pick<Task, 'projectId' | 'title' | 'description' | 'status' | 'priority' | 'tags' | 'dueDate' | 'assignee'>,
+  'dueDate' | 'assignee'
+> & {
   dueDate?: string;
   assignee?: string;
-  tags: string[];
-}
+};
 
 function normalizeStatus(status: string): TaskStatus {
   const normalized = status.replace('_', '-');
@@ -161,7 +111,7 @@ const GraphToggleIcon: React.FC = () => (
 );
 
 const App: React.FC = () => {
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projects, setProjects] = useState<ProjectListEntry[]>([]);
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [tasks, setTasks] = useState<{ task: Task; project: Project }[]>([]);
   const [cardMode, setCardMode] = useState<CardMode>('compact');
@@ -213,7 +163,7 @@ const App: React.FC = () => {
   const [projectTemplates, setProjectTemplates] = useState<ProjectTemplateListItem[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
   const [expandedTemplateName, setExpandedTemplateName] = useState<string | null>(null);
-  const [templateDetails, setTemplateDetails] = useState<Record<string, ProjectTemplateDetail>>({});
+  const [templateDetails, setTemplateDetails] = useState<Record<string, ProjectTemplatePreview>>({});
   const [applyTemplateName, setApplyTemplateName] = useState<string | null>(null);
   const [applyTemplateForm, setApplyTemplateForm] = useState({
     projectName: '',
@@ -329,7 +279,7 @@ const App: React.FC = () => {
   const loadProjects = useCallback(async () => {
     try {
       const res = await fetch('/api/projects');
-      setProjects((await res.json()) as ProjectSummary[]);
+      setProjects((await res.json()) as ProjectListEntry[]);
     } catch (error) {
       console.error('Failed to load projects', error);
     }
@@ -995,9 +945,9 @@ const App: React.FC = () => {
 
     try {
       const res = await fetch(`/api/project-templates/${encodeURIComponent(name)}`);
-      const payload = (await res.json()) as { success?: boolean; data?: ProjectTemplateDetail; error?: string };
+      const payload = (await res.json()) as { success?: boolean; data?: ProjectTemplatePreview; error?: string };
       if (payload.success && payload.data) {
-        setTemplateDetails((prev) => ({ ...prev, [name]: payload.data as ProjectTemplateDetail }));
+        setTemplateDetails((prev) => ({ ...prev, [name]: payload.data as ProjectTemplatePreview }));
       } else {
         setTemplateError(payload.error ?? 'Failed to load template');
       }
@@ -1893,7 +1843,7 @@ const App: React.FC = () => {
                     label="Set Status"
                     value={editingTask.status}
                     items={STATUS_MENU_ITEMS}
-                    onSelect={(value) => setEditingTask({ ...editingTask, status: value })}
+                    onSelect={(value) => setEditingTask({ ...editingTask, status: value as TaskStatus })}
                     menuWidth={200}
                     triggerClassName="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-300"
                     trigger={
@@ -1918,7 +1868,7 @@ const App: React.FC = () => {
                     label="Set Priority"
                     value={editingTask.priority}
                     items={PRIORITY_MENU_ITEMS}
-                    onSelect={(value) => setEditingTask({ ...editingTask, priority: value })}
+                    onSelect={(value) => setEditingTask({ ...editingTask, priority: value as TaskPriority })}
                     menuWidth={200}
                     triggerClassName="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-300"
                     trigger={

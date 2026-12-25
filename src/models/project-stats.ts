@@ -2,6 +2,8 @@
  * Aggregated project statistics used by read models
  */
 
+import type { TaskPriority, TaskStatus } from './task.js';
+
 export interface TaskStatusCounts {
   todo: number;
   inProgress: number;
@@ -19,13 +21,10 @@ export interface ProjectDetailsStats {
 
 export interface ProjectProgressStats {
   total: number;
-  completed: number;
-  inProgress: number;
-  review: number;
-  todo: number;
+  statusCounts: TaskStatusCounts;
   completionPercentage: number;
-  overdueTasks: Array<{ id: string; title: string; dueDate: string | null; status: string }>;
-  priorityBreakdown: { critical: number; high: number; medium: number; low: number };
+  overdueTasks: Array<{ id: string; title: string; dueDate: string | null; status: TaskStatus }>;
+  priorityBreakdown: Record<TaskPriority, number>;
   daysRemaining: number | null;
   updatedAt: string;
 }

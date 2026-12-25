@@ -1,22 +1,9 @@
 import { z } from 'zod';
 import { TaskService } from '../../services/index.js';
-import type { Task, TaskSummary } from '../../models/index.js';
+import { toTaskSummary } from './task-summary.js';
 
 const TaskStatusEnum = z.enum(['todo', 'in-progress', 'review', 'done']);
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
-
-function toTaskSummary(task: Task): TaskSummary {
-  return {
-    id: task.id,
-    title: task.title,
-    summary: task.summary,
-    status: task.status,
-    priority: task.priority,
-    dueDate: task.dueDate,
-    assignee: task.assignee,
-    tags: task.tags,
-  };
-}
 
 export const createTaskTool = {
   name: 'create_task',
@@ -242,7 +229,7 @@ export const batchUpdateTasksTool = {
     return {
       success: true,
       data: {
-        updatedTasks: verbose ? result.data.updatedTasks : result.data.updatedTasks.map(toTaskSummary),
+        updatedTasks: verbose ? result.data.updatedTasks : result.data.updatedTasks.map((task) => toTaskSummary(task)),
         updatedCount: result.data.updatedCount,
         notFoundIds: result.data.notFoundIds,
       },

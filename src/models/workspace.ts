@@ -2,6 +2,8 @@
  * Workspace marker resolution types
  */
 
+import type { Project } from './project.js';
+
 export interface ProjectMarker {
   projectId: string;
   projectName?: string;
@@ -10,15 +12,7 @@ export interface ProjectMarker {
 export interface WorkspaceResolution {
   projectId: string;
   markerPath: string;
-  project: {
-    id: string;
-    name: string;
-    description: string;
-    projectType: string;
-    status: string;
-    startDate: string;
-    targetDate: string;
-  };
+  project: Pick<Project, 'id' | 'name' | 'description' | 'projectType' | 'status' | 'startDate' | 'targetDate'>;
   taskCount: number;
   graphCount: number;
 }
