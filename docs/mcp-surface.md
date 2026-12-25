@@ -1,6 +1,8 @@
 # MCP Surface
 
-This document lists everything the `roadmap-skill` MCP server exposes to a client such as Cline, Claude Code, Cursor or VS Code: tools, resources, resource templates and prompts.
+This document lists everything the Roadmap-mcp MCP server exposes to a client such as Cline, Claude Code, Cursor or VS Code: tools, resources, resource templates and prompts.
+
+Related documents: [`architecture.md`](./architecture.md) for system structure and storage, [`tool-interface-standard.md`](./tool-interface-standard.md) for tool contracts, [`web-workspace.md`](./web-workspace.md) for the local web workspace.
 
 Implementation:
 
@@ -27,16 +29,19 @@ Tools are the write and read API for agents. Full input and output conventions l
 
 Notes:
 
+- Every data tool returns the `{ success, data }` / `{ success, error, code }` envelope documented in [`tool-interface-standard.md`](./tool-interface-standard.md); `open_web_interface` and `close_web_interface` return `{ message }` objects with an optional `url`.
+- Most read and mutation tools return compact summaries by default and full objects with `verbose: true`.
+- `create_task` and `update_task` take the markdown task file body as `description`; `get_task` returns it as `descriptionContent`.
 - `list_tasks` marks every task with `ready` and `blockedBy` (IDs of unfinished blockers from the project dependency views) and supports `readyOnly: true`.
 - `get_next_tasks` recommends ready work ranked by priority and due date, with the blockers of the skipped tasks; pass `projectId` for one project, omit it to analyze all active projects.
-- `resolve_project` walks up from a folder to the nearest `.roadmap-skill.json` marker (`{ "projectId": "proj_…" }`), so a marker in a nested subfolder wins over the parent folder; `link_workspace` writes or replaces that marker.
-- A folder without a marker is not linked: agents should not use roadmap-skill there at all (no tools, prompts or resources), except when the user explicitly asks to create or link a project for that folder.
+- `resolve_project` walks up from a folder to the nearest `.roadmap-mcp.json` marker (`{ "projectId": "proj_…" }`), so a marker in a nested subfolder wins over the parent folder; `link_workspace` writes or replaces that marker.
+- A folder without a marker is not linked: agents should not use Roadmap-mcp there at all (no tools, prompts or resources), except when the user explicitly asks to create or link a project for that folder.
 - A linked folder has one working project: agents should stay inside the resolved project and touch other projects only when the user explicitly asks to work across projects.
 - Dependency views accept only tasks of their own project: adding a task or an edge that references another project fails with `NOT_FOUND` (task not in project) or `VALIDATION_ERROR` (task not in the view), and the hydrated view never exposes foreign tasks.
 - `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`).
 - Edge tools (`add_dependency_view_edge`, `update_dependency_view_edge`) accept `description`, the reason the dependency exists.
 - Built-in templates are read-only: `create_task_template`, `save_task_as_template`, `delete_task_template`, `delete_template` and `save_project_as_template` reject built-in names.
-- `export_backup` writes the backup file (default: `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory) and returns its path and counts instead of the payload; `import_backup` accepts either `path` or the parsed `data` and overwrites projects by id.
+- `export_backup` writes the backup file (default: `backups/roadmap-mcp-backup-YYYY-MM-DD.json` inside the storage directory) and returns its path and counts instead of the payload; `import_backup` accepts either `path` or the parsed `data` and overwrites projects by id.
 
 ## Resources
 
@@ -107,4 +112,4 @@ Prompts return a single user message with workflow instructions and an output fo
 3. `prompts/get` — the user or agent starts a curated workflow.
 4. `tools/call` — the agent performs precise state changes.
 
-Everything is local: resources and prompt text are produced from the files in the roadmap-skill storage directory, and no network access is required.
+Everything is local: resources and prompt text are produced from the files in the Roadmap-mcp storage directory, and no network access is required.

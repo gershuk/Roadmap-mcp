@@ -1,6 +1,6 @@
 # Tool Interface Standard
 
-This document describes the public MCP tool contract exposed by `roadmap-skill`.
+This document describes the public MCP tool contract exposed by Roadmap-mcp.
 
 Scope:
 
@@ -8,7 +8,7 @@ Scope:
 - shared input and output conventions
 - category-level guidance for common tool calls
 
-`roadmap-skill` also exposes MCP resources and prompts through `src/server.ts`. Those surfaces are documented in [`mcp-surface.md`](./mcp-surface.md); this document focuses on the public tool surface only.
+Roadmap-mcp also exposes MCP resources and prompts through `src/server.ts`. Those surfaces are documented in [`mcp-surface.md`](./mcp-surface.md); this document focuses on the public tool surface only.
 
 ## Invocation Model
 
@@ -51,7 +51,7 @@ Most data-oriented tools return one of these shapes:
 { "success": false, "error": "Human-readable message" }
 ```
 
-Some failures also include a stable `code` field, such as `NOT_FOUND`.
+Some failures also include a stable `code` field: `NOT_FOUND` for a missing project, task, tag, view, edge, template or marker target, and `VALIDATION_ERROR` for rejected input or an invalid operation.
 
 ### MCP Transport Pattern
 
@@ -178,7 +178,7 @@ Defined in `src/tools/task-tools.ts`.
 | `create_task` | `projectId`, `title`, `description`, `priority`, `tags` | task summary |
 | `list_tasks` | optional project/status/priority/tag filters, `readyOnly?` | task summaries with `ready` and `blockedBy` |
 | `get_next_tasks` | `projectId?`, `limit?`, `includeBlocked?`, `assignee?` | ranked ready tasks with blocker details |
-| `get_task` | `projectId`, `taskId` | full task |
+| `get_task` | `projectId`, `taskId` | full task with `descriptionContent` (the markdown task file body) |
 | `update_task` | `projectId`, `taskId` plus changed fields | task summary |
 | `delete_task` | `projectId`, `taskId` | `{ deleted: true }` |
 | `batch_update_tasks` | `projectId`, `taskIds`, batch fields | `{ updatedTasks, updatedCount, notFoundIds }` |
@@ -186,6 +186,7 @@ Defined in `src/tools/task-tools.ts`.
 Notes:
 
 - `list_tasks` excludes `done` tasks by default unless `includeCompleted: true` is passed; without `projectId` it returns tasks of all projects.
+- `create_task` and `update_task` accept the markdown task file body as `description`; `get_task` returns it as `descriptionContent`.
 - `list_tasks` marks each task with `ready` (not done and nothing blocks it) and `blockedBy` (IDs of unfinished blockers computed from the project dependency views); `readyOnly: true` keeps only ready tasks.
 - `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, ranks by priority, then due date, and analyzes all active projects when `projectId` is omitted.
 - `dueDate` uses `YYYY-MM-DD`.
@@ -223,8 +224,8 @@ Defined in `src/tools/dependency-view-tools.ts`.
 | `update_dependency_view_node` | `projectId`, `viewId`, `taskId`, optional node fields | mutation summary with `changes` |
 | `batch_update_dependency_view_nodes` | `projectId`, `viewId`, `nodes[]` | mutation summary with `changes` |
 | `remove_task` | `projectId`, `viewId`, `taskId` | mutation summary with `changes` |
-| `add_dependency_view_edge` | `projectId`, `viewId`, `fromTaskId`, `toTaskId` | mutation summary with `changes` |
-| `update_dependency_view_edge` | `projectId`, `viewId`, `edgeId`, optional task endpoints | mutation summary with `changes` |
+| `add_dependency_view_edge` | `projectId`, `viewId`, `fromTaskId`, `toTaskId`, `description?` | mutation summary with `changes` |
+| `update_dependency_view_edge` | `projectId`, `viewId`, `edgeId`, optional task endpoints, `description?` | mutation summary with `changes` |
 | `remove_edge` | `projectId`, `viewId`, `edgeId` | mutation summary with `changes` |
 | `layout_dependency_view` | `projectId`, `viewId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes` |
 | `analyze_dependency_view` | `projectId`, `viewId` | dependency analysis |
@@ -283,7 +284,7 @@ Defined in `src/tools/backup-tools.ts`.
 
 Notes:
 
-- `export_backup` writes the full backup (all projects plus task description files) to a JSON file instead of returning the payload, which keeps responses small; the default location is `backups/roadmap-skill-backup-YYYY-MM-DD.json` inside the storage directory.
+- `export_backup` writes the full backup (all projects plus task description files) to a JSON file instead of returning the payload, which keeps responses small; the default location is `backups/roadmap-mcp-backup-YYYY-MM-DD.json` inside the storage directory.
 - `import_backup` writes projects by project id, so existing projects with the same id are overwritten and other projects stay untouched. Pass either a file path or the parsed backup payload.
 
 ### Workspace Tools
@@ -297,10 +298,10 @@ Defined in `src/tools/workspace-tools.ts`.
 
 Notes:
 
-- The marker file is `.roadmap-skill.json` with `{ "projectId": "proj_…" }` and lives in the user's workspace folder, not in the roadmap-skill storage.
+- The marker file is `.roadmap-mcp.json` with `{ "projectId": "proj_…" }` and lives in the user's workspace folder, not in the Roadmap-mcp storage.
 - Resolution walks up from the given path (a file path is resolved to its folder) and the nearest marker wins, so a marker in a nested subfolder overrides a marker in a parent folder.
 - `resolve_project` fails with `NOT_FOUND` when no marker exists or the referenced project is missing, and with `VALIDATION_ERROR` when the marker JSON is invalid.
-- A folder without a marker is treated as not linked: agents should not use roadmap-skill there at all, except when the user explicitly asks to create or link a project for that folder.
+- A folder without a marker is treated as not linked: agents should not use Roadmap-mcp there at all, except when the user explicitly asks to create or link a project for that folder.
 - In a linked folder the resolved project is the working scope; other projects are touched only on an explicit user request to work across projects.
 
 ### Web Workspace Tools

@@ -1,27 +1,34 @@
-# Roadmap Skill
+# Roadmap-mcp
 
-Roadmap Skill is a local-first roadmap workspace for humans and AI agents. It provides an MCP server for roadmap operations, a web workspace with Kanban and dependency graph views, and installable skills for roadmap workflows.
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It provides an MCP server for roadmap operations, a local web workspace with Kanban and dependency graph views, and installable skills for roadmap workflows. All data is stored locally as JSON and markdown files.
+
+It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiquda, maintained by Vladislav Gershuk (gershuk).
 
 ## Main Docs
 
-- [README.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/README.md): Overview, quick start, supported clients, use cases, and core features
-- [README.zh.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/README.zh.md): Chinese overview and setup guide
-- [docs/architecture.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/architecture.md): System architecture, storage model, public surfaces, and component responsibilities
-- [docs/tool-interface-standard.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/tool-interface-standard.md): Public MCP tool invocation rules, input conventions, and output contracts
-- [docs/mcp-surface.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/mcp-surface.md): Complete MCP surface: tools, resources, resource templates, and prompts
-- [docs/future-features.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/docs/future-features.md): Parked ideas that are not implemented yet, starting with milestones
-- [AGENTS.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/AGENTS.md): Development conventions, commands, testing, and release workflow
-- [CHANGELOG.md](https://raw.githubusercontent.com/shiquda/roadmap-skill/main/CHANGELOG.md): Version history and recent changes
+- [README.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/README.md): What the project is, goals, features, and an installation summary
+- [docs/installation.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/installation.md): Install options and MCP client configurations
+- [docs/architecture.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/architecture.md): Architecture, layers, data model, storage layout, packaging
+- [docs/mcp-surface.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/mcp-surface.md): Complete MCP surface: tools, resources, resource templates, and prompts
+- [docs/tool-interface-standard.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/tool-interface-standard.md): Tool invocation rules, input conventions, and result contracts
+- [docs/web-workspace.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/web-workspace.md): Web server HTTP API and web UI features
+- [docs/future-features.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/future-features.md): Parked ideas that are not implemented yet, starting with milestones
+- [docs/claude-skill-verification.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/claude-skill-verification.md): End-to-end skill verification with Claude Code
+- [AGENTS.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/AGENTS.md): Development conventions, commands, testing, and release workflow
+- [CHANGELOG.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/CHANGELOG.md): Version history and recent changes
 
 ## Important Facts
 
-- local-first JSON storage
-- MCP server for AI agents
-- Kanban and Graph View workspace
+- local-first JSON and markdown storage under `~/.roadmap-mcp`
+- MCP server: 48 tools, static and per-project resources plus 10 resource templates, 9 prompts
+- web workspace: Kanban board and Graph view with live updates over SSE
+- task descriptions are markdown task files with a fixed section template
+- dependencies live in dependency views and never cross projects
 - supports Claude Code, Codex, Cursor, OpenCode, VS Code, and other MCP-compatible clients
 - open source under the MIT License
 
 ## Canonical Links
 
-- GitHub: https://github.com/shiquda/roadmap-skill
-- npm: https://www.npmjs.com/package/roadmap-skill
+- GitHub: https://github.com/gershuk/Roadmap-mcp
+- npm: https://www.npmjs.com/package/roadmap-mcp
+- Upstream project (this repository is a fork): https://github.com/shiquda/roadmap-skill

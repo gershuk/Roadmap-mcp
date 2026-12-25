@@ -1,430 +1,114 @@
-# Roadmap Skill
+# Roadmap-mcp
 
-<p align="center">
-  <img src="./imgs/roadmap-skill-web.png" alt="Roadmap Skill web workspace with kanban and graph views" width="900">
-</p>
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It exposes a Model Context Protocol (MCP) server for roadmap operations and a local web workspace with Kanban and dependency graph views over the same local JSON storage.
 
-<p align="center">
-  <sub>The local planning workspace: status in Kanban, execution order in Graph View.</sub>
-</p>
+It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [shiquda](https://github.com/shiquda), maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk), and keeps the original MIT license.
 
-<p align="center">
-  <strong>Shared roadmap for humans and AI Agents</strong><br>
-  Visual kanban and graph views for you. MCP server for Agents. Local-first.
-</p>
+## Goals
 
-<p align="center">
-  <a href="README.zh.md">简体中文</a> | English
-</p>
+- One roadmap state for the human and the agent: an agent edits it through MCP tools, the human reviews and edits it in the browser, and both see the same data.
+- Local-first by design: plain JSON and markdown files in the user directory, with no accounts, no hosted sync and no remote database.
+- Dependency-aware planning: tasks are atomic units of work, and ordering lives in explicit planning graphs with described edges.
+- A precise public MCP surface: tools, resources and prompts with documented contracts.
+- No client lock-in: any MCP-compatible client works, and the web workspace works without any client.
 
-<p align="center">
-  <a href="https://www.npmjs.com/package/roadmap-skill"><img src="https://img.shields.io/npm/v/roadmap-skill" alt="npm version"></a>
-  <a href="https://github.com/shiquda/roadmap-skill/blob/main/LICENSE"><img src="https://img.shields.io/github/license/shiquda/roadmap-skill" alt="License"></a>
-  <a href="https://www.npmjs.com/package/roadmap-skill"><img src="https://img.shields.io/npm/dm/roadmap-skill" alt="npm downloads"></a>
-</p>
+## What It Does
 
-<p align="center">
-  <a href="https://insiders.vscode.dev/redirect/mcp/install?name=roadmap&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22roadmap-skill%22%5D%7D"><img src="https://img.shields.io/badge/VS_Code-Install%20MCP%20Server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code"></a>
-  <a href="https://insiders.vscode.dev/redirect/mcp/install?name=roadmap&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22roadmap-skill%22%5D%7D&quality=insiders"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install%20MCP%20Server-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a>
-</p>
+- Manages projects, tasks, tags, dependency views (planning graphs), project templates and task templates.
+- Stores every task description as a markdown task file built from a fixed template (Goal, Context, Scope, Acceptance criteria, Implementation notes, Risks, Verification).
+- Computes task readiness from the planning graphs: `ready`, `blockedBy`, and a prioritized next-task ranking.
+- Builds planning views: node placement, described dependency edges, automatic layered layout in horizontal or vertical direction, and structural analysis (topological order, layers, ready/blocked tasks, roots, leaves, isolated tasks).
+- Ships built-in and user templates for whole projects and for single task bodies.
+- Exports and imports full backups of all projects and task files.
+- Binds a workspace folder to one project through a `.roadmap-mcp.json` marker, with nested-folder resolution.
+- Serves a local web workspace with a Kanban board and a graph canvas that update live when the agent changes data.
+- Provides MCP resources for read models and MCP prompts for recurring workflows.
+- Ships an agent skill pack in the repository (`skills/`).
 
-AI-readable docs: [`llms.txt`](./llms.txt) · [`llms-full.txt`](./llms-full.txt) · [`Architecture`](./docs/architecture.md) · [`Tool Interface Standard`](./docs/tool-interface-standard.md) · [`MCP Surface`](./docs/mcp-surface.md)
+## Features
 
----
+### MCP server
 
-## What Makes It Different
-
-**Shared context** — Chat with your Agent to plan tasks, or edit directly in the Kanban — both stay in sync. Your Agent always sees the latest state.
-
-**Agent-native** — Built as an MCP server. Your AI can create, update, and query tasks directly in conversation.
-
-**Visual workspace** — Open `localhost:7860` when you feel like it, or ask your Agent to open it with `open_web_interface`. Kanban for status, Graph View for sequencing. Or just stay in chat. All three work.
-
-**Local-first** — Your data lives on your machine. No accounts, no cloud sync, no vendor lock-in.
-
----
-
-## New in v0.3.0: Graph View
-
-Graph View is one of the headline features in `v0.3.0`.
-
-<p align="center">
-  <img src="./imgs/roadmap-graph.png" alt="Roadmap Skill graph view for dependency planning" width="900">
-</p>
-
-<p align="center">
-  <sub>Graph View turns roadmap tasks into a dependency map, so you can inspect order, blockers, and ready work at a glance.</sub>
-</p>
-
-Kanban is great for tracking status. Graph View is for understanding execution order.
-
-It helps you and your Agent answer questions like:
-
-- What has to happen first?
-- Which tasks are ready right now?
-- What is blocked by unfinished work?
-- Which dependency should be added, reversed, or removed?
-
-Instead of treating roadmap tasks as a flat list, Graph View turns them into a visual dependency map with node connections, ready/done states, detailed task cards, and export support. It is designed for planning sessions where sequencing matters just as much as status.
-
-If you are using Roadmap Skill as an MCP workspace, this is the view that makes agent-assisted planning feel concrete: your Agent can build and update dependency graphs in chat, and you can immediately inspect the structure visually in the web UI.
-
----
-
-## Quick Start (Zero Config)
-
-```bash
-# Integrate with your AI assistant (MCP config below)
-```
-
-<details>
-<summary><b>View platform configurations</b></summary>
-
-<details>
-<summary><b>Claude Code</b></summary>
-
-```bash
-claude mcp add roadmap "npx -y roadmap-skill"
-```
-
-</details>
-
-<details>
-<summary><b>Claude Desktop</b></summary>
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Copilot</b></summary>
-
-```bash
-/mcp add
-```
-
-Or edit `~/.copilot/mcp-config.json`:
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "type": "local",
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Cursor</b></summary>
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>JetBrains (via Cline)</b></summary>
-
-Install Cline plugin, then add to `cline_mcp_settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Roo Code</b></summary>
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Opencode</b></summary>
-
-Edit `~/.config/opencode/opencode.json`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "roadmap": {
-      "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "roadmap-skill"
-      ],
-      "enabled": true
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Trae</b></summary>
-
-Go to `Settings` -> `MCP` -> `Add new MCP Server`:
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>VS Code</b></summary>
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "roadmap": {
-        "command": "npx",
-        "args": ["-y", "roadmap-skill"]
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Windsurf</b></summary>
-
-Follow Windsurf MCP documentation and use:
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-skill"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Zed</b></summary>
-
-```json
-{
-  "context_servers": {
-    "roadmap": {
-      "command": {
-        "path": "npx",
-        "args": ["-y", "roadmap-skill"]
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Codex CLI / Codex IDE</b></summary>
-
-**One-liner (recommended):**
-
-```bash
-codex mcp add roadmap -- npx -y roadmap-skill
-```
-
-**Manual config** — edit `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.roadmap]
-command = "npx"
-args = ["-y", "roadmap-skill"]
-```
-
-> **Windows**: No `cmd /c` wrapper needed — Codex handles the subprocess directly.
-
-> **Server name**: Must match `^[a-zA-Z0-9_-]+$`. Names with spaces or parentheses are rejected.
-
-> **Note**: Both Codex CLI and the Codex VSCode extension share the same `~/.codex/config.toml`. A syntax error breaks both.
-
-</details>
-
-</details>
-
-<br>
-
-After setup, simply tell your AI:
-
-> "Create a website redesign project with tasks for homepage, about page, and contact form"
-
-The AI will immediately create the project and tasks, saving them to local storage. You can open <http://localhost:7860> anytime to view the visual Kanban board.
-
----
-
-## Agent Skills
-
-This repository includes installable skills under `skills/`, distributed through the git repository rather than the published npm package.
-
-Available skills:
-
-- `skills/roadmap/` - lightweight background and routing for roadmap-skill
-- `skills/roadmap-task-flow/` - capture, enrich, tag, and prioritize roadmap tasks
-- `skills/roadmap-planning-views/` - build focused planning graphs from task subsets
-- `skills/roadmap-templates/` - start projects from templates and manage project and task templates
-- `skills/roadmap-web-visualization/` - open and use the local roadmap web workspace
-
-Recommended installation pattern for skill-aware tools:
-
-```bash
-# install from the git repository when the installer supports repo sources
-npx skills add shiquda/roadmap-skill
-```
-
-These skills are still in beta. If you run into issues or have suggestions, feedback is very welcome.
-
----
-
-## MCP Surface
-
-The MCP server exposes one consistent surface to every client (Cline, Claude Code, Cursor, VS Code and others), so the same project state is available through tools, resources and prompts:
-
-| Surface | What it gives you |
+| Surface | Content |
 | --- | --- |
-| **Tools** | 48 tools for projects, tasks, tags, dependency views, project templates, task templates, the web workspace, backups and workspace markers |
-| **Resources** | Read-only `roadmap://` documents: `roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`, plus per-project resources for details, tasks, progress, dependency views and a single dependency view, also offered as resource templates |
-| **Prompts** | Curated workflows: `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui` |
+| Tools | 48 tools: projects (5), tasks (7), tags (5), dependency views (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2) |
+| Resources | Static (`roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`), per-project and per-view resources, and 10 URI templates, including the task markdown file and task metadata with dependency references |
+| Prompts | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui` |
 
-Full details: [`docs/mcp-surface.md`](./docs/mcp-surface.md).
+Tool highlights:
 
----
+- `list_tasks` marks every task with `ready` and `blockedBy` and filters by project, status, priority, tags, assignee and due dates.
+- `get_next_tasks` ranks ready work by priority and due date and reports the blockers of skipped tasks.
+- `analyze_dependency_view` returns topological order, layers, ready and blocked tasks, roots, leaves and isolated tasks.
+- `layout_dependency_view` persists an automatic layered layout.
+- `export_backup` and `import_backup` move full data snapshots.
+- `resolve_project` and `link_workspace` manage the workspace marker.
+- Most tools return compact summaries by default and full objects with `verbose: true`.
 
-## Who Is This For?
+### Web workspace
 
-Solo developers, AI power users, and vibe coders who want their Agent to be a real collaborator — not just a code generator.
+- Kanban: `todo`, `in-progress`, `review`, `done` columns with drag and drop, quick create per column, compact and detailed cards.
+- Graph view: canvas with nodes and edges per planning view, described edges, on-node status and priority controls, "+ Next" successor creation, readiness badges (Ready / Waiting / Completed).
+- Graph toolbar: add task (new from template or form, or an existing project task), automatic layout with a direction menu, export PNG, fullscreen, canvas lock (read-only), zoom and fit view.
+- Filtering: status, tags, assignee and free-text search over titles, task goals and assignees; `Ctrl+F` / `Cmd+F` focuses search.
+- Live sync: SSE stream of project changes with a polling fallback, shown in the header as Live / Polling / Connecting.
+- Tags: tag manager with colors and task counts, plus inline tag creation in task dialogs.
+- Templates: browse built-in and user project templates, apply them, save the current project as a template, delete user templates.
+- Backups: export and import from the sidebar or by dropping a JSON backup file on the workspace.
+- Persisted UI state in localStorage (selected project, view preferences, collapsed panels, layout direction).
 
----
+Details: [`docs/web-workspace.md`](./docs/web-workspace.md).
 
-## Typical Use Cases
+### Agent skills
 
-### 1. Capture Ideas Without Breaking Flow
+`skills/roadmap/`, `skills/roadmap-task-flow/`, `skills/roadmap-planning-views/`, `skills/roadmap-templates/`, `skills/roadmap-web-visualization/`. They are distributed through the git repository and are not part of the npm package; install them with `npx skills add gershuk/Roadmap-mcp`.
 
-Mid-session, something pops into your head:
+## Installation
 
-> "Note this down: switch the auth module to JWT + refresh token rotation"
+Requires Node.js >= 20.
 
-Use `/quick-capture` or just say "help me note this down" — your Agent turns it into a task, saves it locally, and you keep going. No context switch, no forgotten ideas.
+```bash
+# run without installing
+npx -y roadmap-mcp
 
-### 2. Let Agent Help You Prioritize
+# or install globally (provides the roadmap-mcp and roadmap-mcp-web binaries)
+npm install -g roadmap-mcp
+```
 
-> "This month's OKR is finishing the user system refactor — can you list the related tasks and figure out which ones should come first?"
+Generic MCP client configuration:
 
-Use `/auto-prioritize` to let your Agent analyze the current project state and reorder task priorities accordingly.
+```json
+{
+  "mcpServers": {
+    "roadmap": {
+      "command": "npx",
+      "args": ["-y", "roadmap-mcp"]
+    }
+  }
+}
+```
 
-### 3. Let Agent Recommend What to Do Next
+Per-client configurations (Claude Code, Claude Desktop, Copilot, Cursor, Cline / JetBrains, Roo Code, OpenCode, Trae, VS Code, Windsurf, Zed, Codex) and local-repository installation are described in [`docs/installation.md`](./docs/installation.md).
 
-> "What's left on the current project? Any high-priority tasks I haven't touched yet?"
+Local web workspace: `roadmap-mcp-web 7860` or the MCP tool `open_web_interface`, then open <http://localhost:7860>. The default port is 7860; `0` picks a free port.
 
-Or use `/suggest-tasks` — your Agent recommends the next actions based on current progress and priorities.
+## Documentation
 
-No tab switching. No copy-pasting. Just ask
----
-
-## Core Features
-
-| Feature | Description |
-|--------|-------------|
-| **Kanban View** | Four columns: Todo, In Progress, Review, Done |
-| **Graph View** | Visual dependency map for sequencing work, spotting blockers, and reviewing execution order |
-| **Ready / Blocked Signals** | Quickly see which tasks are ready now and which ones still depend on unfinished work |
-| **Dependency Editing** | Add, reverse, and remove task dependencies directly from the planning graph |
-| **Graph Export** | Export dependency graphs as images for sharing, review, or release planning |
-| **Drag and Drop** | Drag tasks to update status, WYSIWYG |
-| **Quick Create** | Click "+" button on any column to instantly add tasks |
-| **Dual View** | Compact mode for overview, detailed mode for full info |
-| **Smart Search** | Quick task search across all projects, keyword filtering |
-
----
-
-## Supported Platforms
-
-- ✅ **Claude Code, Codex, OpenCode** — Command-line AI assistants
-- ✅ **Cursor, VS Code** — AI-powered IDEs
-- ✅ **Any MCP Client** — Standard MCP protocol support
-
----
+- [`docs/architecture.md`](./docs/architecture.md) — architecture, layers, data model, storage layout, packaging
+- [`docs/mcp-surface.md`](./docs/mcp-surface.md) — complete MCP surface: tools, resources, resource templates, prompts
+- [`docs/tool-interface-standard.md`](./docs/tool-interface-standard.md) — tool invocation rules and result contracts
+- [`docs/web-workspace.md`](./docs/web-workspace.md) — web server HTTP API and web UI features
+- [`docs/installation.md`](./docs/installation.md) — installation and per-client configuration
+- [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
+- [`docs/claude-skill-verification.md`](./docs/claude-skill-verification.md) — end-to-end skill verification script
+- [`AGENTS.md`](./AGENTS.md) — development conventions, commands, release workflow
+- [`CHANGELOG.md`](./CHANGELOG.md) — version history
+- [`llms.txt`](./llms.txt) and [`llms-full.txt`](./llms-full.txt) — AI-readable project index
 
 ## Data Storage
 
-Roadmap Skill uses **pure local JSON file storage**. All data is saved in your user directory:
-
-| Platform | Storage Path |
-|---------|-------------|
-| Windows | `%USERPROFILE%\.roadmap-skill` |
-| macOS | `~/.roadmap-skill/` |
-| Linux | `~/.roadmap-skill/` |
-
-You can export or import backup files from the web interface.
-
----
+All data is stored as local files in the user directory: project JSON files and task markdown files under `~/.roadmap-mcp/projects/`, user project templates under `~/.roadmap-mcp/templates/` and user task templates under `~/.roadmap-mcp/task-templates/`. A folder is linked to a project by a `.roadmap-mcp.json` marker in that folder or in one of its parents.
 
 ## License
 
-MIT © [shiquda](https://github.com/shiquda)
-
----
-
-<p align="center">
-  <strong>If this project helps you, please consider giving it a star!</strong>
-</p>
+MIT. The original [Roadmap Skill](https://github.com/shiquda/roadmap-skill) is © [shiquda](https://github.com/shiquda); this fork is maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk). See [LICENSE](./LICENSE).

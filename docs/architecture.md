@@ -1,160 +1,256 @@
 # Architecture
 
-`roadmap-skill` is a local-first roadmap workspace built around three public surfaces:
+Roadmap-mcp is a local-first roadmap workspace built around three public surfaces:
 
-- an MCP server for structured roadmap operations
-- a local web workspace for visual planning
-- a skill pack for agent-oriented workflows
+- an MCP server for structured roadmap operations (`roadmap-mcp`)
+- a local web workspace for visual planning (`roadmap-mcp-web`, or the `open_web_interface` tool)
+- an agent skill pack in the repository under `skills/`
 
-This document is the canonical high-level architecture reference for agents and contributors.
+This document is the reference for the system architecture, data model, storage layout and packaging. Related documents: [`mcp-surface.md`](./mcp-surface.md), [`tool-interface-standard.md`](./tool-interface-standard.md), [`web-workspace.md`](./web-workspace.md), [`installation.md`](./installation.md).
 
-## System Overview
+## Design Constraints
 
-The repository is organized around a local planning loop:
+1. **Local-first.** Data lives in the user directory as JSON and markdown files. There are no accounts, no hosted sync and no remote database.
+2. **One shared state.** The MCP server and the web server read and write the same storage directory, so a change made in chat is visible in the browser and a change made in the browser is visible to the agent.
+3. **Tasks are files.** Every task description is a markdown file with a fixed section template; the task record keeps only metadata and a short summary derived from the file.
+4. **Dependencies live in planning graphs.** A dependency is an edge inside a dependency view of one project, never a field on a task, and edges never cross projects.
+5. **A stable, documented public surface.** The MCP tools, resources and prompts registered in `src/server.ts` plus the local web workspace are the contract; storage and service internals are implementation details.
 
-1. An MCP client calls a public tool exposed by the server.
-2. The server validates input and dispatches the request to a tool implementation.
-3. Services and storage mutate or read JSON-backed project data.
-4. The web workspace reads the same local state through HTTP endpoints.
-5. Skills document higher-level workflows that compose the MCP surface.
+## Repository Layout
 
-Because the MCP server and the web workspace share the same local data model, a change made in chat can be reviewed visually, and a change made in the UI can be reused by an agent in later calls.
+```
+Roadmap-mcp/
+├── src/
+│   ├── index.ts                       # process entry: normalizes stdio, starts the MCP server
+│   ├── server.ts                      # MCP server: tool/resource/prompt registration and handlers
+│   ├── models/index.ts                # public entities, enums and input types
+│   ├── tools/                         # public MCP tool definitions (9 categories, 48 tools)
+│   ├── resources/                     # static resources, resource templates, read handlers
+│   ├── prompts/                       # MCP prompts
+│   ├── services/                      # domain logic: tasks, tags, dependency views, templates, layout
+│   ├── storage/                       # project JSON storage, task markdown files, task templates
+│   ├── web/server.ts                  # local HTTP server: REST API, SSE feed, static web app
+│   ├── web/change-feed.ts             # storage watcher broadcasting project change events
+│   ├── web/app/                       # React web app (Kanban, Graph view, modals)
+│   └── utils/                         # path and file helpers
+├── templates/                         # built-in project templates and task templates
+├── skills/                            # agent skill pack (not shipped in the npm package)
+├── scripts/verify-claude-roadmap-mcp.mjs  # end-to-end verification with Claude Code
+├── tests/unit/                        # Vitest unit tests
+├── docs/                              # architecture, MCP surface, web workspace, installation
+└── .github/workflows/ci.yml           # tests on push, npm publish on version tags
+```
 
-## Main Components
+## Layers
 
-### MCP Server
+### MCP server
 
-- Entry point: `src/server.ts`
-- Tool exports: `src/tools/index.ts`
-- Resources: `src/resources/`
-- Prompts: `src/prompts/`
+- Entry point: `src/server.ts`; process entry: `src/index.ts`.
+- Capabilities registered: `tools`, `resources`, `prompts`.
+- `allTools` is the single list of public tools (48 entries) and `toolMap` resolves `tools/call` by name.
+- Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `tools/list` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
+- `tools/call` serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
+- `resources/list` is computed per request: static resources plus concrete entries for every existing project, dependency view, project template and task template. `resources/templates/list` returns the fixed URI template list.
+- `prompts/list` and `prompts/get` return the curated workflows from `src/prompts/`.
+- Startup calls `storage.migrateTaskDescriptions()` before connecting the transport, so legacy inline descriptions become markdown task files. Logs go to stderr to keep the stdio transport clean.
 
-The MCP server registers the public tool list in `src/server.ts` and exposes:
+### Tool layer
 
-- tools for project, task, tag, dependency view, project template, task template, and web workspace operations
-- resources for reading structured roadmap data (static, per-project and per-dependency-view, plus URI templates)
-- prompts for common roadmap workflows (task flow, planning views, templates, web workspace)
+Public tools live in `src/tools/`; each module exports tool objects with `name`, `description`, `inputSchema` (or `parameters`) and `execute`.
 
-The server converts each tool schema into MCP-compatible JSON schema and serializes each tool result as JSON text in the MCP response.
+| Module | Tools | Responsibility |
+| --- | --- | --- |
+| `project-tools.ts` | 5 | project CRUD with summary and verbose read modes |
+| `task-tools.ts` | 6 | task CRUD and `batch_update_tasks` |
+| `next-task-tools.ts` | 1 | `get_next_tasks`: dependency-aware ranking across one project or all active projects |
+| `tag-tools.ts` | 5 | tag CRUD and `get_tasks_by_tag` |
+| `dependency-view-tools.ts` | 14 | planning graphs: CRUD, nodes, edges, layout, analysis |
+| `template-tools.ts` | 5 | project template listing, inspection, apply, save, delete |
+| `task-template-tools.ts` | 6 | task template listing, inspection, create, save from task, delete, create task from template |
+| `web-tools.ts` | 2 | `open_web_interface`, `close_web_interface` (process-level HTTP server lifecycle) |
+| `backup-tools.ts` | 2 | `export_backup`, `import_backup` |
+| `workspace-tools.ts` | 2 | `resolve_project`, `link_workspace` and the `.roadmap-mcp.json` marker helpers |
 
-### Tool Layer
+Readiness is computed from dependency views: for a task, the unfinished tasks that point at it with an edge in any view of the same project are its blockers. `list_tasks` adds `ready` and `blockedBy` to every returned task, and `get_next_tasks` uses the same rule to skip blocked work and to attach blocker details (`id`, `title`, `status`, `viewId`, `viewName`, edge `description`) to the entries it skips.
 
-Public MCP tools live under `src/tools/`.
+### Service layer
 
-Current public categories are:
+Services in `src/services/` contain the domain logic beyond schema validation, return a uniform `ServiceResult` (`{ success: true, data }` or `{ success: false, error, code }` with `NOT_FOUND` / `VALIDATION_ERROR`) and take the shared `storage` instance.
 
-- project tools
-- task tools
-- tag tools
-- dependency view tools
-- project template tools
-- task template tools
-- web workspace tools
+| Service | Responsibility |
+| --- | --- |
+| `TaskService` | create, get, update, delete, list, batchUpdate; writes task markdown files and refreshes the derived summary |
+| `TagService` | tag CRUD, deterministic color generation, cascade cleanup of tag references on delete, `getTasksByTag` |
+| `DependencyViewService` | view CRUD, node add/update/batch update/remove, edge add/update/remove, revision bumps on every mutation, structural analysis, project isolation checks |
+| `dependency-view-layout.ts` | ELK layered layout (horizontal `RIGHT` or vertical `DOWN`), default node box 276×144, returned as node coordinates |
+| `ProjectTemplateService` | built-in and user project templates: list, get, apply (new project or add to existing), save from project, delete |
+| `TaskTemplateService` | built-in and user task templates: list, get, save, delete, create task from template |
 
-The full tool, resource and prompt inventory is listed in `docs/mcp-surface.md`.
+Mutation results for dependency views carry a compact `changes` summary; `verbose: true` returns the raw view with node coordinates and edge internals.
 
-### Service Layer
+### Storage layer
 
-- Services: `src/services/`
+- `src/storage/index.ts` — `ProjectStorage` (exported as the shared `storage` instance).
+- `src/storage/task-files.ts` — task markdown files: template, normalization, Goal extraction, 160-character summary, path safety checks.
+- `src/storage/task-templates.ts` — built-in and user task template discovery and persistence.
+- `src/utils/path-helpers.ts` — storage, user template and built-in template directory resolution.
+- `src/utils/file-helpers.ts` — JSON read/write; writes are atomic (temporary file plus rename).
 
-The service layer contains domain logic for tasks, tags, and dependency views. It is responsible for validation beyond schema shape, mutation semantics, and agent-friendly read models for dependency views.
+`ProjectStorage` operations: `createProject`, `readProject`, `updateProject`, `deleteProject`, `listProjects`, `searchTasks`, `readTaskDescription`, `migrateTaskDescriptions`, `exportAllData`, `importAllData`, `getStorageDir`.
 
-### Storage Layer
+### Web server and web app
 
-- Storage implementation: `src/storage/index.ts`
-- Path helpers: `src/utils/path-helpers.ts`
+The local workspace is a small Express server plus a React single-page app. The server exposes the REST API, an SSE change feed and the built web app; the app renders the Kanban board and the graph canvas. Both are documented in [`web-workspace.md`](./web-workspace.md).
 
-Roadmap data is stored as local JSON files in the user's home directory.
+The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage directory, fingerprints project JSON files, debounces per project and broadcasts `project-changed` events; it falls back to directory polling when `fs.watch` is unavailable.
 
-Default storage locations:
+### Templates
 
-- Windows: `%USERPROFILE%\\.roadmap-skill`
-- macOS: `~/.roadmap-skill/`
-- Linux: `~/.roadmap-skill/`
+- Built-in project templates: `templates/ai-project.json`, `templates/mobile-app.json`, `templates/web-app.json`.
+- Built-in task templates: `templates/task-templates/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
+- User templates live in the storage tree and never override built-in names.
 
-This local-first storage model is a core product constraint. The project does not require accounts, hosted sync, or a remote database.
+### Skills and scripts
 
-### Web Workspace
+- `skills/` contains five skills that describe workflows on top of the MCP surface: `roadmap` (routing and the linked-workspace rule), `roadmap-task-flow`, `roadmap-planning-views`, `roadmap-templates`, `roadmap-web-visualization`.
+- `scripts/verify-claude-roadmap-mcp.mjs` runs an end-to-end scenario through a real Claude Code instance; see [`claude-skill-verification.md`](./claude-skill-verification.md).
 
-- Web server: `src/web/server.ts`
-- App entry: `src/web/app/App.tsx`
+## Data Model
 
-The web workspace exposes the same roadmap state through a browser interface. The main user-facing modes are:
+Core entities are defined in `src/models/index.ts` and stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `dependencyViews`.
 
-- Kanban view for task status
-- Graph View for dependency planning and sequencing
+| Entity | Key fields |
+| --- | --- |
+| `Project` | `id`, `name`, `description`, `projectType`, `status`, `startDate`, `targetDate`, `createdAt`, `updatedAt` |
+| `Task` | `id`, `projectId`, `title`, `description` (path of the markdown file), `summary` (derived from the file Goal), `status`, `priority`, `tags` (tag IDs), `dueDate`, `assignee`, timestamps, `completedAt` |
+| `Tag` | `id`, `name`, `color`, `description`, `createdAt` |
+| `DependencyView` | `id`, `projectId`, `name`, `description`, `dimension`, `revision`, `nodes`, `edges`, timestamps |
+| `DependencyViewNode` | `taskId`, `x`, `y`, `collapsed`, `note` |
+| `DependencyViewEdge` | `id`, `fromTaskId`, `toTaskId`, `kind` (`hard`), `description`, `createdAt` |
+| `DependencyViewAnalysis` | `viewId`, `revision`, `topologicalOrder`, `layers`, `readyTaskIds`, `blockedTaskIds`, `roots`, `leaves`, `isolatedTaskIds` |
 
-The MCP tool `open_web_interface` starts the local web server and opens the workspace in a browser. The workspace is intended for visual inspection and editing, not as a separate hosted SaaS deployment.
+Relationships:
 
-### Skill Pack
+- a project owns its tasks, tags and dependency views;
+- a task belongs to exactly one project and references tags by ID;
+- a dependency view belongs to one project and references its tasks by ID;
+- an edge connects two tasks of the same view; the edge `description` explains why the dependency exists;
+- views never expose or accept foreign tasks.
 
-- Skills root: `skills/`
+Enums: project types `roadmap`, `skill-tree`, `kanban`; project statuses `active`, `completed`, `archived`; task statuses `todo`, `in-progress`, `review`, `done`; task priorities `low`, `medium`, `high`, `critical`; batch tag operations `add`, `remove`, `replace`. Dates are ISO 8601 strings; date-only values use `YYYY-MM-DD`.
 
-The repository also ships installable skills that help agent frameworks use the MCP surface more effectively. These skill docs are workflow-oriented, while the MCP tools remain the canonical execution surface.
+### Task file template
 
-The skills are distributed through the Git repository under `skills/`. As noted in `README.md`, they are not part of the published npm package.
+Task descriptions are markdown files with these sections:
+
+```markdown
+# <Task title>
+
+## Goal
+## Context
+## Scope
+### In scope
+### Out of scope
+## Acceptance criteria
+## Implementation notes
+## Risks and open questions
+## Verification
+```
+
+A plain string without `##` headings is wrapped into a file with a `Goal` section. The Goal section (truncated to 160 characters) becomes the task `summary`, which is what Kanban cards and graph nodes display.
+
+## Storage Layout
+
+```
+~/.roadmap-mcp/
+├── projects/
+│   ├── <projectId>.json              # ProjectData: project, tasks, tags, dependency views
+│   ├── <projectId>/
+│   │   └── <taskId>.md               # task description file
+│   └── backups/
+│       └── roadmap-mcp-backup-YYYY-MM-DD.json
+├── templates/
+│   └── <templateName>.json           # user project templates
+└── task-templates/
+    └── <templateName>.json           # user task templates
+```
+
+- The storage directory is selected by `getStorageDir()` and resolves to `~/.roadmap-mcp/projects`.
+- Task JSON files are written atomically; the web change feed ignores temporary dot-prefixed files.
+- A workspace folder is linked to a project by `.roadmap-mcp.json` (`{ "projectId": "proj_…" }`), stored in the user's folder, not in the storage tree. Resolution walks up from the given path and the nearest marker wins, so a marker in a nested folder overrides a parent marker.
+
+## Request Flows
+
+### MCP tool call
+
+1. Client sends `tools/call` with a tool name and arguments.
+2. `src/server.ts` resolves the tool in `toolMap` and calls `execute`.
+3. The tool validates input, delegates to a service (or to storage for simple reads) and maps the result to a summary or verbose payload.
+4. The service reads or mutates `ProjectData` and, for task mutations, the task markdown file.
+5. The result is serialized as JSON text in the MCP response.
+
+### MCP resource read
+
+1. Client reads a `roadmap://` URI.
+2. `handleResourceRequest` matches the URI and builds a read model from storage: project details, tasks by status, `tasks-full` with markdown bodies, progress statistics, dependency views, single view, task file, task metadata, template details.
+3. Task markdown files are returned as `text/markdown`; everything else as `application/json`.
+
+### Web request and live update
+
+1. The browser calls `/api/...` on the local server.
+2. The server reads or mutates the same storage through storage/services.
+3. When an agent changes data, the change feed detects the modified project file and emits `project-changed` over `/api/events` (SSE).
+4. The app refetches projects, tasks, tags and dependency views for the selected project; when SSE is unavailable it polls every five seconds instead.
+
+### Workspace resolution
+
+1. An agent calls `resolve_project` with a folder.
+2. The tool walks up to the nearest `.roadmap-mcp.json`, loads the project and returns a summary.
+3. Without a marker the folder counts as not linked; `link_workspace` writes or replaces the marker.
 
 ## Public Surface vs Internal Implementation
 
-Stable public surfaces are:
+Stable public contract:
 
-- MCP tools registered in `src/server.ts`
-- MCP resources registered in `src/server.ts`
-- MCP prompts registered in `src/server.ts`
-- the local web workspace opened through `open_web_interface`
+- MCP tools, resources and prompts registered in `src/server.ts`
+- the local web workspace and its HTTP API
+- the storage locations, the `.roadmap-mcp.json` marker and the `roadmap://` URI scheme
 
-Internal implementation details include:
+Internal implementation:
 
 - storage internals under `src/storage/`
 - domain logic under `src/services/`
-- internal helper modules that are not exported through `src/server.ts`
+- helper modules and web app components that are not part of the MCP surface
 
-Agents and external integrators should treat the public surface as the stable contract, and the internal modules as implementation details that may evolve.
+## Build and Packaging
 
-## Public Data Model
+- `npm run build` runs `tsup` (two bundles) and then `vite build`.
+- `tsup` bundles `src/index.ts` into `dist/index.js` and `src/web/server.ts` into `dist/web/server.js` (ESM, `es2022` target, sourcemaps, `#!/usr/bin/env node` banner, `express` kept external in the web bundle).
+- `vite build` builds the React app from `src/web/app` into `dist/web/app`.
+- Published package contents (npm `files`): `dist/`, `templates/`, `README.md`, `LICENSE`, `CHANGELOG.md`; binaries `roadmap-mcp` and `roadmap-mcp-web`.
+- `skills/` and `scripts/` are distributed through git only.
+- CI (`.github/workflows/ci.yml`): typecheck, unit tests and build on Node 20.x and 22.x for pushes and pull requests; on a `v*` tag the publish job builds the project and publishes to npm with provenance.
 
-Core entities live in `src/models/index.ts`.
+## Testing
 
-Main public entities:
+Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, dependency view layout and isolation, graph node fields, next-task ranking, backups, workspace markers, MCP surface registration, web server, web stdio and web tools. `npm run typecheck` and `npm run test:unit` are the required pre-commit checks.
 
-- `Project`
-- `Task`
-- `Tag`
-- `DependencyView`
+## Extending
 
-Relationship summary:
-
-- a project owns tasks, tags and dependency views
-- a task belongs to exactly one project
-- a task stores tag references by tag ID
-- a dependency view belongs to one project and references tasks by task ID
-- dependency edges connect two task IDs inside a dependency view
-
-Planned but not implemented yet: milestones are described in `docs/future-features.md`.
-
-## Interaction Model
-
-The recommended interaction model is:
-
-1. discover projects and tasks through MCP tools
-2. mutate roadmap state through MCP tools
-3. inspect Kanban or Graph View in the web workspace when visual confirmation helps
-4. use skills and prompts to accelerate recurring workflows
-
-This is why the project is described as a shared workspace for humans and agents, rather than as a standalone task board.
-
-## Tool Contract Reference
-
-For concrete tool input and output rules, see `docs/tool-interface-standard.md`. For the complete list of tools, resources, resource templates and prompts, see `docs/mcp-surface.md`.
+- **New tool:** add a module in `src/tools/`, export it from `src/tools/index.ts`, register it in `allTools` in `src/server.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
+- **New resource:** add the URI template and handler in `src/resources/project-resources.ts`, include it in `getAllResources` when it is enumerable, document it in `docs/mcp-surface.md`.
+- **New prompt:** add it to `projectPrompts` and `getPromptByName` in `src/prompts/project-prompts.ts`, document it in `docs/mcp-surface.md`.
+- **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
+- **New built-in template:** add a JSON file under `templates/` or `templates/task-templates/`; built-in names stay reserved.
 
 ## Canonical Entry Points
 
-Agents should prioritize these files when grounding on the repository:
-
 - `README.md`
-- `llms.txt`
-- `docs/architecture.md`
-- `docs/tool-interface-standard.md`
+- `llms.txt` and `llms-full.txt`
+- `docs/architecture.md` (this document)
 - `docs/mcp-surface.md`
+- `docs/tool-interface-standard.md`
+- `docs/web-workspace.md`
+- `docs/installation.md`
 - `docs/future-features.md`
 - `AGENTS.md`
