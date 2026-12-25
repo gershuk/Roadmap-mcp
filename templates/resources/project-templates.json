@@ -1,0 +1,9 @@
+{
+  "id": "project-templates",
+  "kind": "static",
+  "order": 2,
+  "uri": "roadmap://project-templates",
+  "name": "Project Templates",
+  "mimeType": "application/json",
+  "description": "Returns built-in and user project templates with task and tag counts"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "project-progress",
+  "kind": "template",
+  "order": 3,
+  "uriTemplate": "roadmap://project/{projectId}/progress",
+  "name": "Project Progress",
+  "mimeType": "application/json",
+  "description": "Returns progress statistics for a specific project",
+  "list": {
+    "scope": "project",
+    "name": "Project Progress: {{projectName}}",
+    "description": "Progress, overdue work and priority breakdown for \"{{projectName}}\""
+  }
+}

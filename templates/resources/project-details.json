@@ -1,0 +1,14 @@
+{
+  "id": "project-details",
+  "kind": "template",
+  "order": 1,
+  "uriTemplate": "roadmap://project/{projectId}",
+  "name": "Project Details",
+  "mimeType": "application/json",
+  "description": "Returns detailed information about a specific project including tasks, tags and graph summaries",
+  "list": {
+    "scope": "project",
+    "name": "Project Details: {{projectName}}",
+    "description": "Project details, tasks, tags and graph summaries for \"{{projectName}}\""
+  }
+}

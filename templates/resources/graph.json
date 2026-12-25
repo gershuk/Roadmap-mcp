@@ -1,0 +1,14 @@
+{
+  "id": "graph",
+  "kind": "template",
+  "order": 8,
+  "uriTemplate": "roadmap://project/{projectId}/graphs/{graphId}",
+  "name": "Graph Details",
+  "mimeType": "application/json",
+  "description": "Returns a single graph with its nodes, edges and edge descriptions",
+  "list": {
+    "scope": "graph",
+    "name": "Graph: {{projectName}} / {{graphName}}",
+    "description": "Nodes, edges and edge descriptions of the graph \"{{graphName}}\""
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "task-file",
+  "kind": "template",
+  "order": 6,
+  "uriTemplate": "roadmap://project/{projectId}/tasks/{taskId}",
+  "name": "Task File",
+  "mimeType": "text/markdown",
+  "description": "Returns the markdown description file of a task as plain text"
+}

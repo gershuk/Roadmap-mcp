@@ -1,0 +1,14 @@
+{
+  "id": "project-tasks",
+  "kind": "template",
+  "order": 2,
+  "uriTemplate": "roadmap://project/{projectId}/tasks",
+  "name": "Project Tasks",
+  "mimeType": "application/json",
+  "description": "Returns all tasks for a specific project, grouped by status",
+  "list": {
+    "scope": "project",
+    "name": "Project Tasks: {{projectName}}",
+    "description": "All tasks of \"{{projectName}}\" grouped by status"
+  }
+}

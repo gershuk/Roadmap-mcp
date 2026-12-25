@@ -1,0 +1,9 @@
+{
+  "id": "projects",
+  "kind": "static",
+  "order": 1,
+  "uri": "roadmap://projects",
+  "name": "Project List",
+  "mimeType": "application/json",
+  "description": "Returns a list of all projects with basic metadata"
+}

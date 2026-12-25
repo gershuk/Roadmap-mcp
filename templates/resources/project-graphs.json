@@ -1,0 +1,14 @@
+{
+  "id": "project-graphs",
+  "kind": "template",
+  "order": 4,
+  "uriTemplate": "roadmap://project/{projectId}/graphs",
+  "name": "Project Graphs",
+  "mimeType": "application/json",
+  "description": "Returns the graphs of a project with node and edge counts",
+  "list": {
+    "scope": "project",
+    "name": "Graphs: {{projectName}}",
+    "description": "Graphs of \"{{projectName}}\""
+  }
+}

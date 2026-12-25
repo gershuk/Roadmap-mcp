@@ -1,0 +1,14 @@
+{
+  "id": "task-template-detail",
+  "kind": "template",
+  "order": 10,
+  "uriTemplate": "roadmap://task-templates/{name}",
+  "name": "Task Template Details",
+  "mimeType": "application/json",
+  "description": "Returns one reusable task template including its markdown body",
+  "list": {
+    "scope": "task-template",
+    "name": "Task Template: {{title}}",
+    "description": "Reusable markdown task template ({{priority}}, {{source}})"
+  }
+}

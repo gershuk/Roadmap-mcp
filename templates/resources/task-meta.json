@@ -1,0 +1,9 @@
+{
+  "id": "task-meta",
+  "kind": "template",
+  "order": 7,
+  "uriTemplate": "roadmap://project/{projectId}/tasks/{taskId}/meta",
+  "name": "Task Metadata",
+  "mimeType": "application/json",
+  "description": "Returns the full state of a task: status, priority, tags, dates, assignee and the description file path"
+}

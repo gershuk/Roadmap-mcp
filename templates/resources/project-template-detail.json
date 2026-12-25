@@ -1,0 +1,17 @@
+{
+  "id": "project-template-detail",
+  "kind": "template",
+  "order": 9,
+  "uriTemplate": "roadmap://project-templates/{templateName}",
+  "name": "Project Template Details",
+  "mimeType": "application/json",
+  "description": "Returns one project template with its tasks, tags, priorities and estimated hours",
+  "list": {
+    "scope": "project-template",
+    "name": "Project Template: {{displayName}}",
+    "description": "{{description}} ({{taskCount}} tasks, {{tagCount}} tags)",
+    "defaults": {
+      "description": "Reusable project template"
+    }
+  }
+}

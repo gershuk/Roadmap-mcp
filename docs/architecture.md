@@ -25,7 +25,7 @@ Roadmap-mcp/
 │   ├── server.ts                      # MCP server: tool/resource/prompt registration and handlers
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── tools/                         # public MCP tool definitions (9 categories, 48 tools)
-│   ├── resources/                     # static resources, resource templates, read handlers
+│   ├── resources/                     # resource registry and payload builders (definitions live in templates/resources)
 │   ├── prompts/                       # MCP prompt loader (prompt JSON templates live in templates/prompts)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # project JSON storage, task markdown files, task templates
@@ -33,7 +33,7 @@ Roadmap-mcp/
 │   ├── web/change-feed.ts             # storage watcher broadcasting project change events
 │   ├── web/app/                       # React web app (Kanban, Graph view, modals)
 │   └── utils/                         # path and file helpers
-├── templates/                         # built-in project templates, task templates and prompt templates
+├── templates/                         # built-in project templates, task templates, prompt templates and resource definitions
 ├── skills/                            # agent skill pack (not shipped in the npm package)
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
@@ -49,7 +49,7 @@ Roadmap-mcp/
 - `allTools` is the single list of public tools (48 entries) and `toolMap` resolves `tools/call` by name.
 - Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `tools/list` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
 - `tools/call` serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
-- `resources/list` is computed per request: static resources plus concrete entries for every existing project, graph, project template and task template. `resources/templates/list` returns the fixed URI template list.
+- `resources/list` is computed per request from the resource definitions in `templates/resources/`: the static resources plus concrete entries for every existing project, graph, project template and task template (rendered from the `list` block of each definition). `resources/templates/list` returns the URI templates declared by those definitions, and `resources/read` matches the URI against them to pick the payload builder in `src/resources/project-resources.ts`.
 - `prompts/list` and `prompts/get` return the curated workflows loaded from the JSON files in `templates/prompts/` by `src/prompts/prompt-loader.ts`: the loader discovers the files at runtime, validates them with zod and renders `{{arg}}` placeholders (missing or blank arguments become `[not provided]`).
 - Startup calls `storage.migrateTaskDescriptions()` before connecting the transport, so legacy inline descriptions become markdown task files. Logs go to stderr to keep the stdio transport clean.
 
@@ -108,6 +108,7 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 - Built-in project templates: `templates/ai-project.json`, `templates/mobile-app.json`, `templates/web-app.json`.
 - Built-in task templates: `templates/task-templates/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
 - Built-in prompts: `templates/prompts/<name>.json`, one file per prompt with `name`, `order` (sort position in `prompts/list`), `description`, `resultDescription`, `arguments` and the `template` text.
+- Built-in resource definitions: `templates/resources/<id>.json`, one file per resource with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`: `project`, `graph`, `project-template` or `task-template`; `name` and `description` templates with `{{placeholder}}` values; optional `defaults`).
 - User templates live in the storage tree and never override built-in names.
 
 ### Skills
@@ -245,7 +246,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 ## Extending
 
 - **New tool:** add a module in `src/tools/`, export it from `src/tools/index.ts`, register it in `allTools` in `src/server.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
-- **New resource:** add the URI template and handler in `src/resources/project-resources.ts`, include it in `getAllResources` when it is enumerable, document it in `docs/mcp-surface.md`.
+- **New resource:** add a JSON file to `templates/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
 - **New prompt:** add a JSON file to `templates/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 - **New built-in template:** add a JSON file under `templates/` or `templates/task-templates/`; built-in names stay reserved.

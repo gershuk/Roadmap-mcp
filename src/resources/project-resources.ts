@@ -1,116 +1,13 @@
 import type { Resource, ResourceTemplate, TextResourceContents } from '@modelcontextprotocol/sdk/types.js';
 import { ProjectTemplateService, TaskTemplateService } from '../services/index.js';
 import { storage } from '../storage/index.js';
-
-/**
- * Static resources that can be read without any arguments
- */
-const staticResources: Resource[] = [
-  {
-    uri: 'roadmap://projects',
-    name: 'Project List',
-    mimeType: 'application/json',
-    description: 'Returns a list of all projects with basic metadata',
-  },
-  {
-    uri: 'roadmap://project-templates',
-    name: 'Project Templates',
-    mimeType: 'application/json',
-    description: 'Returns built-in and user project templates with task and tag counts',
-  },
-  {
-    uri: 'roadmap://task-templates',
-    name: 'Task Templates',
-    mimeType: 'application/json',
-    description: 'Returns built-in and user task templates including their markdown bodies',
-  },
-];
-
-/**
- * Resource templates for roadmap projects. Clients that support resource
- * templates substitute the placeholders to read a concrete resource.
- */
-const projectResourceTemplates: ResourceTemplate[] = [
-  {
-    uriTemplate: 'roadmap://project/{projectId}',
-    name: 'Project Details',
-    mimeType: 'application/json',
-    description: 'Returns detailed information about a specific project including tasks, tags and graph summaries',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/tasks',
-    name: 'Project Tasks',
-    mimeType: 'application/json',
-    description: 'Returns all tasks for a specific project, grouped by status',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/progress',
-    name: 'Project Progress',
-    mimeType: 'application/json',
-    description: 'Returns progress statistics for a specific project',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/graphs',
-    name: 'Project Graphs',
-    mimeType: 'application/json',
-    description: 'Returns the graphs of a project with node and edge counts',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/tasks-full',
-    name: 'Project Tasks With Content',
-    mimeType: 'application/json',
-    description: 'Returns all tasks of a project with metadata and their markdown description bodies',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/tasks/{taskId}',
-    name: 'Task File',
-    mimeType: 'text/markdown',
-    description: 'Returns the markdown description file of a task as plain text',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/tasks/{taskId}/meta',
-    name: 'Task Metadata',
-    mimeType: 'application/json',
-    description: 'Returns the full state of a task: status, priority, tags, dates, assignee and the description file path',
-  },
-  {
-    uriTemplate: 'roadmap://project/{projectId}/graphs/{graphId}',
-    name: 'Graph Details',
-    mimeType: 'application/json',
-    description: 'Returns a single graph with its nodes, edges and edge descriptions',
-  },
-  {
-    uriTemplate: 'roadmap://project-templates/{templateName}',
-    name: 'Project Template Details',
-    mimeType: 'application/json',
-    description: 'Returns one project template with its tasks, tags, priorities and estimated hours',
-  },
-  {
-    uriTemplate: 'roadmap://task-templates/{name}',
-    name: 'Task Template Details',
-    mimeType: 'application/json',
-    description: 'Returns one reusable task template including its markdown body',
-  },
-];
-
-/**
- * Resource URI patterns for matching
- */
-const RESOURCE_PATTERNS = {
-  projectList: /^roadmap:\/\/projects$/,
-  projectTemplates: /^roadmap:\/\/project-templates$/,
-  taskTemplates: /^roadmap:\/\/task-templates$/,
-  projectDetails: /^roadmap:\/\/project\/([^/]+)$/,
-  projectTasks: /^roadmap:\/\/project\/([^/]+)\/tasks$/,
-  projectProgress: /^roadmap:\/\/project\/([^/]+)\/progress$/,
-  projectGraphs: /^roadmap:\/\/project\/([^/]+)\/graphs$/,
-  projectGraph: /^roadmap:\/\/project\/([^/]+)\/graphs\/([^/]+)$/,
-  projectTasksFull: /^roadmap:\/\/project\/([^/]+)\/tasks-full$/,
-  projectTaskMeta: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)\/meta$/,
-  projectTaskFile: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)$/,
-  projectTemplateDetail: /^roadmap:\/\/project-templates\/([^/]+)$/,
-  taskTemplateDetail: /^roadmap:\/\/task-templates\/([^/]+)$/,
-};
+import {
+  buildListedResource,
+  getListSpecs,
+  getResourceTemplates,
+  getStaticResources,
+  resolveResourceRequest,
+} from './resource-registry.js';
 
 /**
  * Handle resource requests
@@ -118,90 +15,44 @@ const RESOURCE_PATTERNS = {
  * @returns Resource contents or null if not found
  */
 export async function handleResourceRequest(uri: string): Promise<TextResourceContents | null> {
-  // Project List: roadmap://projects
-  if (RESOURCE_PATTERNS.projectList.test(uri)) {
-    return await getProjectListResource(uri);
+  const resolved = resolveResourceRequest(uri);
+
+  if (!resolved) {
+    return null;
   }
 
-  // Project Templates: roadmap://project-templates
-  if (RESOURCE_PATTERNS.projectTemplates.test(uri)) {
-    return await getProjectTemplatesResource(uri);
-  }
+  const { definition, params } = resolved;
 
-  // Task Templates: roadmap://task-templates
-  if (RESOURCE_PATTERNS.taskTemplates.test(uri)) {
-    return await getTaskTemplatesResource(uri);
+  switch (definition.id) {
+    case 'projects':
+      return await getProjectListResource(uri);
+    case 'project-templates':
+      return await getProjectTemplatesResource(uri);
+    case 'task-templates':
+      return await getTaskTemplatesResource(uri);
+    case 'project-template-detail':
+      return await getProjectTemplateResource(uri, params.templateName);
+    case 'task-template-detail':
+      return await getTaskTemplateResource(uri, params.name);
+    case 'project-tasks-full':
+      return await getProjectTasksWithContentResource(uri, params.projectId);
+    case 'task-meta':
+      return await getTaskMetaResource(uri, params.projectId, params.taskId);
+    case 'task-file':
+      return await getTaskFileResource(uri, params.projectId, params.taskId);
+    case 'graph':
+      return await getGraphResource(uri, params.projectId, params.graphId);
+    case 'project-graphs':
+      return await getGraphsResource(uri, params.projectId);
+    case 'project-details':
+      return await getProjectDetailsResource(uri, params.projectId);
+    case 'project-tasks':
+      return await getProjectTasksResource(uri, params.projectId);
+    case 'project-progress':
+      return await getProjectProgressResource(uri, params.projectId);
+    default:
+      return null;
   }
-
-  // Project Template Details: roadmap://project-templates/{templateName}
-  const projectTemplateMatch = uri.match(RESOURCE_PATTERNS.projectTemplateDetail);
-  if (projectTemplateMatch) {
-    return await getProjectTemplateResource(uri, projectTemplateMatch[1]);
-  }
-
-  // Task Template Details: roadmap://task-templates/{name}
-  const taskTemplateMatch = uri.match(RESOURCE_PATTERNS.taskTemplateDetail);
-  if (taskTemplateMatch) {
-    return await getTaskTemplateResource(uri, taskTemplateMatch[1]);
-  }
-
-  // Project Tasks With Content: roadmap://project/{projectId}/tasks-full
-  const tasksFullMatch = uri.match(RESOURCE_PATTERNS.projectTasksFull);
-  if (tasksFullMatch) {
-    const projectId = tasksFullMatch[1];
-    return await getProjectTasksWithContentResource(uri, projectId);
-  }
-
-  // Task Metadata: roadmap://project/{projectId}/tasks/{taskId}/meta
-  const taskMetaMatch = uri.match(RESOURCE_PATTERNS.projectTaskMeta);
-  if (taskMetaMatch) {
-    const [, projectId, taskId] = taskMetaMatch;
-    return await getTaskMetaResource(uri, projectId, taskId);
-  }
-
-  // Task File: roadmap://project/{projectId}/tasks/{taskId}
-  const taskFileMatch = uri.match(RESOURCE_PATTERNS.projectTaskFile);
-  if (taskFileMatch) {
-    const [, projectId, taskId] = taskFileMatch;
-    return await getTaskFileResource(uri, projectId, taskId);
-  }
-
-  // Graph Details: roadmap://project/{projectId}/graphs/{graphId}
-  const graphMatch = uri.match(RESOURCE_PATTERNS.projectGraph);
-  if (graphMatch) {
-    const [, projectId, graphId] = graphMatch;
-    return await getGraphResource(uri, projectId, graphId);
-  }
-
-  // Project Graphs: roadmap://project/{projectId}/graphs
-  const graphsMatch = uri.match(RESOURCE_PATTERNS.projectGraphs);
-  if (graphsMatch) {
-    const projectId = graphsMatch[1];
-    return await getGraphsResource(uri, projectId);
-  }
-
-  // Project Details: roadmap://project/{projectId}
-  const projectDetailsMatch = uri.match(RESOURCE_PATTERNS.projectDetails);
-  if (projectDetailsMatch) {
-    const projectId = projectDetailsMatch[1];
-    return await getProjectDetailsResource(uri, projectId);
-  }
-
-  // Project Tasks: roadmap://project/{projectId}/tasks
-  const projectTasksMatch = uri.match(RESOURCE_PATTERNS.projectTasks);
-  if (projectTasksMatch) {
-    const projectId = projectTasksMatch[1];
-    return await getProjectTasksResource(uri, projectId);
-  }
-
-  // Project Progress: roadmap://project/{projectId}/progress
-  const projectProgressMatch = uri.match(RESOURCE_PATTERNS.projectProgress);
-  if (projectProgressMatch) {
-    const projectId = projectProgressMatch[1];
-    return await getProjectProgressResource(uri, projectId);
-  }
-
-  return null;
 }
 
 /**
@@ -790,7 +641,11 @@ async function getGraphResource(uri: string, projectId: string, graphId: string)
  * Get all readable resources: static ones plus concrete per-project and per-graph resources
  */
 export async function getAllResources(): Promise<Resource[]> {
-  const resources: Resource[] = [...staticResources];
+  const resources: Resource[] = [...getStaticResources()];
+  const projectListSpecs = getListSpecs('project');
+  const graphListSpecs = getListSpecs('graph');
+  const projectTemplateListSpecs = getListSpecs('project-template');
+  const taskTemplateListSpecs = getListSpecs('task-template');
 
   let projects: Awaited<ReturnType<typeof storage.listProjects>> = [];
   try {
@@ -802,47 +657,15 @@ export async function getAllResources(): Promise<Resource[]> {
   for (const entry of projects) {
     const { id, name } = entry.project;
 
-    resources.push(
-      {
-        uri: `roadmap://project/${id}`,
-        name: `Project Details: ${name}`,
-        mimeType: 'application/json',
-        description: `Project details, tasks, tags and graph summaries for "${name}"`,
-      },
-      {
-        uri: `roadmap://project/${id}/tasks`,
-        name: `Project Tasks: ${name}`,
-        mimeType: 'application/json',
-        description: `All tasks of "${name}" grouped by status`,
-      },
-      {
-        uri: `roadmap://project/${id}/progress`,
-        name: `Project Progress: ${name}`,
-        mimeType: 'application/json',
-        description: `Progress, overdue work and priority breakdown for "${name}"`,
-      },
-      {
-        uri: `roadmap://project/${id}/tasks-full`,
-        name: `Project Tasks With Content: ${name}`,
-        mimeType: 'application/json',
-        description: `All tasks of "${name}" with metadata and markdown descriptions`,
-      },
-      {
-        uri: `roadmap://project/${id}/graphs`,
-        name: `Graphs: ${name}`,
-        mimeType: 'application/json',
-        description: `Graphs of "${name}"`,
-      }
-    );
+    for (const { definition } of projectListSpecs) {
+      resources.push(buildListedResource(definition, { projectId: id, projectName: name }));
+    }
 
     const projectData = await storage.readProject(id);
     for (const graph of projectData?.graphs ?? []) {
-      resources.push({
-        uri: `roadmap://project/${id}/graphs/${graph.id}`,
-        name: `Graph: ${name} / ${graph.name}`,
-        mimeType: 'application/json',
-        description: `Nodes, edges and edge descriptions of the graph "${graph.name}"`,
-      });
+      for (const { definition } of graphListSpecs) {
+        resources.push(buildListedResource(definition, { projectId: id, projectName: name, graphId: graph.id, graphName: graph.name }));
+      }
     }
   }
 
@@ -850,12 +673,17 @@ export async function getAllResources(): Promise<Resource[]> {
     const projectTemplates = await ProjectTemplateService.list();
     if (projectTemplates.success) {
       for (const template of projectTemplates.data) {
-        resources.push({
-          uri: `roadmap://project-templates/${template.name}`,
-          name: `Project Template: ${template.displayName}`,
-          mimeType: 'application/json',
-          description: `${template.description || 'Reusable project template'} (${template.taskCount} tasks, ${template.tagCount} tags)`,
-        });
+        for (const { definition } of projectTemplateListSpecs) {
+          resources.push(
+            buildListedResource(definition, {
+              templateName: template.name,
+              displayName: template.displayName,
+              description: template.description ?? '',
+              taskCount: String(template.taskCount),
+              tagCount: String(template.tagCount),
+            })
+          );
+        }
       }
     }
   } catch {
@@ -866,12 +694,16 @@ export async function getAllResources(): Promise<Resource[]> {
     const taskTemplates = await TaskTemplateService.list();
     if (taskTemplates.success) {
       for (const template of taskTemplates.data) {
-        resources.push({
-          uri: `roadmap://task-templates/${template.name}`,
-          name: `Task Template: ${template.title}`,
-          mimeType: 'application/json',
-          description: `Reusable markdown task template (${template.priority}, ${template.source})`,
-        });
+        for (const { definition } of taskTemplateListSpecs) {
+          resources.push(
+            buildListedResource(definition, {
+              name: template.name,
+              title: template.title,
+              priority: template.priority,
+              source: template.source,
+            })
+          );
+        }
       }
     }
   } catch {
@@ -885,5 +717,5 @@ export async function getAllResources(): Promise<Resource[]> {
  * Get all available resource templates
  */
 export function getAllResourceTemplates(): ResourceTemplate[] {
-  return projectResourceTemplates;
+  return getResourceTemplates();
 }

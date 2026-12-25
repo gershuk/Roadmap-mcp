@@ -1,0 +1,14 @@
+{
+  "id": "project-tasks-full",
+  "kind": "template",
+  "order": 5,
+  "uriTemplate": "roadmap://project/{projectId}/tasks-full",
+  "name": "Project Tasks With Content",
+  "mimeType": "application/json",
+  "description": "Returns all tasks of a project with metadata and their markdown description bodies",
+  "list": {
+    "scope": "project",
+    "name": "Project Tasks With Content: {{projectName}}",
+    "description": "All tasks of \"{{projectName}}\" with metadata and markdown descriptions"
+  }
+}

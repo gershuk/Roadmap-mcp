@@ -1,0 +1,9 @@
+{
+  "id": "task-templates",
+  "kind": "static",
+  "order": 3,
+  "uri": "roadmap://task-templates",
+  "name": "Task Templates",
+  "mimeType": "application/json",
+  "description": "Returns built-in and user task templates including their markdown bodies"
+}
