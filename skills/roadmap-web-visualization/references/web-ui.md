@@ -18,13 +18,13 @@ Open the browser when the user wants:
 
 When the user wants to talk about a graph that is already open in the browser, read the same state first:
 
-- `roadmap://project/{projectId}/dependency-views` for the list of views
-- `roadmap://project/{projectId}/dependency-views/{viewId}` for nodes, edges and edge descriptions
-- `get_dependency_view` and `analyze_dependency_view` for the agent-friendly view and readiness analysis
+- `roadmap://project/{projectId}/graphs` for the list of graphs
+- `roadmap://project/{projectId}/graphs/{graphId}` for nodes, edges and edge descriptions
+- `get_graph` and `analyze_graph` for the agent-friendly graph and readiness analysis
 
 ## Editing from the browser
 
-The workspace is an editor, not only a viewer: tasks can be created, edited and deleted, nodes can be dragged, edges can be connected, reversed or removed, descriptions can be written, and the automatic layout can be re-applied in a horizontal or vertical direction. After a browser edit, re-read the view before the next agent change so both sides stay in sync.
+The workspace is an editor, not only a viewer: tasks can be created, edited and deleted, nodes can be dragged, edges can be connected, reversed or removed, descriptions can be written, and the automatic layout can be re-applied in a horizontal or vertical direction. After a browser edit, re-read the graph before the next agent change so both sides stay in sync.
 
 ## Keep this skill narrow
 

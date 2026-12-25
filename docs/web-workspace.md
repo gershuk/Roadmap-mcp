@@ -7,7 +7,7 @@ Implementation:
 - web server: `src/web/server.ts`
 - change feed: `src/web/change-feed.ts`
 - web app entry: `src/web/app/App.tsx`
-- graph panel: `src/web/app/components/DependencyViewsPanel.tsx`
+- graph panel: `src/web/app/components/GraphsPanel.tsx`
 
 ## Running the Server
 
@@ -64,25 +64,25 @@ The API returns JSON. Service failures map to `404` for `NOT_FOUND`, `400` for v
 | `PUT`    | `/api/projects/:projectId/tags/:tagId` | changed fields                   | updated tag                      |
 | `DELETE` | `/api/projects/:projectId/tags/:tagId` | —                                | `{ deleted, tag, tasksUpdated }` |
 
-### Dependency views (planning graphs)
+### Graphs
 
-| Method   | Path                                                              | Body                                       | Response                                                                    |
-| -------- | ----------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
-| `GET`    | `/api/projects/:projectId/dependency-views`                       | —                                          | view summaries                                                              |
-| `POST`   | `/api/projects/:projectId/dependency-views`                       | `{ name, description?, dimension? }`       | created view                                                                |
-| `GET`    | `/api/projects/:projectId/dependency-views/:viewId`               | —                                          | one view                                                                    |
-| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId`               | changed fields                             | updated view                                                                |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId`               | —                                          | `{ success: true }`                                                         |
-| `POST`   | `/api/projects/:projectId/dependency-views/:viewId/nodes`         | `{ taskId, x?, y?, collapsed?, note? }`    | updated view                                                                |
-| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | node fields                                | updated view                                                                |
-| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/nodes`         | batch node updates                         | updated view                                                                |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId` | —                                          | updated view                                                                |
-| `POST`   | `/api/projects/:projectId/dependency-views/:viewId/edges`         | `{ fromTaskId, toTaskId, description? }`   | updated view                                                                |
-| `PUT`    | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | `{ fromTaskId?, toTaskId?, description? }` | updated view                                                                |
-| `DELETE` | `/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId` | —                                          | updated view                                                                |
-| `GET`    | `/api/projects/:projectId/dependency-views/:viewId/analyze`       | —                                          | analysis: topological order, layers, ready/blocked, roots, leaves, isolated |
+| Method   | Path                                                     | Body                                       | Response                                                                    |
+| -------- | -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| `GET`    | `/api/projects/:projectId/graphs`                        | —                                          | graph summaries                                                             |
+| `POST`   | `/api/projects/:projectId/graphs`                        | `{ name, description?, dimension? }`       | created graph                                                               |
+| `GET`    | `/api/projects/:projectId/graphs/:graphId`               | —                                          | one graph                                                                   |
+| `PUT`    | `/api/projects/:projectId/graphs/:graphId`               | changed fields                             | updated graph                                                               |
+| `DELETE` | `/api/projects/:projectId/graphs/:graphId`               | —                                          | `{ success: true }`                                                         |
+| `POST`   | `/api/projects/:projectId/graphs/:graphId/nodes`         | `{ taskId, x?, y?, collapsed?, note? }`    | updated graph                                                               |
+| `PUT`    | `/api/projects/:projectId/graphs/:graphId/nodes/:taskId` | node fields                                | updated graph                                                               |
+| `PUT`    | `/api/projects/:projectId/graphs/:graphId/nodes`         | batch node updates                         | updated graph                                                               |
+| `DELETE` | `/api/projects/:projectId/graphs/:graphId/nodes/:taskId` | —                                          | updated graph                                                               |
+| `POST`   | `/api/projects/:projectId/graphs/:graphId/edges`         | `{ fromTaskId, toTaskId, description? }`   | updated graph                                                               |
+| `PUT`    | `/api/projects/:projectId/graphs/:graphId/edges/:edgeId` | `{ fromTaskId?, toTaskId?, description? }` | updated graph                                                               |
+| `DELETE` | `/api/projects/:projectId/graphs/:graphId/edges/:edgeId` | —                                          | updated graph                                                               |
+| `GET`    | `/api/projects/:projectId/graphs/:graphId/analyze`       | —                                          | analysis: topological order, layers, ready/blocked, roots, leaves, isolated |
 
-Dependency view mutations return the updated view; the same project-isolation rules as the MCP tools apply (a view accepts only tasks of its own project).
+Graph mutations return the updated graph; the same project-isolation rules as the MCP tools apply (a graph accepts only tasks of its own project).
 
 ### Templates
 
@@ -128,7 +128,7 @@ Client side (`useProjectEvents`):
 
 - opens `EventSource('/api/events')`; the header badge shows `Live` while the stream is open, `Connecting` while reconnecting and `Polling` when it gave up on the stream;
 - after 3 stream errors (or when `EventSource` is unavailable) it polls the API every 5 seconds and retries the stream every 30 seconds;
-- on reconnect, or when a `project-changed` event matches the selected project, it reloads projects, tasks, tags and dependency views.
+- on reconnect, or when a `project-changed` event matches the selected project, it reloads projects, tasks, tags and graphs.
 
 ## Web App UI
 
@@ -176,15 +176,15 @@ Client side (`useProjectEvents`):
 
 ### Graph view
 
-Graph mode works on one dependency view of the selected project.
+Graph mode works on one graph of the selected project.
 
-Left panel (**Graphs**): list of views with node counts, create, edit (name and description) and delete, plus a collapse button.
+Left panel (**Graphs**): list of graphs with node counts, create, edit (name and description) and delete, plus a collapse button.
 
 Canvas toolbar:
 
 - `Add Task` — opens the add-task dialog;
 - `Auto layout` — applies the layered layout and persists node coordinates; the direction menu switches between horizontal and vertical layers;
-- `Export PNG` — fits the view, renders the canvas at pixel ratio 2 and downloads a PNG named after the view (slugified view name, fallback `dependency-graph`);
+- `Export PNG` — fits the graph, renders the canvas at pixel ratio 2 and downloads a PNG named after the graph (slugified graph name, fallback `graph`);
 - `Fullscreen` — toggles browser fullscreen for the canvas (also exits on `Escape`);
 - read-only notice while the canvas padlock is closed.
 

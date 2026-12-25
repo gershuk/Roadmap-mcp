@@ -13,7 +13,7 @@ This document is the reference for the system architecture, data model, storage 
 1. **Local-first.** Data lives in the user directory as JSON and markdown files. There are no accounts, no hosted sync and no remote database.
 2. **One shared state.** The MCP server and the web server read and write the same storage directory, so a change made in chat is visible in the browser and a change made in the browser is visible to the agent.
 3. **Tasks are files.** Every task description is a markdown file with a fixed section template; the task record keeps only metadata and a short summary derived from the file.
-4. **Dependencies live in planning graphs.** A dependency is an edge inside a dependency view of one project, never a field on a task, and edges never cross projects.
+4. **Dependencies live in planning graphs.** A dependency is an edge inside a graph of one project, never a field on a task, and edges never cross projects.
 5. **A stable, documented public surface.** The MCP tools, resources and prompts registered in `src/server.ts` plus the local web workspace are the contract; storage and service internals are implementation details.
 
 ## Repository Layout
@@ -23,11 +23,11 @@ Roadmap-mcp/
 ├── src/
 │   ├── index.ts                       # process entry: normalizes stdio, starts the MCP server
 │   ├── server.ts                      # MCP server: tool/resource/prompt registration and handlers
-│   ├── models/                        # public entities, enums and input types (project, task, tag, dependency-view, project-data)
+│   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── tools/                         # public MCP tool definitions (9 categories, 48 tools)
 │   ├── resources/                     # static resources, resource templates, read handlers
 │   ├── prompts/                       # MCP prompts
-│   ├── services/                      # domain logic: tasks, tags, dependency views, templates, layout
+│   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # project JSON storage, task markdown files, task templates
 │   ├── web/server.ts                  # local HTTP server: REST API, SSE feed, static web app
 │   ├── web/change-feed.ts             # storage watcher broadcasting project change events
@@ -49,7 +49,7 @@ Roadmap-mcp/
 - `allTools` is the single list of public tools (48 entries) and `toolMap` resolves `tools/call` by name.
 - Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `tools/list` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
 - `tools/call` serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
-- `resources/list` is computed per request: static resources plus concrete entries for every existing project, dependency view, project template and task template. `resources/templates/list` returns the fixed URI template list.
+- `resources/list` is computed per request: static resources plus concrete entries for every existing project, graph, project template and task template. `resources/templates/list` returns the fixed URI template list.
 - `prompts/list` and `prompts/get` return the curated workflows from `src/prompts/`.
 - Startup calls `storage.migrateTaskDescriptions()` before connecting the transport, so legacy inline descriptions become markdown task files. Logs go to stderr to keep the stdio transport clean.
 
@@ -57,35 +57,35 @@ Roadmap-mcp/
 
 Public tools live in `src/tools/`; each module exports tool objects with `name`, `description`, `inputSchema` (or `parameters`) and `execute`.
 
-| Module                     | Tools | Responsibility                                                                               |
-| -------------------------- | ----- | -------------------------------------------------------------------------------------------- |
-| `project-tools.ts`         | 5     | project CRUD with summary and verbose read modes                                             |
-| `task-tools.ts`            | 6     | task CRUD and `batch_update_tasks`                                                           |
-| `next-task-tools.ts`       | 1     | `get_next_tasks`: dependency-aware ranking across one project or all active projects         |
-| `tag-tools.ts`             | 5     | tag CRUD and `get_tasks_by_tag`                                                              |
-| `dependency-view-tools.ts` | 14    | planning graphs: CRUD, nodes, edges, layout, analysis                                        |
-| `template-tools.ts`        | 5     | project template listing, inspection, apply, save, delete                                    |
-| `task-template-tools.ts`   | 6     | task template listing, inspection, create, save from task, delete, create task from template |
-| `web-tools.ts`             | 2     | `open_web_interface`, `close_web_interface` (process-level HTTP server lifecycle)            |
-| `backup-tools.ts`          | 2     | `export_backup`, `import_backup`                                                             |
-| `workspace-tools.ts`       | 2     | `resolve_project`, `link_workspace` and the `.roadmap-mcp.json` marker helpers               |
+| Module                   | Tools | Responsibility                                                                               |
+| ------------------------ | ----- | -------------------------------------------------------------------------------------------- |
+| `project-tools.ts`       | 5     | project CRUD with summary and verbose read modes                                             |
+| `task-tools.ts`          | 6     | task CRUD and `batch_update_tasks`                                                           |
+| `next-task-tools.ts`     | 1     | `get_next_tasks`: dependency-aware ranking across one project or all active projects         |
+| `tag-tools.ts`           | 5     | tag CRUD and `get_tasks_by_tag`                                                              |
+| `graph-tools.ts`         | 14    | planning graphs: CRUD, nodes, edges, layout, analysis                                        |
+| `template-tools.ts`      | 5     | project template listing, inspection, apply, save, delete                                    |
+| `task-template-tools.ts` | 6     | task template listing, inspection, create, save from task, delete, create task from template |
+| `web-tools.ts`           | 2     | `open_web_interface`, `close_web_interface` (process-level HTTP server lifecycle)            |
+| `backup-tools.ts`        | 2     | `export_backup`, `import_backup`                                                             |
+| `workspace-tools.ts`     | 2     | `resolve_project`, `link_workspace` and the `.roadmap-mcp.json` marker helpers               |
 
-Readiness is computed from dependency views: for a task, the unfinished tasks that point at it with an edge in any view of the same project are its blockers. `list_tasks` adds `ready` and `blockedBy` to every returned task, and `get_next_tasks` uses the same rule to skip blocked work and to attach blocker details (`id`, `title`, `status`, `viewId`, `viewName`, edge `description`) to the entries it skips.
+Readiness is computed from graphs: for a task, the unfinished tasks that point at it with an edge in any graph of the same project are its blockers. `list_tasks` adds `ready` and `blockedBy` to every returned task, and `get_next_tasks` uses the same rule to skip blocked work and to attach blocker details (`id`, `title`, `status`, `graphId`, `graphName`, edge `description`) to the entries it skips.
 
 ### Service layer
 
 Services in `src/services/` contain the domain logic beyond schema validation, return a uniform `ServiceResult` (`{ success: true, data }` or `{ success: false, error, code }` with `NOT_FOUND` / `VALIDATION_ERROR`) and take the shared `storage` instance.
 
-| Service                     | Responsibility                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TaskService`               | create, get, update, delete, list, batchUpdate; writes task markdown files and refreshes the derived summary                                            |
-| `TagService`                | tag CRUD, deterministic color generation, cascade cleanup of tag references on delete, `getTasksByTag`                                                  |
-| `DependencyViewService`     | view CRUD, node add/update/batch update/remove, edge add/update/remove, revision bumps on every mutation, structural analysis, project isolation checks |
-| `dependency-view-layout.ts` | ELK layered layout (horizontal `RIGHT` or vertical `DOWN`), default node box 276×144, returned as node coordinates                                      |
-| `ProjectTemplateService`    | built-in and user project templates: list, get, apply (new project or add to existing), save from project, delete                                       |
-| `TaskTemplateService`       | built-in and user task templates: list, get, save, delete, create task from template                                                                    |
+| Service                  | Responsibility                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TaskService`            | create, get, update, delete, list, batchUpdate; writes task markdown files and refreshes the derived summary                                             |
+| `TagService`             | tag CRUD, deterministic color generation, cascade cleanup of tag references on delete, `getTasksByTag`                                                   |
+| `GraphService`           | graph CRUD, node add/update/batch update/remove, edge add/update/remove, revision bumps on every mutation, structural analysis, project isolation checks |
+| `graph-layout.ts`        | ELK layered layout (horizontal `RIGHT` or vertical `DOWN`), default node box 276×144, returned as node coordinates                                       |
+| `ProjectTemplateService` | built-in and user project templates: list, get, apply (new project or add to existing), save from project, delete                                        |
+| `TaskTemplateService`    | built-in and user task templates: list, get, save, delete, create task from template                                                                     |
 
-Mutation results for dependency views carry a compact `changes` summary; `verbose: true` returns the raw view with node coordinates and edge internals.
+Mutation results for graphs carry a compact `changes` summary; `verbose: true` returns the raw graph with node coordinates and edge internals.
 
 ### Storage layer
 
@@ -115,25 +115,25 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 
 ## Data Model
 
-Core entities are defined per entity in `src/models/` (`project.ts`, `task.ts`, `tag.ts`, `dependency-view.ts`, `project-data.ts`) and re-exported from `src/models/index.ts`. They are stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `dependencyViews`.
+Core entities are defined per entity in `src/models/` (`project.ts`, `task.ts`, `tag.ts`, `graph.ts`, `project-data.ts`) and re-exported from `src/models/index.ts`. They are stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `graphs`.
 
-| Entity                   | Key fields                                                                                                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Project`                | `id`, `name`, `description`, `projectType`, `status`, `startDate`, `targetDate`, `createdAt`, `updatedAt`                                                                                               |
-| `Task`                   | `id`, `projectId`, `title`, `description` (path of the markdown file), `summary` (derived from the file Goal), `status`, `priority`, `tags` (tag IDs), `dueDate`, `assignee`, timestamps, `completedAt` |
-| `Tag`                    | `id`, `name`, `color`, `description`, `createdAt`                                                                                                                                                       |
-| `DependencyView`         | `id`, `projectId`, `name`, `description`, `dimension`, `revision`, `nodes`, `edges`, timestamps                                                                                                         |
-| `DependencyViewNode`     | `taskId`, `x`, `y`, `collapsed`, `note`                                                                                                                                                                 |
-| `DependencyViewEdge`     | `id`, `fromTaskId`, `toTaskId`, `kind` (`hard`), `description`, `createdAt`                                                                                                                             |
-| `DependencyViewAnalysis` | `viewId`, `revision`, `topologicalOrder`, `layers`, `readyTaskIds`, `blockedTaskIds`, `roots`, `leaves`, `isolatedTaskIds`                                                                              |
+| Entity          | Key fields                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Project`       | `id`, `name`, `description`, `projectType`, `status`, `startDate`, `targetDate`, `createdAt`, `updatedAt`                                                                                               |
+| `Task`          | `id`, `projectId`, `title`, `description` (path of the markdown file), `summary` (derived from the file Goal), `status`, `priority`, `tags` (tag IDs), `dueDate`, `assignee`, timestamps, `completedAt` |
+| `Tag`           | `id`, `name`, `color`, `description`, `createdAt`                                                                                                                                                       |
+| `Graph`         | `id`, `projectId`, `name`, `description`, `dimension`, `revision`, `nodes`, `edges`, timestamps                                                                                                         |
+| `GraphNode`     | `taskId`, `x`, `y`, `collapsed`, `note`                                                                                                                                                                 |
+| `GraphEdge`     | `id`, `fromTaskId`, `toTaskId`, `kind` (`hard`), `description`, `createdAt`                                                                                                                             |
+| `GraphAnalysis` | `graphId`, `revision`, `topologicalOrder`, `layers`, `readyTaskIds`, `blockedTaskIds`, `roots`, `leaves`, `isolatedTaskIds`                                                                             |
 
 Relationships:
 
-- a project owns its tasks, tags and dependency views;
+- a project owns its tasks, tags and graphs;
 - a task belongs to exactly one project and references tags by ID;
-- a dependency view belongs to one project and references its tasks by ID;
-- an edge connects two tasks of the same view; the edge `description` explains why the dependency exists;
-- views never expose or accept foreign tasks.
+- a graph belongs to one project and references its tasks by ID;
+- an edge connects two tasks of the same graph; the edge `description` explains why the dependency exists;
+- graphs never expose or accept foreign tasks.
 
 Enums: project types `roadmap`, `skill-tree`, `kanban`; project statuses `active`, `completed`, `archived`; task statuses `todo`, `in-progress`, `review`, `done`; task priorities `low`, `medium`, `high`, `critical`; batch tag operations `add`, `remove`, `replace`. Dates are ISO 8601 strings; date-only values use `YYYY-MM-DD`.
 
@@ -170,7 +170,7 @@ A plain string without `##` headings is wrapped into a file with a `Goal` sectio
 ```
 ~/.roadmap-mcp/
 ├── projects/
-│   ├── <projectId>.json              # ProjectData: project, tasks, tags, dependency views
+│   ├── <projectId>.json              # ProjectData: project, tasks, tags, graphs
 │   ├── <projectId>/
 │   │   └── <taskId>.md               # task description file
 │   └── backups/
@@ -198,7 +198,7 @@ A plain string without `##` headings is wrapped into a file with a `Goal` sectio
 ### MCP resource read
 
 1. Client reads a `roadmap://` URI.
-2. `handleResourceRequest` matches the URI and builds a read model from storage: project details, tasks by status, `tasks-full` with markdown bodies, progress statistics, dependency views, single view, task file, task metadata, template details.
+2. `handleResourceRequest` matches the URI and builds a read model from storage: project details, tasks by status, `tasks-full` with markdown bodies, progress statistics, graphs, single graph, task file, task metadata, template details.
 3. Task markdown files are returned as `text/markdown`; everything else as `application/json`.
 
 ### Web request and live update
@@ -206,7 +206,7 @@ A plain string without `##` headings is wrapped into a file with a `Goal` sectio
 1. The browser calls `/api/...` on the local server.
 2. The server reads or mutates the same storage through storage/services.
 3. When an agent changes data, the change feed detects the modified project file and emits `project-changed` over `/api/events` (SSE).
-4. The app refetches projects, tasks, tags and dependency views for the selected project; when SSE is unavailable it polls every five seconds instead.
+4. The app refetches projects, tasks, tags and graphs for the selected project; when SSE is unavailable it polls every five seconds instead.
 
 ### Workspace resolution
 
@@ -239,7 +239,7 @@ Internal implementation:
 
 ## Testing
 
-Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, dependency view layout and isolation, graph node fields, next-task ranking, backups, workspace markers, MCP surface registration, web server, web stdio and web tools. `npm run typecheck` and `npm run test:unit` are the required pre-commit checks.
+Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, graph layout and isolation, graph node fields, next-task ranking, backups, workspace markers, MCP surface registration, web server, web stdio and web tools. `npm run typecheck` and `npm run test:unit` are the required pre-commit checks.
 
 ## Extending
 

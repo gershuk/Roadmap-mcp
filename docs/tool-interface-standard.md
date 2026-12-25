@@ -51,7 +51,7 @@ Most data-oriented tools return one of these shapes:
 { "success": false, "error": "Human-readable message" }
 ```
 
-Some failures also include a stable `code` field: `NOT_FOUND` for a missing project, task, tag, view, edge, template or marker target, and `VALIDATION_ERROR` for rejected input or an invalid operation.
+Some failures also include a stable `code` field: `NOT_FOUND` for a missing project, task, tag, graph, edge, template or marker target, and `VALIDATION_ERROR` for rejected input or an invalid operation.
 
 ### MCP Transport Pattern
 
@@ -99,7 +99,7 @@ They do not use the `{ success, data }` envelope on success. Clients should trea
 - `projectId` identifies a project
 - `taskId` identifies a task
 - `tagId` identifies a tag
-- `viewId` identifies a dependency view
+- `graphId` identifies a graph
 - `edgeId` identifies a dependency edge
 - task tags are referenced by tag ID, not by tag name
 
@@ -187,7 +187,7 @@ Notes:
 
 - `list_tasks` excludes `done` tasks by default unless `includeCompleted: true` is passed; without `projectId` it returns tasks of all projects.
 - `create_task` and `update_task` accept the markdown task file body as `description`; `get_task` returns it as `descriptionContent`.
-- `list_tasks` marks each task with `ready` (not done and nothing blocks it) and `blockedBy` (IDs of unfinished blockers computed from the project dependency views); `readyOnly: true` keeps only ready tasks.
+- `list_tasks` marks each task with `ready` (not done and nothing blocks it) and `blockedBy` (IDs of unfinished blockers computed from the project graphs); `readyOnly: true` keeps only ready tasks.
 - `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, ranks by priority, then due date, and analyzes all active projects when `projectId` is omitted.
 - `dueDate` uses `YYYY-MM-DD`.
 - `assignee` and `dueDate` may be set to `null` in updates.
@@ -209,34 +209,34 @@ Notes:
 - `create_tag` can generate color deterministically when `color` is omitted.
 - `get_tasks_by_tag` uses a tag name lookup, not a tag ID input.
 
-### Dependency View Tools
+### Graph Tools
 
-Defined in `src/tools/dependency-view-tools.ts`.
+Defined in `src/tools/graph-tools.ts`.
 
-| Tool                                 | Key Input                                                                    | Default Output                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `create_dependency_view`             | `projectId`, `name`, `description?`, `dimension?`                            | dependency view summary                                      |
-| `list_dependency_views`              | `projectId`, `includeTasks?`, `verbose?`                                     | summaries, or hydrated snapshots when `includeTasks` is true |
-| `get_dependency_view`                | `projectId`, `viewId`, `verbose?`                                            | hydrated agent view by default                               |
-| `update_dependency_view`             | `projectId`, `viewId` plus changed fields                                    | updated summary                                              |
-| `delete_dependency_view`             | `projectId`, `viewId`                                                        | `{ deleted: true }`                                          |
-| `add_task`                           | `projectId`, `viewId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
-| `update_dependency_view_node`        | `projectId`, `viewId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
-| `batch_update_dependency_view_nodes` | `projectId`, `viewId`, `nodes[]`                                             | mutation summary with `changes`                              |
-| `remove_task`                        | `projectId`, `viewId`, `taskId`                                              | mutation summary with `changes`                              |
-| `add_dependency_view_edge`           | `projectId`, `viewId`, `fromTaskId`, `toTaskId`, `description?`              | mutation summary with `changes`                              |
-| `update_dependency_view_edge`        | `projectId`, `viewId`, `edgeId`, optional task endpoints, `description?`     | mutation summary with `changes`                              |
-| `remove_edge`                        | `projectId`, `viewId`, `edgeId`                                              | mutation summary with `changes`                              |
-| `layout_dependency_view`             | `projectId`, `viewId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes`                              |
-| `analyze_dependency_view`            | `projectId`, `viewId`                                                        | dependency analysis                                          |
+| Tool                       | Key Input                                                                     | Default Output                                               |
+| -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `create_graph`             | `projectId`, `name`, `description?`, `dimension?`                             | graph summary                                                |
+| `list_graphs`              | `projectId`, `includeTasks?`, `verbose?`                                      | summaries, or hydrated snapshots when `includeTasks` is true |
+| `get_graph`                | `projectId`, `graphId`, `verbose?`                                            | agent-friendly hydrated graph by default                     |
+| `update_graph`             | `projectId`, `graphId` plus changed fields                                    | updated summary                                              |
+| `delete_graph`             | `projectId`, `graphId`                                                        | `{ deleted: true }`                                          |
+| `add_task`                 | `projectId`, `graphId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
+| `update_graph_node`        | `projectId`, `graphId`, `taskId`, optional node fields                        | mutation summary with `changes`                              |
+| `batch_update_graph_nodes` | `projectId`, `graphId`, `nodes[]`                                             | mutation summary with `changes`                              |
+| `remove_task`              | `projectId`, `graphId`, `taskId`                                              | mutation summary with `changes`                              |
+| `add_graph_edge`           | `projectId`, `graphId`, `fromTaskId`, `toTaskId`, `description?`              | mutation summary with `changes`                              |
+| `update_graph_edge`        | `projectId`, `graphId`, `edgeId`, optional task endpoints, `description?`     | mutation summary with `changes`                              |
+| `remove_edge`              | `projectId`, `graphId`, `edgeId`                                              | mutation summary with `changes`                              |
+| `layout_graph`             | `projectId`, `graphId`, `direction?` (`horizontal` \| `vertical`), `verbose?` | mutation summary with `changes`                              |
+| `analyze_graph`            | `projectId`, `graphId`                                                        | dependency analysis                                          |
 
 Important behavior:
 
-- `get_dependency_view` returns an agent-friendly hydrated view by default, not raw internal node coordinates.
-- `list_dependency_views` returns compact summaries by default.
-- `verbose: true` returns raw dependency view structures with node layout and edge internals.
+- `get_graph` returns an agent-friendly hydrated graph by default, not raw internal node coordinates.
+- `list_graphs` returns compact summaries by default.
+- `verbose: true` returns raw graph structures with node layout and edge internals.
 - mutation tools return a compact summary with `changes` unless `verbose: true` is requested.
-- tasks cannot be mixed across projects: a view only accepts tasks of its own project, edges must reference nodes of that view, and cross-project task or edge ids are rejected with `NOT_FOUND` or `VALIDATION_ERROR`.
+- tasks cannot be mixed across projects: a graph only accepts tasks of its own project, edges must reference nodes of that graph, and cross-project task or edge ids are rejected with `NOT_FOUND` or `VALIDATION_ERROR`.
 
 ### Project Template Tools
 
@@ -291,10 +291,10 @@ Notes:
 
 Defined in `src/tools/workspace-tools.ts`.
 
-| Tool              | Key Input                                           | Default Output                                                       |
-| ----------------- | --------------------------------------------------- | -------------------------------------------------------------------- |
-| `resolve_project` | `path?` (default: the MCP server working directory) | `{ projectId, markerPath, project, taskCount, dependencyViewCount }` |
-| `link_workspace`  | `projectId`, `path?`                                | `{ projectId, projectName, markerPath, replaced }`                   |
+| Tool              | Key Input                                           | Default Output                                              |
+| ----------------- | --------------------------------------------------- | ----------------------------------------------------------- |
+| `resolve_project` | `path?` (default: the MCP server working directory) | `{ projectId, markerPath, project, taskCount, graphCount }` |
+| `link_workspace`  | `projectId`, `path?`                                | `{ projectId, projectName, markerPath, replaced }`          |
 
 Notes:
 

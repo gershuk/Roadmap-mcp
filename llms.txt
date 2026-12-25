@@ -1,6 +1,6 @@
 # Roadmap-mcp
 
-Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It provides an MCP server for roadmap operations, a local web workspace with Kanban and dependency graph views, and installable skills for roadmap workflows. All data is stored locally as JSON and markdown files.
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It provides an MCP server for roadmap operations, a local web workspace with Kanban and graph views, and installable skills for roadmap workflows. All data is stored locally as JSON and markdown files.
 
 It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiquda, maintained by Vladislav Gershuk (gershuk).
 
@@ -22,7 +22,7 @@ It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiq
 - MCP server: 48 tools, static and per-project resources plus 10 resource templates, 9 prompts
 - web workspace: Kanban board and Graph view with live updates over SSE
 - task descriptions are markdown task files with a fixed section template
-- dependencies live in dependency views and never cross projects
+- dependencies live in graphs and never cross projects
 - supports Claude Code, Codex, Cursor, OpenCode, VS Code, and other MCP-compatible clients
 - open source under the MIT License
 

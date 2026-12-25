@@ -31,6 +31,6 @@ The entity existed in the data model and in read-only resources, but there was n
 
 ### Design notes
 
-- Milestones are project-level, not per dependency view.
+- Milestones are project-level, not per graph.
 - A milestone should be dated, not derived from tasks, so overdue detection stays independent.
 - Keep them read-friendly in resources: a compact list with `daysRemaining` in the progress resource.

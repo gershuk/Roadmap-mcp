@@ -17,7 +17,7 @@
 ## Useful read-only resources
 
 - `roadmap://projects` to identify candidate projects
-- `roadmap://project/{projectId}` to inspect project context (tasks, tags, dependency view summaries)
+- `roadmap://project/{projectId}` to inspect project context (tasks, tags, graph summaries)
 - `roadmap://project/{projectId}/tasks` to understand current backlog state
 - `roadmap://project/{projectId}/tasks-full` to read every task with metadata and its markdown body
 - `roadmap://project/{projectId}/tasks/{taskId}` for one task file as markdown, `.../tasks/{taskId}/meta` for its full state without the body (including the dependency edges that touch the task and why they exist)
@@ -41,10 +41,10 @@
 
 ## Choosing the next task
 
-- Mandatory first step: call `get_next_tasks` before recommending or starting any task. It skips tasks blocked by unfinished work in the project dependency views and ranks ready tasks by priority, then due date; never pick or suggest a task from `list_tasks`, memory or the conversation alone.
-- Pass the resolved `projectId` to keep the call inside one project; without `projectId` it analyzes all active projects. Blocking is computed per project because dependencies live in that project's dependency views. Only omit `projectId` when the user explicitly asks to work across projects; the default working scope is the current project.
+- Mandatory first step: call `get_next_tasks` before recommending or starting any task. It skips tasks blocked by unfinished work in the project graphs and ranks ready tasks by priority, then due date; never pick or suggest a task from `list_tasks`, memory or the conversation alone.
+- Pass the resolved `projectId` to keep the call inside one project; without `projectId` it analyzes all active projects. Blocking is computed per project because dependencies live in that project's graphs. Only omit `projectId` when the user explicitly asks to work across projects; the default working scope is the current project.
 - `list_tasks` summaries carry `ready` and `blockedBy` (IDs of unfinished blockers); `readyOnly: true` is a fallback only when `get_next_tasks` is unavailable.
-- When the user asks about order or sequencing, run `analyze_dependency_view` on the relevant view for execution layers, roots, leaves and isolated tasks.
+- When the user asks about order or sequencing, run `analyze_graph` on the relevant graph for execution layers, roots, leaves and isolated tasks.
 
 ## Task description files
 

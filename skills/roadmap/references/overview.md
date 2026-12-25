@@ -47,10 +47,10 @@ Per-project resources (also available as resource templates):
 - `roadmap://project/{projectId}/tasks-full` — all tasks with metadata and markdown bodies
 - `roadmap://project/{projectId}/tasks/{taskId}` — the task description file as markdown
 - `roadmap://project/{projectId}/tasks/{taskId}/meta` — full task state without the body, including its incoming and outgoing dependency edges with their reasons
-- `roadmap://project/{projectId}/dependency-views`
-- `roadmap://project/{projectId}/dependency-views/{viewId}`
+- `roadmap://project/{projectId}/graphs`
+- `roadmap://project/{projectId}/graphs/{graphId}`
 
-Resource listings return concrete URIs for the projects and dependency views that already exist, so a client can read them directly. Use resources when the task benefits from understanding existing state before mutating it.
+Resource listings return concrete URIs for the projects and graphs that already exist, so a client can read them directly. Use resources when the task benefits from understanding existing state before mutating it.
 
 ## Workspace markers
 

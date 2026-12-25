@@ -17,7 +17,7 @@ Roadmap-mcp is an MCP-native planning tool for:
 - creating and updating projects
 - creating, listing, updating and deleting tasks
 - tagging and filtering work
-- building dependency views (planning graphs) for sequencing
+- building graphs for sequencing
 - analyzing ready, blocked, root, leaf and isolated work
 - storing task descriptions as markdown task files
 - applying reusable project and task templates
@@ -39,7 +39,7 @@ Roadmap-mcp is not:
 - local-first: JSON and markdown files under `~/.roadmap-mcp`, no accounts, no hosted sync, no remote database
 - one shared state: the MCP server and the web server read and write the same storage directory
 - tasks are files: each task description is a markdown file with a fixed section template
-- dependencies live in planning graphs: an edge inside one dependency view of one project, never a task field, never across projects
+- dependencies live in planning graphs: an edge inside one graph of one project, never a task field, never across projects
 - documented public surface: MCP tools, resources and prompts registered in `src/server.ts`, plus the local web workspace
 
 ## Main Docs
@@ -130,7 +130,7 @@ Public tool implementations live under `src/tools/`:
 | `task-tools.ts` | `create_task`, `list_tasks`, `get_task`, `update_task`, `delete_task`, `batch_update_tasks` |
 | `next-task-tools.ts` | `get_next_tasks` |
 | `tag-tools.ts` | `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag` |
-| `dependency-view-tools.ts` | 14 dependency view tools |
+| `graph-tools.ts` | 14 graph tools |
 | `template-tools.ts` | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
 | `task-template-tools.ts` | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template` |
 | `web-tools.ts` | `open_web_interface`, `close_web_interface` |
@@ -145,8 +145,8 @@ Services live in `src/services/` and return a uniform `ServiceResult` (`{ succes
 
 - `TaskService`: task CRUD, batch update, task markdown files and derived summaries
 - `TagService`: tag CRUD, deterministic colors, reference cleanup on delete, `getTasksByTag`
-- `DependencyViewService`: view CRUD, node and edge mutations, revision bumps, structural analysis, project isolation
-- `dependency-view-layout.ts`: ELK layered layout in horizontal or vertical direction
+- `GraphService`: graph CRUD, node and edge mutations, revision bumps, structural analysis, project isolation
+- `graph-layout.ts`: ELK layered layout in horizontal or vertical direction
 - `ProjectTemplateService`: project template list, get, apply, save from project, delete
 - `TaskTemplateService`: task template list, get, save, delete, create task from template
 
@@ -163,7 +163,7 @@ Services live in `src/services/` and return a uniform `ServiceResult` (`{ succes
 ```
 ~/.roadmap-mcp/
 ├── projects/
-│   ├── <projectId>.json              # ProjectData: project, tasks, tags, dependency views
+│   ├── <projectId>.json              # ProjectData: project, tasks, tags, graphs
 │   ├── <projectId>/
 │   │   └── <taskId>.md               # task description file
 │   └── backups/
@@ -197,18 +197,18 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ## Public Data Model
 
-Core entities live under `src/models/` and are re-exported from `src/models/index.ts`; one `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `dependencyViews`.
+Core entities live under `src/models/` and are re-exported from `src/models/index.ts`; one `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `graphs`.
 
-Main entities: `Project`, `Task`, `Tag`, `DependencyView` (with `nodes` and `edges`), plus derived `DependencyViewAnalysis`.
+Main entities: `Project`, `Task`, `Tag`, `Graph` (with `nodes` and `edges`), plus derived `GraphAnalysis`.
 
 Relationships:
 
-- a project owns tasks, tags and dependency views
+- a project owns tasks, tags and graphs
 - a task belongs to one project and stores tags by ID
 - a task description is a markdown file; the task keeps its storage-relative path in `description` and a short `summary` derived from the file Goal
-- a dependency view belongs to one project and references tasks by ID
-- an edge connects two tasks of the same view and carries a `description` explaining the dependency
-- views never accept or expose tasks of other projects
+- a graph belongs to one project and references tasks by ID
+- an edge connects two tasks of the same graph and carries a `description` explaining the dependency
+- graphs never accept or expose tasks of other projects
 
 Enums:
 
@@ -252,12 +252,12 @@ The public tool surface is the set of tools registered in `src/server.ts`.
 
 - `create_tag`, `list_tags`, `update_tag`, `delete_tag`, `get_tasks_by_tag`
 
-### Dependency View Tools
+### Graph Tools
 
-- `create_dependency_view`, `list_dependency_views`, `get_dependency_view`, `update_dependency_view`, `delete_dependency_view`
-- `add_task`, `update_dependency_view_node`, `batch_update_dependency_view_nodes`, `remove_task`
-- `add_dependency_view_edge`, `update_dependency_view_edge`, `remove_edge`
-- `layout_dependency_view`, `analyze_dependency_view`
+- `create_graph`, `list_graphs`, `get_graph`, `update_graph`, `delete_graph`
+- `add_task`, `update_graph_node`, `batch_update_graph_nodes`, `remove_task`
+- `add_graph_edge`, `update_graph_edge`, `remove_edge`
+- `layout_graph`, `analyze_graph`
 
 ### Project Template Tools
 
@@ -286,7 +286,7 @@ The public tool surface is the set of tools registered in `src/server.ts`.
 - `auto-prioritize` (`projectId?`)
 - `suggest-tasks` (`projectId?`, `limit?`)
 - `build-planning-view` (`projectId?`, `focus?`)
-- `refine-planning-view` (`projectId?`, `viewId?`)
+- `refine-planning-view` (`projectId?`, `graphId?`)
 - `start-from-template` (`templateName?`, `projectName?`)
 - `split-task` (`taskId` required, `projectId?`)
 - `open-web-ui` (`port?`)
@@ -299,16 +299,16 @@ Static resources:
 - `roadmap://project-templates` and `roadmap://project-templates/{templateName}`
 - `roadmap://task-templates` and `roadmap://task-templates/{name}`
 
-Per-project resources (enumerated in `resources/list` for existing projects and views, and exposed as URI templates):
+Per-project resources (enumerated in `resources/list` for existing projects and graphs, and exposed as URI templates):
 
 - `roadmap://project/{projectId}`
 - `roadmap://project/{projectId}/tasks`
 - `roadmap://project/{projectId}/progress`
 - `roadmap://project/{projectId}/tasks-full`
-- `roadmap://project/{projectId}/dependency-views`
-- `roadmap://project/{projectId}/dependency-views/{viewId}`
+- `roadmap://project/{projectId}/graphs`
+- `roadmap://project/{projectId}/graphs/{graphId}`
 - `roadmap://project/{projectId}/tasks/{taskId}` (task markdown file, `text/markdown`)
-- `roadmap://project/{projectId}/tasks/{taskId}/meta` (task state with `dependencies`: `blockedBy` and `blocks` with view id, view name, task id, title and edge description)
+- `roadmap://project/{projectId}/tasks/{taskId}/meta` (task state with `dependencies`: `blockedBy` and `blocks` with graph id, graph name, task id, title and edge description)
 
 ## Web Workspace
 
@@ -318,23 +318,23 @@ Per-project resources (enumerated in `resources/list` for existing projects and 
 - projects: `GET /api/projects`, `GET /api/projects/:id`, `POST /api/projects`, `PUT /api/projects`, `DELETE /api/projects?projectId=…`
 - tasks: `GET /api/tasks`, `POST /api/tasks`, `PUT /api/tasks`, `DELETE /api/tasks`, `GET /api/projects/:projectId/tasks/:taskId/description`, `POST /api/projects/:projectId/tasks/from-template`
 - tags: `GET|POST /api/projects/:projectId/tags`, `PUT|DELETE /api/projects/:projectId/tags/:tagId`
-- dependency views: CRUD under `/api/projects/:projectId/dependency-views`, node endpoints under `…/nodes`, edge endpoints under `…/edges`, and `GET …/analyze`
+- graphs: CRUD under `/api/projects/:projectId/graphs`, node endpoints under `…/nodes`, edge endpoints under `…/edges`, and `GET …/analyze`
 - templates: `GET /api/project-templates`, `GET /api/project-templates/:name`, `POST /api/project-templates/:name/apply`, `POST /api/project-templates/save-from-project`, `DELETE /api/project-templates/:name`, `GET|POST /api/task-templates`, `GET|DELETE /api/task-templates/:name`
 - backups: `GET /api/backup`, `POST /api/backup`
 
 ### Live Updates
 
-The server watches the storage directory and sends `project-changed` events over SSE with `{ projectId, updatedAt }`. The client shows `Live` when the stream is open, falls back to polling every 5 seconds after repeated stream errors, and retries the stream every 30 seconds. On events or reconnects it reloads projects, tasks, tags and dependency views.
+The server watches the storage directory and sends `project-changed` events over SSE with `{ projectId, updatedAt }`. The client shows `Live` when the stream is open, falls back to polling every 5 seconds after repeated stream errors, and retries the stream every 30 seconds. On events or reconnects it reloads projects, tasks, tags and graphs.
 
 ### UI Features
 
 - header: workspace switch (`Kanban` / `Graph`), density switch (`Compact` / `Detailed`), tag filter, status filter (`all` / `active` / `completed`), search and assignee filter, live sync badge
 - projects sidebar: `All Projects`, per-project entries with task counts, project edit and delete, collapse, `+` new project, `Manage Tags`, `Project Templates`, `Export Data`, `Import Data`
-- Kanban: four status columns with counts and per-column quick add, drag and drop between columns, priority-sorted cards, detailed cards with tags and goal summary, per-card `Graph` action to add the task to a view
-- graph view: React Flow canvas per dependency view, readiness badges (Ready / Waiting / Completed), on-node priority and status dropdowns, `+ Next` successor creation, described edges, drag-to-connect, edge reverse and edit, node drag with persisted positions, automatic layout in horizontal or vertical direction, `Export PNG`, `Fullscreen`, canvas padlock for read-only mode, add-task dialog (`New task` from a template or form, `Existing task` from the project)
+- Kanban: four status columns with counts and per-column quick add, drag and drop between columns, priority-sorted cards, detailed cards with tags and goal summary, per-card `Graph` action to add the task to a graph
+- graph view: React Flow canvas per graph, readiness badges (Ready / Waiting / Completed), on-node priority and status dropdowns, `+ Next` successor creation, described edges, drag-to-connect, edge reverse and edit, node drag with persisted positions, automatic layout in horizontal or vertical direction, `Export PNG`, `Fullscreen`, canvas padlock for read-only mode, add-task dialog (`New task` from a template or form, `Existing task` from the project)
 - dialogs: create and edit task, create and edit project, tag manager, project templates (view, apply, save current project, delete user templates), backup export and import with drag-and-drop of a JSON file
 - filters: search matches title, goal summary and assignee, `Ctrl+F` / `Cmd+F` focuses search, tag filter requires every selected tag
-- UI state persisted in `localStorage` (selected project, view preferences, selected graph per project, collapsed panels, layout direction)
+- UI state persisted in `localStorage` (selected project, card density and workspace mode, selected graph per project, collapsed panels, layout direction)
 
 ## Tool Invocation Standard
 
@@ -361,7 +361,7 @@ Common result envelope:
 
 `open_web_interface` and `close_web_interface` return operational objects such as `{ "message": "…", "url": "http://localhost:7860" }` instead of the envelope.
 
-Summary mode is the default for lists and mutations; `verbose: true` returns raw objects such as dependency view nodes with coordinates.
+Summary mode is the default for lists and mutations; `verbose: true` returns raw objects such as graph nodes with coordinates.
 
 ## Important Domain Conventions
 
@@ -369,10 +369,10 @@ Summary mode is the default for lists and mutations; `verbose: true` returns raw
 - `list_tasks` excludes `done` tasks by default unless `includeCompleted: true`
 - `list_tasks` adds `ready` and `blockedBy` to every task; `readyOnly: true` keeps only ready tasks
 - `get_next_tasks` considers `todo` and `in-progress` tasks, skips blocked ones unless `includeBlocked: true`, ranks by priority then due date, and analyzes all active projects when `projectId` is omitted
-- a task is blocked while any task with an incoming edge in any dependency view of the same project is not `done`
-- dependency views accept only tasks of their own project; foreign task or edge ids are rejected with `NOT_FOUND` or `VALIDATION_ERROR`
-- `get_dependency_view` returns a hydrated agent-friendly view by default; `verbose: true` returns raw layout data
-- `layout_dependency_view` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`)
+- a task is blocked while any task with an incoming edge in any graph of the same project is not `done`
+- graphs accept only tasks of their own project; foreign task or edge ids are rejected with `NOT_FOUND` or `VALIDATION_ERROR`
+- `get_graph` returns an agent-friendly hydrated graph by default; `verbose: true` returns raw layout data
+- `layout_graph` takes `direction: 'horizontal' | 'vertical'` (default `horizontal`)
 - edge tools accept `description`, the reason the dependency exists
 - built-in templates are read-only
 - `export_backup` writes a dated JSON file (default `backups/roadmap-mcp-backup-YYYY-MM-DD.json` in the storage directory) and returns its path and counts; `import_backup` accepts a path or a parsed payload and overwrites projects by id

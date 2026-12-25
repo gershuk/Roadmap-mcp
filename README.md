@@ -1,6 +1,6 @@
 # Roadmap-mcp
 
-Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It exposes a Model Context Protocol (MCP) server for roadmap operations and a local web workspace with Kanban and dependency graph views over the same local JSON storage.
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It exposes a Model Context Protocol (MCP) server for roadmap operations and a local web workspace with Kanban and graph views over the same local JSON storage.
 
 It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [shiquda](https://github.com/shiquda), maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk), and keeps the original MIT license.
 
@@ -14,10 +14,10 @@ It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [sh
 
 ## What It Does
 
-- Manages projects, tasks, tags, dependency views (planning graphs), project templates and task templates.
+- Manages projects, tasks, tags, graphs, project templates and task templates.
 - Stores every task description as a markdown task file built from a fixed template (Goal, Context, Scope, Acceptance criteria, Implementation notes, Risks, Verification).
 - Computes task readiness from the planning graphs: `ready`, `blockedBy`, and a prioritized next-task ranking.
-- Builds planning views: node placement, described dependency edges, automatic layered layout in horizontal or vertical direction, and structural analysis (topological order, layers, ready/blocked tasks, roots, leaves, isolated tasks).
+- Builds planning graphs: node placement, described dependency edges, automatic layered layout in horizontal or vertical direction, and structural analysis (topological order, layers, ready/blocked tasks, roots, leaves, isolated tasks).
 - Ships built-in and user templates for whole projects and for single task bodies.
 - Exports and imports full backups of all projects and task files.
 - Binds a workspace folder to one project through a `.roadmap-mcp.json` marker, with nested-folder resolution.
@@ -29,18 +29,18 @@ It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [sh
 
 ### MCP server
 
-| Surface   | Content                                                                                                                                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tools     | 48 tools: projects (5), tasks (7), tags (5), dependency views (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2)                                                              |
-| Resources | Static (`roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`), per-project and per-view resources, and 10 URI templates, including the task markdown file and task metadata with dependency references |
-| Prompts   | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui`                                                        |
+| Surface   | Content                                                                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tools     | 48 tools: projects (5), tasks (7), tags (5), graphs (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2)                                                                         |
+| Resources | Static (`roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`), per-project and per-graph resources, and 10 URI templates, including the task markdown file and task metadata with dependency references |
+| Prompts   | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui`                                                         |
 
 Tool highlights:
 
 - `list_tasks` marks every task with `ready` and `blockedBy` and filters by project, status, priority, tags, assignee and due dates.
 - `get_next_tasks` ranks ready work by priority and due date and reports the blockers of skipped tasks.
-- `analyze_dependency_view` returns topological order, layers, ready and blocked tasks, roots, leaves and isolated tasks.
-- `layout_dependency_view` persists an automatic layered layout.
+- `analyze_graph` returns topological order, layers, ready and blocked tasks, roots, leaves and isolated tasks.
+- `layout_graph` persists an automatic layered layout.
 - `export_backup` and `import_backup` move full data snapshots.
 - `resolve_project` and `link_workspace` manage the workspace marker.
 - Most tools return compact summaries by default and full objects with `verbose: true`.
@@ -55,7 +55,7 @@ Tool highlights:
 - Tags: tag manager with colors and task counts, plus inline tag creation in task dialogs.
 - Templates: browse built-in and user project templates, apply them, save the current project as a template, delete user templates.
 - Backups: export and import from the sidebar or by dropping a JSON backup file on the workspace.
-- Persisted UI state in localStorage (selected project, view preferences, collapsed panels, layout direction).
+- Persisted UI state in localStorage (selected project, card density and workspace mode, collapsed panels, layout direction).
 
 Details: [`docs/web-workspace.md`](./docs/web-workspace.md).
 

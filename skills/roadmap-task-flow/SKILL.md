@@ -79,11 +79,11 @@ Why the task exists, related decisions, links, prior art.
 ## Choosing the next task
 
 - Default scope is the current project resolved from the workspace marker: work only with its tasks unless the user explicitly asks to work across projects.
-- Dependencies live in dependency views, not in the task list: never start a task that has an unfinished blocker.
+- Dependencies live in graphs, not in the task list: never start a task that has an unfinished blocker.
 - Mandatory: call `get_next_tasks` before recommending or starting any task, even when the next task looks obvious from `list_tasks`, the conversation or earlier context. It skips blocked tasks and ranks ready work by priority and due date, and answering "what next" without it is not allowed.
 - `list_tasks` with `readyOnly: true` is a fallback only when `get_next_tasks` is unavailable. Every task returned by `list_tasks` already carries `ready` and `blockedBy`.
 - Scope both tools with `projectId`: pass the project resolved from the workspace marker to stay inside one project. Without `projectId` `get_next_tasks` analyzes all active projects and `list_tasks` returns tasks of all projects, so omit it only when the user really asks across projects. Dependencies never cross projects, so blocking is always computed per project.
-- When the project has planning views, `analyze_dependency_view` gives the execution layers plus ready and blocked tasks; use it when the user asks about order.
+- When the project has planning views, `analyze_graph` gives the execution layers plus ready and blocked tasks; use it when the user asks about order.
 - If the ready work is not the highest-priority item, say so explicitly: explain which task blocks the higher-priority one.
 
 ## Recommended workflow
