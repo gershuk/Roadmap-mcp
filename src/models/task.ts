@@ -2,6 +2,8 @@
  * Task entity, search filters and summary types
  */
 
+import type { Project } from './project.js';
+
 export type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -32,6 +34,26 @@ export interface TaskSearchFilters {
   dueAfter?: string; // ISO 8601 date string
   searchText?: string;
   includeCompleted?: boolean; // Whether to include completed (done) tasks, default: false
+}
+
+export interface TaskSearchResult {
+  task: Task;
+  project: Project;
+}
+
+export interface TaskDescriptionFile {
+  path: string;
+  content: string;
+}
+
+export interface TaskDescriptionWriteResult {
+  path: string;
+  summary: string;
+}
+
+export interface TaskDescriptionMigrationResult {
+  filesCreated: number;
+  tasksUpdated: number;
 }
 
 // Summary types for compact tool responses (verbose=false)

@@ -1,12 +1,11 @@
-import type { CreateProjectInput } from '../models/index.js';
-import {
-  normalizeProjectTemplateName,
-  storage,
-  type LoadedProjectTemplate,
-  type ProjectTemplateMetadata,
-  type ProjectTemplatePriority,
-  type ProjectTemplateTask,
-} from '../storage/index.js';
+import type {
+  CreateProjectInput,
+  LoadedProjectTemplate,
+  ProjectTemplateMetadata,
+  ProjectTemplatePriority,
+  ProjectTemplateTask,
+} from '../models/index.js';
+import { normalizeProjectTemplateName, storage } from '../storage/index.js';
 import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';

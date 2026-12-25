@@ -34,6 +34,11 @@ export interface UpdateProjectInput {
   targetDate?: string;
 }
 
+export interface ProjectListEntry {
+  project: Project;
+  taskCount: number;
+}
+
 export interface ProjectSummary {
   id: string;
   name: string;

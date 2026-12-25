@@ -1,7 +1,5 @@
-import type { Task, TaskPriority } from '../models/index.js';
-import { storage } from '../storage/index.js';
-import type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from '../storage/index.js';
-import { normalizeTaskTemplateName } from '../storage/index.js';
+import type { SaveTaskTemplateInput, Task, TaskPriority, TaskTemplate, TaskTemplatePriority } from '../models/index.js';
+import { normalizeTaskTemplateName, storage } from '../storage/index.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
 

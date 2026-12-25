@@ -1,31 +1,9 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
+import type { LoadedProjectTemplate, ProjectTemplateMetadata, SavedProjectTemplate } from '../models/index.js';
+
 import { getUserTemplatesDir, resolveBuiltinTemplateDirs } from './paths.js';
-
-export type ProjectTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
-
-export interface ProjectTemplateTask {
-  title: string;
-  description: string;
-  priority?: ProjectTemplatePriority;
-  tags?: string[];
-  estimatedHours?: number;
-}
-
-export interface ProjectTemplateMetadata {
-  name: string;
-  description: string;
-  projectType: string;
-  tasks: ProjectTemplateTask[];
-  tags: Array<{ name: string; color: string }>;
-}
-
-export interface LoadedProjectTemplate {
-  name: string;
-  source: 'builtin' | 'user';
-  template: ProjectTemplateMetadata;
-}
 
 const TEMPLATE_EXTENSION = '.json';
 const BUILTIN_PROJECT_TEMPLATE_SUBDIR = 'project';
@@ -162,10 +140,7 @@ export async function getUserProjectTemplate(storageDir: string, name: string): 
 /**
  * Save a user project template
  */
-export async function saveUserProjectTemplate(
-  storageDir: string,
-  template: ProjectTemplateMetadata
-): Promise<{ name: string; file: string }> {
+export async function saveUserProjectTemplate(storageDir: string, template: ProjectTemplateMetadata): Promise<SavedProjectTemplate> {
   const directory = getUserTemplatesDir(storageDir);
   const name = normalizeProjectTemplateName(template.name);
   if (!name) {

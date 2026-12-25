@@ -204,7 +204,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ## Public Data Model
 
-Core entities live under `src/models/` and are re-exported from `src/models/index.ts`; one `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `graphs`.
+Every public data type lives under `src/models/` (per-entity modules re-exported from `src/models/index.ts`): entities and enums, inputs, read models (`ProjectListEntry`, `TaskSearchResult`, `TaskDescriptionFile`, `TaskDescriptionWriteResult`, `TaskDescriptionMigrationResult`), templates (`TaskTemplate`, `SaveTaskTemplateInput`, `ProjectTemplateTask`, `ProjectTemplateMetadata`, `LoadedProjectTemplate`, `SavedProjectTemplate`) and the backup contract (`BackupData`, `ImportBackupInput`, `ImportBackupResult`, `BackupFileExport`, `BackupFileImport`). Storage keeps only its mechanics: `ProjectStorageOptions`, `ProjectMutationResult`, `BackupReadError`, `BackupValidationError`. One `ProjectData` document per project holds `version`, `project`, `tasks`, `tags`, `graphs`.
 
 Main entities: `Project`, `Task`, `Tag`, `Graph` (with `nodes` and `edges`), plus derived `GraphAnalysis`.
 

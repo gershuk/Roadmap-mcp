@@ -1,7 +1,28 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-import type { Project, ProjectData, Task, TaskSearchFilters, CreateProjectInput, UpdateProjectInput } from '../models/index.js';
+import type {
+  BackupData,
+  BackupFileExport,
+  BackupFileImport,
+  CreateProjectInput,
+  ImportBackupInput,
+  ImportBackupResult,
+  LoadedProjectTemplate,
+  Project,
+  ProjectData,
+  ProjectListEntry,
+  ProjectTemplateMetadata,
+  SavedProjectTemplate,
+  SaveTaskTemplateInput,
+  TaskDescriptionFile,
+  TaskDescriptionMigrationResult,
+  TaskDescriptionWriteResult,
+  TaskSearchFilters,
+  TaskSearchResult,
+  TaskTemplate,
+  UpdateProjectInput,
+} from '../models/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from './file-helpers.js';
 import { getStorageDir } from './paths.js';
 import { ProjectStorageWatcher } from './change-watcher.js';
@@ -12,8 +33,6 @@ import {
   listBuiltinProjectTemplates as listBuiltinProjectTemplatesInDir,
   listUserProjectTemplates as listUserProjectTemplatesInDir,
   saveUserProjectTemplate as saveUserProjectTemplateInDir,
-  type LoadedProjectTemplate,
-  type ProjectTemplateMetadata,
 } from './project-templates.js';
 import {
   buildTaskFileTemplate,
@@ -35,40 +54,15 @@ import {
   listBuiltinTaskTemplates as listBuiltinTaskTemplatesInDir,
   listUserTaskTemplates as listUserTaskTemplatesInDir,
   saveUserTaskTemplate as saveUserTaskTemplateInDir,
-  type SaveTaskTemplateInput,
-  type TaskTemplate,
 } from './task-templates.js';
 
-export type { LoadedProjectTemplate, ProjectTemplateMetadata, ProjectTemplatePriority, ProjectTemplateTask } from './project-templates.js';
 export { normalizeProjectTemplateName } from './project-templates.js';
-export type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from './task-templates.js';
 export { normalizeTaskTemplateName } from './task-templates.js';
 
 export type ProjectMutationResult<T> = {
   result: T;
   shouldSave: boolean;
 };
-
-export interface BackupData {
-  version: number;
-  exportedAt: string;
-  projects: ProjectData[];
-  taskFiles: Record<string, string>;
-}
-
-export interface ImportBackupInput {
-  version: number;
-  exportedAt: string;
-  projects: ProjectData[];
-  taskFiles?: Record<string, string>;
-}
-
-export interface ImportBackupResult {
-  success: boolean;
-  imported: number;
-  errors: number;
-  errorDetails: string[];
-}
 
 export interface ProjectStorageOptions {
   storageDir?: string;
@@ -286,14 +280,14 @@ export class ProjectStorage {
    * List all projects sorted by updatedAt (descending)
    * @returns Array of project summaries (project + metadata)
    */
-  async listProjects(): Promise<Array<{ project: Project; taskCount: number }>> {
+  async listProjects(): Promise<ProjectListEntry[]> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
     const files = await fs.readdir(this.storageDir);
     const jsonFiles = files.filter((f) => f.endsWith('.json'));
 
-    const projects: Array<{ project: Project; taskCount: number }> = [];
+    const projects: ProjectListEntry[] = [];
 
     for (const file of jsonFiles) {
       try {
@@ -318,14 +312,14 @@ export class ProjectStorage {
    * @param filters - Search filters
    * @returns Array of matching tasks with project context
    */
-  async searchTasks(filters: TaskSearchFilters): Promise<Array<{ task: Task; project: Project }>> {
+  async searchTasks(filters: TaskSearchFilters): Promise<TaskSearchResult[]> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
     const files = await fs.readdir(this.storageDir);
     const jsonFiles = files.filter((f) => f.endsWith('.json'));
 
-    const results: Array<{ task: Task; project: Project }> = [];
+    const results: TaskSearchResult[] = [];
 
     for (const file of jsonFiles) {
       try {
@@ -389,7 +383,7 @@ export class ProjectStorage {
   /**
    * Read the markdown description of a task
    */
-  async readTaskDescription(projectId: string, taskId: string): Promise<{ path: string; content: string } | null> {
+  async readTaskDescription(projectId: string, taskId: string): Promise<TaskDescriptionFile | null> {
     const projectData = await this.readProject(projectId);
     const task = projectData?.tasks.find((item) => item.id === taskId);
 
@@ -409,7 +403,7 @@ export class ProjectStorage {
   /**
    * Move legacy inline task descriptions into markdown files
    */
-  async migrateTaskDescriptions(): Promise<{ filesCreated: number; tasksUpdated: number }> {
+  async migrateTaskDescriptions(): Promise<TaskDescriptionMigrationResult> {
     await this.ensureDirectory();
 
     const fs = await import('fs/promises');
@@ -568,7 +562,7 @@ export class ProjectStorage {
   /**
    * Install a backup from a JSON file on disk
    */
-  async importBackupFromFile(filePath: string): Promise<{ path: string; result: ImportBackupResult }> {
+  async importBackupFromFile(filePath: string): Promise<BackupFileImport> {
     const resolvedPath = path.resolve(filePath);
     let parsed: unknown;
 
@@ -586,12 +580,7 @@ export class ProjectStorage {
   /**
    * Normalize and write the markdown task description file
    */
-  async writeTaskDescription(
-    projectId: string,
-    taskId: string,
-    title: string,
-    description: string
-  ): Promise<{ path: string; summary: string }> {
+  async writeTaskDescription(projectId: string, taskId: string, title: string, description: string): Promise<TaskDescriptionWriteResult> {
     const content = normalizeTaskDescription(title, description);
     const filePath = await writeTaskFile(this.storageDir, projectId, taskId, content);
 
@@ -678,7 +667,7 @@ export class ProjectStorage {
   /**
    * Save a user project template
    */
-  async saveUserProjectTemplate(template: ProjectTemplateMetadata): Promise<{ name: string; file: string }> {
+  async saveUserProjectTemplate(template: ProjectTemplateMetadata): Promise<SavedProjectTemplate> {
     return saveUserProjectTemplateInDir(this.storageDir, template);
   }
 
@@ -709,7 +698,7 @@ export class ProjectStorage {
   /**
    * Export all data to a backup JSON file and return its path and stats
    */
-  async exportBackupToFile(outputPath?: string): Promise<{ path: string; bytes: number; backup: BackupData }> {
+  async exportBackupToFile(outputPath?: string): Promise<BackupFileExport> {
     const backup = await this.exportAllData();
     const filePath = this.resolveBackupFilePath(outputPath);
     const serialized = JSON.stringify(backup, null, 2);

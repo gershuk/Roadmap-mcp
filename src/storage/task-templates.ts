@@ -1,24 +1,9 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
+
+import type { SaveTaskTemplateInput, TaskTemplate, TaskTemplatePriority } from '../models/index.js';
+
 import { resolveBuiltinTemplateDirs } from './paths.js';
-
-export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
-
-export interface TaskTemplate {
-  name: string;
-  title: string;
-  description: string;
-  priority: TaskTemplatePriority;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SaveTaskTemplateInput {
-  name: string;
-  description: string;
-  title?: string;
-  priority?: TaskTemplatePriority;
-}
 
 const TEMPLATE_EXTENSION = '.json';
 const TASK_TEMPLATE_SUBDIR = 'task-templates';

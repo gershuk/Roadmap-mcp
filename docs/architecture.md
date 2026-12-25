@@ -33,7 +33,7 @@ Roadmap-mcp/
 │   │   ├── resources/                 # resource registry and payload builders (definitions live in src/mcp/defaults/resources)
 │   │   ├── prompts/                   # MCP prompt loader (prompt JSON templates live in src/mcp/defaults/prompts)
 │   │   └── defaults/                  # built-in MCP prompt and resource definitions: prompts/ and resources/
-│   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
+│   ├── models/                        # public types: entities, templates, backups and read models (per-entity modules)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # storage layer: projects, task files, built-in and user templates, change watcher
 │   │   └── builtin-templates/         # built-in templates: project/ (project templates) and task/ (task templates)
@@ -99,7 +99,7 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ### Storage layer
 
-- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates (`listBuiltinTaskTemplates`, `getBuiltinTaskTemplate`, `listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), built-in and user project templates (`listBuiltinProjectTemplates`, `getBuiltinProjectTemplate`, `listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`, `BackupReadError`, `BackupValidationError`) and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
+- `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance; all accepted and returned data types come from `src/models/`): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates (`listBuiltinTaskTemplates`, `getBuiltinTaskTemplate`, `listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), built-in and user project templates (`listBuiltinProjectTemplates`, `getBuiltinProjectTemplate`, `listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`, `BackupReadError`, `BackupValidationError`) and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
 - `src/storage/task-files.ts` — task markdown files: template, Goal extraction, 160-character summary, path safety.
 - `src/storage/task-templates.ts` — built-in (`src/storage/builtin-templates/task/`) and user task template parsing and persistence.
 - `src/storage/project-templates.ts` — built-in (`src/storage/builtin-templates/project/`) and user project templates next to the projects directory.
@@ -128,7 +128,7 @@ Services in `src/services/` contain the domain logic beyond schema validation an
 
 ## Data Model
 
-Core entities are defined per entity in `src/models/` (`project.ts`, `task.ts`, `tag.ts`, `graph.ts`, `project-data.ts`) and re-exported from `src/models/index.ts`. They are stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `graphs`.
+`src/models/` is the single home of every public data type, split per entity (`project.ts`, `task.ts`, `tag.ts`, `graph.ts`, `project-data.ts`, `task-template.ts`, `project-template.ts`, `backup.ts`) and re-exported from `src/models/index.ts`: entities and enums, inputs, read models (`ProjectListEntry`, `TaskSearchResult`, `TaskDescriptionFile`, `TaskDescriptionWriteResult`, `TaskDescriptionMigrationResult`), templates (`TaskTemplate`, `SaveTaskTemplateInput`, `ProjectTemplateTask`, `ProjectTemplateMetadata`, `LoadedProjectTemplate`, `SavedProjectTemplate`) and the backup contract (`BackupData`, `ImportBackupInput`, `ImportBackupResult`, `BackupFileExport`, `BackupFileImport`). Storage keeps only its own mechanics in `src/storage/index.ts`: `ProjectStorageOptions`, `ProjectMutationResult<T>`, `BackupReadError` and `BackupValidationError`; every method signature uses the model types. Entities are stored inside one JSON document per project (`ProjectData`): `version`, `project`, `tasks`, `tags`, `graphs`.
 
 | Entity          | Key fields                                                                                                                                                                 |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
