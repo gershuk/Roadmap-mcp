@@ -1,4 +1,4 @@
-import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elkjs/lib/elk.bundled.js';
+import { createElk, type ElkExtendedEdge, type ElkNode, type LayoutOptions } from './elk.js';
 
 import type { GraphEdge, GraphNode } from '../models/index.js';
 
@@ -20,7 +20,7 @@ export const DEFAULT_GRAPH_LAYOUT_CONFIG: GraphLayoutConfig = {
 
 export const DEFAULT_GRAPH_LAYOUT_DIRECTION: GraphLayoutDirection = 'horizontal';
 
-const elk = new ELK();
+const elk = createElk();
 
 function buildLayoutOptions(config: GraphLayoutConfig, direction: GraphLayoutDirection): LayoutOptions {
   const nodeGap = Math.max(config.nodeGap, 32);

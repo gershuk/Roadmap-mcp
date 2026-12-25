@@ -28,7 +28,7 @@ import {
   type EdgeMouseHandler,
   type ReactFlowInstance,
 } from '@xyflow/react';
-import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elkjs/lib/elk.bundled.js';
+import { createElk, type ElkExtendedEdge, type ElkNode, type LayoutOptions } from '../utils/elk.js';
 import { toPng } from 'html-to-image';
 
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
@@ -145,7 +145,7 @@ interface GraphsPanelProps {
 type SavedGraphSelections = Record<string, string>;
 type TaskFlowEdge = Edge<LayoutedEdgeData, 'layoutedEdge'>;
 
-const elk = new ELK();
+const elk = createElk();
 const GRAPH_MOTION_STYLES = `
   @keyframes dependency-edge-flow {
     to {

@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dead code**: Removed the unused model input interfaces and the unused service context and service interface types, dropped the dead barrel re-exports in `src/mcp/prompts/index.ts`, `src/mcp/resources/index.ts`, `src/services/index.ts` and `src/mcp/tools/index.ts`, and stopped exporting module-private helpers and types
 - **Models**: Split `src/models/index.ts` into per-entity modules (`project.ts`, `task.ts`, `tag.ts`, `graph.ts`, `project-data.ts`) with `index.ts` kept as the re-export barrel
 
+- **ELK typings**: Removed the ambient `src/elk-types/elk-bundled.d.ts` shim and added per-layer wrappers `src/services/elk.ts` and `src/web/app/utils/elk.ts` that take ELK types from the official `elkjs/lib/elk-api.js` typings and expose a typed `createElk()` constructor
+
 ### Removed
 
 - **Web workspace tools**: Removed `open_web_interface` and `close_web_interface` (46 tools remain) and the `open-web-ui` prompt (8 prompts remain): the web workspace is always served by the application on the same port, so MCP no longer starts or stops it
