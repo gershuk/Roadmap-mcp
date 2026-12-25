@@ -11,7 +11,7 @@ function textOf(name: string, args?: Record<string, string>): string {
 }
 
 describe('Prompt files', () => {
-  it('loads every prompt from the templates directory with its metadata', () => {
+  it('loads every prompt from the mcp directory with its metadata', () => {
     const prompts = getAllPrompts();
     const names = prompts.map((prompt) => prompt.name);
 

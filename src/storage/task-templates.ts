@@ -1,6 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { getStorageDir, resolveBuiltinTemplatesDirs } from '../utils/path-helpers.js';
+import { getStorageDir, resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
 
 export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -22,6 +22,7 @@ export interface SaveTaskTemplateInput {
 
 const TEMPLATE_EXTENSION = '.json';
 const TASK_TEMPLATE_SUBDIR = 'task-templates';
+const BUILTIN_TASK_TEMPLATE_SUBDIR = 'task';
 const DEFAULT_PRIORITY: TaskTemplatePriority = 'medium';
 const PRIORITIES: TaskTemplatePriority[] = ['low', 'medium', 'high', 'critical'];
 
@@ -49,7 +50,7 @@ function resolveTaskTemplatesDir(storageDir: string = getStorageDir()): string {
  * Resolve built-in task template directories shipped with the package
  */
 export function resolveBuiltinTaskTemplateDirs(): string[] {
-  return resolveBuiltinTemplatesDirs().map((directory) => path.join(directory, TASK_TEMPLATE_SUBDIR));
+  return resolveBuiltinTemplateDirs().map((directory) => path.join(directory, BUILTIN_TASK_TEMPLATE_SUBDIR));
 }
 
 function resolveTemplateFilePath(directory: string, name: string): string {

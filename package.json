@@ -78,6 +78,7 @@
   "files": [
     "dist/",
     "templates/",
+    "mcp/",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"

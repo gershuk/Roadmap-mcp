@@ -8,8 +8,8 @@ Implementation:
 
 - server wiring and capability registration: `src/server.ts`
 - tool definitions: `src/tools/*.ts`
-- resources: `src/resources/resource-registry.ts` (definitions in `templates/resources/*.json`) and `src/resources/project-resources.ts` (payload builders)
-- prompts: `src/prompts/prompt-loader.ts` (prompt templates in `templates/prompts/*.json`)
+- resources: `src/resources/resource-registry.ts` (definitions in `mcp/resources/*.json`) and `src/resources/project-resources.ts` (payload builders)
+- prompts: `src/prompts/prompt-loader.ts` (prompt templates in `mcp/prompts/*.json`)
 
 ## Tools (48)
 

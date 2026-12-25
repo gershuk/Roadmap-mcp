@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import type { CreateProjectInput } from '../models/index.js';
 import { storage } from '../storage/index.js';
-import { getUserTemplatesDir, resolveBuiltinTemplatesDirs } from '../utils/path-helpers.js';
+import { getUserTemplatesDir, resolveBuiltinTemplateDirs } from '../utils/path-helpers.js';
 import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
@@ -42,9 +42,17 @@ interface ApplyProjectTemplateInput {
 }
 
 const tagService = new TagService(storage);
+const PROJECT_TEMPLATE_SUBDIR = 'project';
 
 function userTemplatesDir(): string {
   return getUserTemplatesDir(storage.getStorageDir());
+}
+
+/**
+ * Resolve built-in project template directories shipped with the package
+ */
+function resolveBuiltinProjectTemplateDirs(): string[] {
+  return resolveBuiltinTemplateDirs().map((directory) => path.join(directory, PROJECT_TEMPLATE_SUBDIR));
 }
 
 function normalizeProjectTemplateName(name: string): string {
@@ -109,7 +117,7 @@ async function readTemplatesFromDirectory(directory: string): Promise<LoadedProj
 async function listAllTemplates(): Promise<LoadedProjectTemplate[]> {
   const templates = new Map<string, LoadedProjectTemplate>();
 
-  for (const directory of resolveBuiltinTemplatesDirs()) {
+  for (const directory of resolveBuiltinProjectTemplateDirs()) {
     for (const entry of await readTemplatesFromDirectory(directory)) {
       templates.set(entry.name, entry);
     }
@@ -128,7 +136,7 @@ async function loadBuiltinTemplate(templateName: string): Promise<LoadedProjectT
     return null;
   }
 
-  for (const directory of resolveBuiltinTemplatesDirs()) {
+  for (const directory of resolveBuiltinProjectTemplateDirs()) {
     const builtinTemplates = await readTemplatesFromDirectory(directory);
     const match = builtinTemplates.find((entry) => entry.name === normalizedName);
     if (match) {

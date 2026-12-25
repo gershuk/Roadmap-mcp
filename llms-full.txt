@@ -115,8 +115,8 @@ Important boundary:
 
 - entry point: `src/server.ts`; process entry: `src/index.ts`
 - tool exports: `src/tools/index.ts`
-- resources: `src/resources/` (definitions in `templates/resources/*.json`, payload builders in `src/resources/project-resources.ts`)
-- prompts: `src/prompts/prompt-loader.ts` (JSON prompt templates in `templates/prompts/*.json`, discovered at runtime)
+- resources: `src/resources/` (definitions in `mcp/resources/*.json`, payload builders in `src/resources/project-resources.ts`)
+- prompts: `src/prompts/prompt-loader.ts` (JSON prompt templates in `mcp/prompts/*.json`, discovered at runtime)
 
 The server registers the `tools`, `resources` and `prompts` capabilities, normalizes tool input schemas into JSON schema, serializes tool results as pretty-printed JSON text, and reports thrown errors as `isError: true`. On startup it migrates legacy inline task descriptions into markdown task files.
 
@@ -184,10 +184,10 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ### Templates
 
-- built-in project templates: `ai-project`, `mobile-app`, `web-app` (`templates/*.json`)
-- built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`templates/task-templates/*.json`)
-- built-in prompt templates: `templates/prompts/<name>.json` (one file per MCP prompt with `name`, `order`, `description`, `resultDescription`, `arguments`, `template`)
-- built-in resource definitions: `templates/resources/<id>.json` (one file per resource with `id`, `kind`, `order`, `uri`/`uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block for enumerable entries)
+- built-in project templates: `ai-project`, `mobile-app`, `web-app` (`templates/project/*.json`)
+- built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`templates/task/*.json`)
+- built-in prompt templates: `mcp/prompts/<name>.json` (one file per MCP prompt with `name`, `order`, `description`, `resultDescription`, `arguments`, `template`)
+- built-in resource definitions: `mcp/resources/<id>.json` (one file per resource with `id`, `kind`, `order`, `uri`/`uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block for enumerable entries)
 - user project templates: `~/.roadmap-mcp/templates/`; user task templates: `~/.roadmap-mcp/task-templates/`
 - built-in template names are reserved and cannot be overwritten or deleted
 

@@ -22,29 +22,45 @@ export function getUserTemplatesDir(storageDir: string = getStorageDir()): strin
 }
 
 /**
- * Resolve candidate directories with built-in templates shipped with the package
+ * Resolve candidate directories with built-in MCP surface definitions shipped with the package
+ * (prompts and resource definitions live in mcp/)
  */
-export function resolveBuiltinTemplatesDirs(): string[] {
+export function resolveBuiltinMcpDirs(): string[] {
+  return resolvePackageDirs('mcp');
+}
+
+/**
+ * Resolve candidate directories with built-in templates shipped with the package
+ * (project and task templates live in templates/)
+ */
+export function resolveBuiltinTemplateDirs(): string[] {
+  return resolvePackageDirs('templates');
+}
+
+/**
+ * Resolve candidate directory paths for a top-level folder shipped with the package
+ */
+function resolvePackageDirs(subdir: string): string[] {
   const candidates: string[] = [];
 
   try {
     const require = createRequire(import.meta.url);
     const packageRoot = path.dirname(require.resolve('../../package.json'));
-    candidates.push(path.join(packageRoot, 'templates'));
+    candidates.push(path.join(packageRoot, subdir));
   } catch {
     // package.json is not resolvable in bundled builds
   }
 
   try {
     const currentDir = path.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path.join(currentDir, 'templates'));
-    candidates.push(path.join(currentDir, '..', 'templates'));
-    candidates.push(path.join(currentDir, '..', '..', 'templates'));
+    candidates.push(path.join(currentDir, subdir));
+    candidates.push(path.join(currentDir, '..', subdir));
+    candidates.push(path.join(currentDir, '..', '..', subdir));
   } catch {
     // import.meta.url is unavailable
   }
 
-  candidates.push(path.join(process.cwd(), 'templates'));
+  candidates.push(path.join(process.cwd(), subdir));
 
   return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index && fs.existsSync(candidate));
 }
