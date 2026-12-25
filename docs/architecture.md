@@ -35,7 +35,6 @@ Roadmap-mcp/
 │   └── utils/                         # path and file helpers
 ├── templates/                         # built-in project templates and task templates
 ├── skills/                            # agent skill pack (not shipped in the npm package)
-├── scripts/verify-claude-roadmap-mcp.mjs  # end-to-end verification with Claude Code
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
 └── .github/workflows/ci.yml           # tests on push, npm publish on version tags
@@ -110,10 +109,9 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 - Built-in task templates: `templates/task-templates/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
 - User templates live in the storage tree and never override built-in names.
 
-### Skills and scripts
+### Skills
 
-- `skills/` contains five skills that describe workflows on top of the MCP surface: `roadmap` (routing and the linked-workspace rule), `roadmap-task-flow`, `roadmap-planning-views`, `roadmap-templates`, `roadmap-web-visualization`.
-- `scripts/verify-claude-roadmap-mcp.mjs` runs an end-to-end scenario through a real Claude Code instance; see [`claude-skill-verification.md`](./claude-skill-verification.md).
+`skills/` contains five skills that describe workflows on top of the MCP surface: `roadmap` (routing and the linked-workspace rule), `roadmap-task-flow`, `roadmap-planning-views`, `roadmap-templates`, `roadmap-web-visualization`.
 
 ## Data Model
 
@@ -236,7 +234,7 @@ Internal implementation:
 - `tsup` bundles `src/index.ts` into `dist/index.js` and `src/web/server.ts` into `dist/web/server.js` (ESM, `es2022` target, sourcemaps, `#!/usr/bin/env node` banner, `express` kept external in the web bundle).
 - `vite build` builds the React app from `src/web/app` into `dist/web/app`.
 - Published package contents (npm `files`): `dist/`, `templates/`, `README.md`, `LICENSE`, `CHANGELOG.md`; binaries `roadmap-mcp` and `roadmap-mcp-web`.
-- `skills/` and `scripts/` are distributed through git only.
+- `skills/` are distributed through git only.
 - CI (`.github/workflows/ci.yml`): typecheck, unit tests and build on Node 20.x and 22.x for pushes and pull requests; on a `v*` tag the publish job builds the project and publishes to npm with provenance.
 
 ## Testing

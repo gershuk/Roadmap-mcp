@@ -100,7 +100,6 @@ Local web workspace: `roadmap-mcp-web 7860` or the MCP tool `open_web_interface`
 - [`docs/web-workspace.md`](./docs/web-workspace.md) — web server HTTP API and web UI features
 - [`docs/installation.md`](./docs/installation.md) — installation and per-client configuration
 - [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
-- [`docs/claude-skill-verification.md`](./docs/claude-skill-verification.md) — end-to-end skill verification script
 - [`AGENTS.md`](./AGENTS.md) — development conventions, commands, release workflow
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history
 - [`llms.txt`](./llms.txt) and [`llms-full.txt`](./llms-full.txt) — AI-readable project index

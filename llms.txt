@@ -13,7 +13,6 @@ It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiq
 - [docs/tool-interface-standard.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/tool-interface-standard.md): Tool invocation rules, input conventions, and result contracts
 - [docs/web-workspace.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/web-workspace.md): Web server HTTP API and web UI features
 - [docs/future-features.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/future-features.md): Parked ideas that are not implemented yet, starting with milestones
-- [docs/claude-skill-verification.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/claude-skill-verification.md): End-to-end skill verification with Claude Code
 - [AGENTS.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/AGENTS.md): Development conventions, commands, testing, and release workflow
 - [CHANGELOG.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/CHANGELOG.md): Version history and recent changes
 

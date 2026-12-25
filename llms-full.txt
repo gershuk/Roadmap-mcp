@@ -51,7 +51,6 @@ Roadmap-mcp is not:
 - `docs/tool-interface-standard.md`: tool invocation rules, input conventions, result contracts
 - `docs/web-workspace.md`: web server HTTP API and web UI features
 - `docs/future-features.md`: parked ideas, starting with milestones
-- `docs/claude-skill-verification.md`: end-to-end verification with Claude Code
 - `llms.txt`: short AI-readable index
 - `AGENTS.md`: development conventions, testing, release workflow
 - `CHANGELOG.md`: version history
