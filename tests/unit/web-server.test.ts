@@ -84,6 +84,28 @@ describe('Web Server API', () => {
     });
   });
 
+  describe('POST /api/projects', () => {
+    it('should return the created project', async () => {
+      const res = await fetch(api('/api/projects'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Created Project',
+          description: 'Created in API test',
+          projectType: 'roadmap',
+          startDate: '2026-01-01',
+          targetDate: '2026-12-31',
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      const payload = (await res.json()) as { success: boolean; data: Record<string, unknown> };
+      expect(payload.success).toBe(true);
+      expect(payload.data).toMatchObject({ name: 'Created Project', projectType: 'roadmap', status: 'active' });
+      expect(payload.data.project).toBeUndefined();
+    });
+  });
+
   describe('GET /api/projects/:id', () => {
     it('should return project by id', async () => {
       const res = await fetch(api(`/api/projects/${projectId}`));

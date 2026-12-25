@@ -541,7 +541,7 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
           res.status(500).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: result.data });
+        res.json({ success: true, data: result.data.project });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
