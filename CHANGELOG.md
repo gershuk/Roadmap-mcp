@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - **Chinese docs**: Dropped the duplicated `README.zh.md` together with its language switcher in `README.md` and its references in `llms.txt` and `llms-full.txt`; the remaining Chinese code comments were translated to English, so the repository is English-only
+- **Unused files**: Removed the legacy `start-web.mjs` launcher, the unreferenced `imgs/` screenshots, the redundant `.npmignore` (the `package.json` `files` allowlist already defines the package contents) and the `.sisyphus/` ignore rule
 
 ### Fixed
 
