@@ -255,10 +255,10 @@ Follow [Semantic Versioning](https://semver.org/):
 Before releasing a new version, ensure:
 
 1. **Update CHANGELOG**
-   - View changes since last tag: `git log v0.4.0..HEAD --oneline`
+   - View changes since last tag: `git log v0.5.0..HEAD --oneline`
    - Add new version section at the TOP of CHANGELOG.md
    - Categorize changes: Added / Changed / Fixed / Removed
-   - Format: `## [0.4.1] - 2026-02-26`
+   - Format: `## [0.5.1] - 2026-02-26`
 
 2. **Run checks**
 
@@ -279,7 +279,7 @@ Before releasing a new version, ensure:
 4. **Commit CHANGELOG update**
    ```bash
    git add CHANGELOG.md
-   git commit -m "docs: update changelog for v0.4.1"
+   git commit -m "docs: update changelog for v0.5.1"
    ```
 
 ### How to Release
@@ -294,8 +294,8 @@ Before releasing a new version, ensure:
 
    ```bash
    git push
-   git tag v0.4.1
-   git push origin v0.4.1
+   git tag v0.5.1
+   git push origin v0.5.1
    ```
 
 3. **CI verifies the release**: GitHub Actions runs formatting, type checking, unit tests and the build on Node.js 20.x and 22.x, then builds the Docker image.

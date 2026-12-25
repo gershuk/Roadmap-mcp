@@ -1,6 +1,6 @@
 {
   "name": "roadmap-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A MCP server for project roadmap management with task tracking, tagging, and web visualization",
   "type": "module",
   "main": "dist/app.js",

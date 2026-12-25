@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Added
 
 - **Resource files**: Moved the resource metadata out of TypeScript into JSON files in `src/mcp/defaults/resources/<id>.json` (3 static resources and 10 resource templates, including the `list` blocks that describe the enumerable per-project, per-graph and per-template entries); `src/mcp/resources/resource-registry.ts` discovers, validates (zod) and matches them at runtime, so only the resource payload builders stay in code
