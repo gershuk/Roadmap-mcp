@@ -66,7 +66,7 @@ test.describe('Roadmap web workspace', () => {
     await expect(page.getByRole('button', { name: 'All Projects' })).toBeVisible();
     await expect(page.getByTitle('New Project')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Kanban' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Graph', exact: true })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Graph', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'TODO' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add task to TODO' })).toBeVisible();
   });
@@ -238,7 +238,7 @@ test.describe('Roadmap web workspace', () => {
     expect(nodeResponse.ok()).toBeTruthy();
 
     await openProject(page, project.name);
-    await page.getByRole('button', { name: 'Graph', exact: true }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Graph', exact: true }).click();
 
     await expect(page.getByRole('button', { name: 'Open graph Delivery Graph' })).toBeVisible();
     await page.getByRole('button', { name: 'Open graph Delivery Graph' }).click();
@@ -273,5 +273,67 @@ test.describe('Roadmap web workspace', () => {
 
     await createTaskViaApi(request, project.id, 'Live Task');
     await expect(page.getByText('Live Task')).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('edits and deletes a tag in the tag manager', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Tag Edit Project');
+    const tagResponse = await request.post(`/api/projects/${project.id}/tags`, {
+      data: { name: 'backend', color: '#123456' },
+    });
+    expect(tagResponse.ok()).toBeTruthy();
+    await openProject(page, project.name);
+
+    await page.getByRole('button', { name: /Manage Tags/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Manage Tags' });
+    const tagRow = dialog.locator('div.group').filter({ hasText: 'backend' });
+    await tagRow.hover();
+    await tagRow.getByTitle('Edit Tag').click();
+    await dialog.locator('input[type="text"]:not([placeholder])').fill('platform');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+
+    await expect(dialog.getByText('platform')).toBeVisible();
+    const tagsAfterEdit = (await (await request.get(`/api/projects/${project.id}/tags`)).json()) as {
+      data: Array<{ name: string }>;
+    };
+    expect(tagsAfterEdit.data.map((tag) => tag.name)).toEqual(['platform']);
+
+    const updatedRow = dialog.locator('div.group').filter({ hasText: 'platform' });
+    await updatedRow.hover();
+    page.once('dialog', (confirmDialog) => confirmDialog.accept());
+    await updatedRow.getByTitle('Delete Tag').click();
+
+    await expect(dialog.getByText('platform')).toBeHidden();
+    const tagsAfterDelete = (await (await request.get(`/api/projects/${project.id}/tags`)).json()) as {
+      data: Array<{ name: string }>;
+    };
+    expect(tagsAfterDelete.data).toEqual([]);
+  });
+
+  test('reads and edits a task description in graph view', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Description Project');
+    const task = await createTaskViaApi(request, project.id, 'Documented Task');
+    const graphResponse = await request.post(`/api/projects/${project.id}/graphs`, {
+      data: { name: 'Description Graph', description: 'Graph for description test' },
+    });
+    const graphPayload = (await graphResponse.json()) as { data: { id: string } };
+    await request.post(`/api/projects/${project.id}/graphs/${graphPayload.data.id}/nodes`, {
+      data: { taskId: task.id },
+    });
+
+    await openProject(page, project.name);
+    await page.getByRole('banner').getByRole('button', { name: 'Graph', exact: true }).click();
+    await page.getByRole('button', { name: 'Open graph Description Graph' }).click();
+    await page.getByText('Documented Task', { exact: true }).dblclick();
+
+    const dialog = page.getByRole('dialog', { name: 'Task description' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Edit' }).click();
+    await dialog.locator('#task-edit-description').fill('# Documented Task\n\n## Goal\n\nUpdated description from E2E');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(dialog).toBeHidden();
+    const descriptionResponse = await request.get(`/api/projects/${project.id}/tasks/${task.id}/description`);
+    const descriptionPayload = (await descriptionResponse.json()) as { data: { content: string } };
+    expect(descriptionPayload.data.content).toContain('Updated description from E2E');
   });
 });
