@@ -4,6 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
+import { ProjectService } from '../../src/services/index.js';
 import { TaskTemplateService } from '../../src/services/index.js';
 import {
   deleteUserTaskTemplate,
@@ -25,14 +26,14 @@ describe('task templates', () => {
     storageDir = join(tempDir, 'projects');
     Object.defineProperty(storage, 'storageDir', { value: storageDir, writable: true, configurable: true });
 
-    const project = await storage.createProject({
+    const projectResult = await ProjectService.create({
       name: 'Templates project',
       description: 'Project for template tests',
       projectType: 'kanban',
       startDate: '2026-01-01',
       targetDate: '2026-12-31',
     });
-    projectId = project.project.id;
+    projectId = projectResult.success ? projectResult.data.project.id : '';
   });
 
   afterEach(async () => {

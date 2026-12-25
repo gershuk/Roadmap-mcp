@@ -67,3 +67,22 @@ export interface TaskSummary {
   assignee: string | null;
   tags: string[];
 }
+
+export interface TaskDependencyState {
+  ready: boolean;
+  blockedBy: string[];
+}
+
+export interface TaskReadinessEntry {
+  task: Task;
+  project: Project;
+  dependency: TaskDependencyState;
+}
+
+export interface TaskDependencyReference {
+  graphId: string;
+  graphName: string;
+  taskId: string;
+  title: string;
+  description: string | null;
+}

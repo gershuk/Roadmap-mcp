@@ -4,17 +4,14 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { TaskService } from '../../src/services/index.js';
+import { ProjectService, TaskService } from '../../src/services/index.js';
 import {
   buildTaskFileTemplate,
   extractTaskGoal,
-  getTaskFileRelativePath,
-  isTaskDescriptionPath,
   normalizeTaskDescription,
-  readTaskFile,
   summarizeTaskDescription,
-  writeTaskFile,
-} from '../../src/storage/task-files.js';
+} from '../../src/services/task-description.js';
+import { getTaskFileRelativePath, isTaskDescriptionPath, readTaskFile, writeTaskFile } from '../../src/storage/task-files.js';
 
 describe('task description files', () => {
   let tempDir: string;
@@ -24,14 +21,14 @@ describe('task description files', () => {
     tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-task-files-test-'));
     Object.defineProperty(storage, 'storageDir', { value: tempDir, writable: true, configurable: true });
 
-    const project = await storage.createProject({
+    const projectResult = await ProjectService.create({
       name: 'Task files',
       description: 'Project for task file tests',
       projectType: 'kanban',
       startDate: '2026-01-01',
       targetDate: '2026-12-31',
     });
-    projectId = project.project.id;
+    projectId = projectResult.success ? projectResult.data.project.id : '';
   });
 
   afterEach(async () => {
@@ -145,7 +142,7 @@ describe('task description files', () => {
         return { result: null, shouldSave: true };
       });
 
-      const firstRun = await storage.migrateTaskDescriptions();
+      const firstRun = await TaskService.migrateDescriptions();
       expect(firstRun.filesCreated).toBe(1);
 
       const migrated = await storage.readProject(projectId);
@@ -157,7 +154,7 @@ describe('task description files', () => {
       expect(fileContent).toContain('## Goal');
       expect(fileContent).toContain('Old inline description');
 
-      const secondRun = await storage.migrateTaskDescriptions();
+      const secondRun = await TaskService.migrateDescriptions();
       expect(secondRun.filesCreated).toBe(0);
       expect(secondRun.tasksUpdated).toBe(0);
     });

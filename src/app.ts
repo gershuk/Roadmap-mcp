@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { McpServer } from './mcp/mcp-server.js';
 import { createMcpRouter } from './mcp/mcp-http.js';
-import { storage } from './storage/index.js';
+import { TaskService } from './services/index.js';
 import { WebServer } from './web/web-server.js';
 
 export interface RoadmapAppOptions {
@@ -50,7 +50,7 @@ export class RoadmapApp {
    * Migrate task descriptions and start the HTTP server (UI, REST API and MCP)
    */
   async start(): Promise<number> {
-    await storage.migrateTaskDescriptions();
+    await TaskService.migrateDescriptions();
     const port = await this.webServer.start();
 
     console.error(`Roadmap-mcp is running at http://localhost:${port}`);

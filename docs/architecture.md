@@ -88,19 +88,24 @@ Readiness is computed from graphs: for a task, the unfinished tasks that point a
 
 Services in `src/services/` contain the domain logic beyond schema validation and return a uniform `ServiceResult` (`{ success: true, data }` or `{ success: false, error, code }` with `NOT_FOUND` / `VALIDATION_ERROR`).
 
-| Service                  | Responsibility                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `TaskService`            | create, get, update, delete, list, batchUpdate; writes task markdown files and refreshes the derived summary  |
-| `TagService`             | tag CRUD, deterministic color generation, cascade cleanup of tag references on delete, `getTasksByTag`        |
-| `GraphService`           | graph CRUD, node and edge mutations, revision bumps on every mutation, structural analysis, project isolation |
-| `graph-layout.ts`        | ELK layered layout (horizontal `RIGHT` or vertical `DOWN`), default node box 276×144                          |
-| `ProjectTemplateService` | built-in and user project templates: list, get, apply, save from project, delete                              |
-| `TaskTemplateService`    | built-in and user task templates: list, get, save, delete, create task from template                          |
+| Service                  | Responsibility                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TaskService`            | create, get, update, delete, search/list, readiness list, batchUpdate, description reads and legacy description migration; formats task markdown files and summaries |
+| `TagService`             | tag CRUD, deterministic color generation, cascade cleanup of tag references on delete, `getTasksByTag`                                                               |
+| `GraphService`           | graph CRUD, node and edge mutations, revision bumps on every mutation, structural analysis, project isolation                                                        |
+| `graph-layout.ts`        | ELK layered layout (horizontal `RIGHT` or vertical `DOWN`), default node box 276×144                                                                                 |
+| `ProjectService`         | project CRUD, defaults and `ProjectListEntry` list sorted by `updatedAt`                                                                                             |
+| `NextTaskService`        | dependency-aware next task ranking (`get_next_tasks`)                                                                                                                |
+| `WorkspaceService`       | `.roadmap-mcp.json` marker resolution and linking                                                                                                                    |
+| `BackupService`          | backup export/import flows, error mapping and counters                                                                                                               |
+| `ProjectEventsService`   | project change subscriptions for the SSE layer                                                                                                                       |
+| `ProjectTemplateService` | built-in and user project templates: list, get, apply, save from project, delete                                                                                     |
+| `TaskTemplateService`    | built-in and user task templates: list, get, save, delete, create task from template                                                                                 |
 
 ### Storage layer
 
 - `src/storage/index.ts` — `ProjectStorage` (the shared `storage` instance; all accepted and returned data types come from `src/models/`): project CRUD, `searchTasks`, `migrateTaskDescriptions`, `readTaskDescription`, `writeTaskDescription`/`deleteTaskDescription`, built-in and user task templates (`listBuiltinTaskTemplates`, `getBuiltinTaskTemplate`, `listUserTaskTemplates`, `getUserTaskTemplate`, `saveUserTaskTemplate`, `deleteUserTaskTemplate`), built-in and user project templates (`listBuiltinProjectTemplates`, `getBuiltinProjectTemplate`, `listUserProjectTemplates`, `getUserProjectTemplate`, `saveUserProjectTemplate`, `deleteUserProjectTemplate`), `exportAllData`/`importAllData`, backups (`exportBackupToFile`, `importBackupFromFile`, `importBackupPayload`, `BackupReadError`, `BackupValidationError`) and `subscribeToProjectChanges`. The storage path is private to this class (`ProjectStorageOptions.storageDir`); nothing outside `src/storage/` reads or writes storage files directly.
-- `src/storage/task-files.ts` — task markdown files: template, Goal extraction, 160-character summary, path safety.
+- `src/storage/task-files.ts` — task markdown file I/O and path safety only; description formatting rules live in `src/services/task-description.ts`.
 - `src/storage/task-templates.ts` — built-in (`src/storage/builtin-templates/task/`) and user task template parsing and persistence.
 - `src/storage/project-templates.ts` — built-in (`src/storage/builtin-templates/project/`) and user project templates next to the projects directory.
 - `src/storage/change-watcher.ts` — watches project JSON files (`fs.watch`, polling fallback), fingerprints, debounces 200 ms per project and notifies subscribers.

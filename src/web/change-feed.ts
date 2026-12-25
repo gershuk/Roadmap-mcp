@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { storage } from '../storage/index.js';
+import { ProjectEventsService } from '../services/index.js';
 
 const HEARTBEAT_INTERVAL_MS = 20000;
 const RETRY_MS = 3000;
@@ -21,7 +21,7 @@ export class ProjectChangeFeed {
   private unsubscribe: (() => void) | null = null;
   private started = false;
 
-  constructor(subscribeToChanges: ProjectChangeSubscription = (listener) => storage.subscribeToProjectChanges(listener)) {
+  constructor(subscribeToChanges: ProjectChangeSubscription = (listener) => ProjectEventsService.subscribe(listener)) {
     this.subscribeToChanges = subscribeToChanges;
   }
 

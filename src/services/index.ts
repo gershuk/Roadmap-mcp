@@ -1,6 +1,13 @@
 export { TagService } from './tag-service.js';
 export { TaskService } from './task-service.js';
+export { ProjectService } from './project-service.js';
+export { NextTaskService } from './next-task-service.js';
+export { WorkspaceService } from './workspace-service.js';
+export { BackupService } from './backup-service.js';
+export { ProjectEventsService } from './project-events-service.js';
 export { ProjectTemplateService } from './project-template-service.js';
 export { TaskTemplateService, normalizeTaskTemplateName } from './task-template-service.js';
 export { GraphService } from './graph-service.js';
 export { computeGraphLayout, DEFAULT_GRAPH_LAYOUT_CONFIG, DEFAULT_GRAPH_LAYOUT_DIRECTION } from './graph-layout.js';
+export type { NextTasksInput } from './next-task-service.js';
+export type { BackupExportInput, BackupImportInput } from './backup-service.js';

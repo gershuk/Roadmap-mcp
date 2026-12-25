@@ -5,23 +5,15 @@ import type {
   BackupData,
   BackupFileExport,
   BackupFileImport,
-  CreateProjectInput,
   ImportBackupInput,
   ImportBackupResult,
   LoadedProjectTemplate,
-  Project,
   ProjectData,
-  ProjectListEntry,
   ProjectTemplateMetadata,
   SavedProjectTemplate,
   SaveTaskTemplateInput,
   TaskDescriptionFile,
-  TaskDescriptionMigrationResult,
-  TaskDescriptionWriteResult,
-  TaskSearchFilters,
-  TaskSearchResult,
   TaskTemplate,
-  UpdateProjectInput,
 } from '../models/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from './file-helpers.js';
 import { getStorageDir } from './paths.js';
@@ -35,15 +27,12 @@ import {
   saveUserProjectTemplate as saveUserProjectTemplateInDir,
 } from './project-templates.js';
 import {
-  buildTaskFileTemplate,
   deleteProjectTaskFiles,
   deleteTaskFile,
   getTaskFileRelativePath,
   isTaskDescriptionPath,
-  normalizeTaskDescription,
   readAllTaskFiles,
   readTaskFile,
-  summarizeTaskDescription,
   writeTaskFile,
   writeTaskFiles,
 } from './task-files.js';
@@ -58,6 +47,7 @@ import {
 
 export { normalizeProjectTemplateName } from './project-templates.js';
 export { normalizeTaskTemplateName } from './task-templates.js';
+export { isTaskDescriptionPath };
 
 export type ProjectMutationResult<T> = {
   result: T;
@@ -174,40 +164,34 @@ export class ProjectStorage {
   }
 
   /**
-   * Create a new project
-   * @param input - Project creation data
-   * @returns The created project data
+   * Save a project document
    */
-  async createProject(input: CreateProjectInput): Promise<ProjectData> {
+  async saveProject(projectData: ProjectData): Promise<void> {
+    await this.ensureDirectory();
+    await writeJsonFile(this.getFilePath(projectData.project.id), projectData);
+  }
+
+  /**
+   * Read every valid project document
+   */
+  async readAllProjects(): Promise<ProjectData[]> {
     await this.ensureDirectory();
 
-    const now = new Date().toISOString();
-    const projectId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const fsPromises = await import('fs/promises');
+    const files = await fsPromises.readdir(this.storageDir);
+    const jsonFiles = files.filter((file) => file.endsWith('.json'));
+    const projects: ProjectData[] = [];
 
-    const project: Project = {
-      id: projectId,
-      name: input.name,
-      description: input.description,
-      projectType: input.projectType,
-      status: 'active',
-      startDate: input.startDate,
-      targetDate: input.targetDate,
-      createdAt: now,
-      updatedAt: now,
-    };
+    for (const file of jsonFiles) {
+      try {
+        const data = await readJsonFile<ProjectData>(path.join(this.storageDir, file));
+        projects.push(data);
+      } catch {
+        continue;
+      }
+    }
 
-    const projectData: ProjectData = {
-      version: 1,
-      project,
-      tasks: [],
-      tags: [],
-      graphs: [],
-    };
-
-    const filePath = this.getFilePath(projectId);
-    await writeJsonFile(filePath, projectData);
-
-    return projectData;
+    return projects;
   }
 
   /**
@@ -229,29 +213,6 @@ export class ProjectStorage {
       }
       throw error;
     }
-  }
-
-  /**
-   * Update an existing project
-   * @param projectId - The project ID
-   * @param input - Project update data
-   * @returns The updated project data or null if not found
-   */
-  async updateProject(projectId: string, input: UpdateProjectInput): Promise<ProjectData | null> {
-    return this.mutateProject(projectId, async (projectData) => {
-      const now = new Date().toISOString();
-
-      projectData.project = {
-        ...projectData.project,
-        ...input,
-        updatedAt: now,
-      };
-
-      return {
-        result: projectData,
-        shouldSave: true,
-      };
-    });
   }
 
   /**
@@ -277,110 +238,6 @@ export class ProjectStorage {
   }
 
   /**
-   * List all projects sorted by updatedAt (descending)
-   * @returns Array of project summaries (project + metadata)
-   */
-  async listProjects(): Promise<ProjectListEntry[]> {
-    await this.ensureDirectory();
-
-    const fs = await import('fs/promises');
-    const files = await fs.readdir(this.storageDir);
-    const jsonFiles = files.filter((f) => f.endsWith('.json'));
-
-    const projects: ProjectListEntry[] = [];
-
-    for (const file of jsonFiles) {
-      try {
-        const filePath = path.join(this.storageDir, file);
-        const data = await readJsonFile<ProjectData>(filePath);
-        projects.push({
-          project: data.project,
-          taskCount: data.tasks.length,
-        });
-      } catch {
-        // Skip invalid files
-        continue;
-      }
-    }
-
-    // Sort by updatedAt descending
-    return projects.sort((a, b) => new Date(b.project.updatedAt).getTime() - new Date(a.project.updatedAt).getTime());
-  }
-
-  /**
-   * Search tasks across all projects with filters
-   * @param filters - Search filters
-   * @returns Array of matching tasks with project context
-   */
-  async searchTasks(filters: TaskSearchFilters): Promise<TaskSearchResult[]> {
-    await this.ensureDirectory();
-
-    const fs = await import('fs/promises');
-    const files = await fs.readdir(this.storageDir);
-    const jsonFiles = files.filter((f) => f.endsWith('.json'));
-
-    const results: TaskSearchResult[] = [];
-
-    for (const file of jsonFiles) {
-      try {
-        const filePath = path.join(this.storageDir, file);
-        const data = await readJsonFile<ProjectData>(filePath);
-
-        // Skip if project filter doesn't match
-        if (filters.projectId && data.project.id !== filters.projectId) {
-          continue;
-        }
-
-        for (const task of data.tasks) {
-          // Apply filters
-          if (filters.status && task.status !== filters.status) {
-            continue;
-          }
-          if (filters.priority && task.priority !== filters.priority) {
-            continue;
-          }
-          if (filters.assignee && task.assignee !== filters.assignee) {
-            continue;
-          }
-          if (filters.dueBefore && task.dueDate && task.dueDate > filters.dueBefore) {
-            continue;
-          }
-          if (filters.dueAfter && task.dueDate && task.dueDate < filters.dueAfter) {
-            continue;
-          }
-          if (filters.tags && filters.tags.length > 0 && !filters.tags.some((tag) => task.tags.includes(tag))) {
-            continue;
-          }
-          if (filters.searchText) {
-            const searchText = filters.searchText.toLowerCase();
-            const legacyDescription = isTaskDescriptionPath(task.description) ? '' : task.description;
-
-            if (
-              !task.title.toLowerCase().includes(searchText) &&
-              !(task.summary ?? '').toLowerCase().includes(searchText) &&
-              !legacyDescription.toLowerCase().includes(searchText)
-            ) {
-              continue;
-            }
-          }
-
-          // Filter completed tasks (done status) unless includeCompleted is explicitly true
-          if (filters.includeCompleted !== true && task.status === 'done') {
-            continue;
-          }
-
-          results.push({ task, project: data.project });
-        }
-      } catch {
-        // Skip invalid files
-        continue;
-      }
-    }
-
-    return results;
-  }
-
-  /**
    * Read the markdown description of a task
    */
   async readTaskDescription(projectId: string, taskId: string): Promise<TaskDescriptionFile | null> {
@@ -398,66 +255,6 @@ export class ProjectStorage {
       path: relativePath,
       content: content ?? task.description,
     };
-  }
-
-  /**
-   * Move legacy inline task descriptions into markdown files
-   */
-  async migrateTaskDescriptions(): Promise<TaskDescriptionMigrationResult> {
-    await this.ensureDirectory();
-
-    const fs = await import('fs/promises');
-    const entries = await fs.readdir(this.storageDir);
-    const projectFiles = entries.filter((entry) => entry.endsWith('.json'));
-
-    let filesCreated = 0;
-    let tasksUpdated = 0;
-
-    for (const file of projectFiles) {
-      const projectId = file.slice(0, -'.json'.length);
-
-      await this.runProjectMutation(projectId, async () => {
-        const filePath = this.getFilePath(projectId);
-        let projectData: ProjectData;
-
-        try {
-          projectData = await readJsonFile<ProjectData>(filePath);
-        } catch {
-          return;
-        }
-
-        let shouldSave = false;
-
-        for (const task of projectData.tasks) {
-          const descriptionIsPath = isTaskDescriptionPath(task.description);
-          const existingContent = descriptionIsPath ? await readTaskFile(this.storageDir, task.description) : null;
-
-          if (existingContent !== null) {
-            if (!task.summary) {
-              task.summary = summarizeTaskDescription(existingContent);
-              shouldSave = true;
-              tasksUpdated += 1;
-            }
-            continue;
-          }
-
-          const content = descriptionIsPath ? buildTaskFileTemplate(task.title) : normalizeTaskDescription(task.title, task.description);
-
-          task.description = await writeTaskFile(this.storageDir, projectId, task.id, content);
-          task.summary = summarizeTaskDescription(content);
-          filesCreated += 1;
-          tasksUpdated += 1;
-          shouldSave = true;
-        }
-
-        if (shouldSave) {
-          projectData.project.updatedAt = new Date().toISOString();
-          await writeJsonFile(filePath, projectData);
-        }
-      });
-    }
-
-    return { filesCreated, tasksUpdated };
   }
 
   async exportAllData(): Promise<BackupData> {
@@ -578,20 +375,24 @@ export class ProjectStorage {
   }
 
   /**
-   * Normalize and write the markdown task description file
+   * Write the markdown task description file and return its storage-relative path
    */
-  async writeTaskDescription(projectId: string, taskId: string, title: string, description: string): Promise<TaskDescriptionWriteResult> {
-    const content = normalizeTaskDescription(title, description);
-    const filePath = await writeTaskFile(this.storageDir, projectId, taskId, content);
-
-    return { path: filePath, summary: summarizeTaskDescription(content) };
+  async writeTaskDescriptionFile(projectId: string, taskId: string, content: string): Promise<string> {
+    return writeTaskFile(this.storageDir, projectId, taskId, content);
   }
 
   /**
    * Delete the markdown task description file
    */
-  async deleteTaskDescription(projectId: string, taskId: string): Promise<void> {
+  async deleteTaskDescriptionFile(projectId: string, taskId: string): Promise<void> {
     await deleteTaskFile(this.storageDir, projectId, taskId);
+  }
+
+  /**
+   * Read a task description file by its storage-relative path
+   */
+  async readTaskFileContent(relativePath: string): Promise<string | null> {
+    return readTaskFile(this.storageDir, relativePath);
   }
 
   /**

@@ -3,7 +3,7 @@
  * Extracted from tag-tools.ts for better separation of concerns
  */
 
-import type { ProjectStorage } from '../storage/index.js';
+import { storage as defaultStorage, type ProjectStorage } from '../storage/index.js';
 import type { Tag } from '../models/index.js';
 import type { ServiceResult, CreateTagData, UpdateTagData, DeleteTagResult, TasksByTagResult } from './types.js';
 
@@ -60,7 +60,7 @@ function resolveTagColor(tagName: string, inputColor?: string): string {
 export class TagService {
   private storage: ProjectStorage;
 
-  constructor(storage: ProjectStorage) {
+  constructor(storage: ProjectStorage = defaultStorage) {
     this.storage = storage;
   }
 

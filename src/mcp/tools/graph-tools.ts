@@ -4,14 +4,19 @@ import type { Graph, Task, TaskSummary } from '../../models/index.js';
 import type { GraphMutationChanges, GraphMutationResult } from '../../services/types.js';
 import {
   GraphService,
+  ProjectService,
   TaskService,
   computeGraphLayout,
   DEFAULT_GRAPH_LAYOUT_CONFIG,
   DEFAULT_GRAPH_LAYOUT_DIRECTION,
 } from '../../services/index.js';
-import { storage } from '../../storage/index.js';
 
-const graphService = new GraphService(storage);
+const graphService = new GraphService();
+
+async function readProjectData(projectId: string) {
+  const result = await ProjectService.get(projectId);
+  return result.success ? result.data : null;
+}
 
 function toGraphSummary(graph: {
   id: string;
@@ -159,7 +164,7 @@ export const listGraphsTool = {
     }
 
     if (input.includeTasks) {
-      const projectData = await storage.readProject(input.projectId);
+      const projectData = await readProjectData(input.projectId);
       if (!projectData) {
         return {
           success: false,
@@ -203,7 +208,7 @@ export const getGraphTool = {
       };
     }
 
-    const projectData = await storage.readProject(input.projectId);
+    const projectData = await readProjectData(input.projectId);
     if (!projectData) {
       return {
         success: false,

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { TaskService } from '../../services/index.js';
-import { storage } from '../../storage/index.js';
-import type { ProjectData, Task, TaskSummary } from '../../models/index.js';
+import type { Task, TaskSummary } from '../../models/index.js';
 
 const TaskStatusEnum = z.enum(['todo', 'in-progress', 'review', 'done']);
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
@@ -19,45 +18,6 @@ function toTaskSummary(task: Task): TaskSummary {
   };
 }
 
-interface TaskDependencyState {
-  ready: boolean;
-  blockedBy: string[];
-}
-
-/**
- * Build a ready/blocked index for the tasks of a project using its graphs.
- * A task is blocked when an edge points to it from a task that is not done yet.
- */
-function buildProjectDependencyIndex(projectData: ProjectData): Map<string, TaskDependencyState> {
-  const taskById = new Map(projectData.tasks.map((task) => [task.id, task]));
-  const blockedByTaskId = new Map<string, string[]>();
-
-  for (const graph of projectData.graphs ?? []) {
-    for (const edge of graph.edges) {
-      const blocker = taskById.get(edge.fromTaskId);
-      if (!blocker || blocker.status === 'done') {
-        continue;
-      }
-
-      const blockers = blockedByTaskId.get(edge.toTaskId) ?? [];
-      if (!blockers.includes(edge.fromTaskId)) {
-        blockers.push(edge.fromTaskId);
-      }
-      blockedByTaskId.set(edge.toTaskId, blockers);
-    }
-  }
-
-  const index = new Map<string, TaskDependencyState>();
-  for (const task of projectData.tasks) {
-    const blockedBy = blockedByTaskId.get(task.id) ?? [];
-    index.set(task.id, {
-      ready: task.status !== 'done' && blockedBy.length === 0,
-      blockedBy,
-    });
-  }
-
-  return index;
-}
 export const createTaskTool = {
   name: 'create_task',
   description:
@@ -138,8 +98,8 @@ export const listTasksTool = {
     readyOnly?: boolean;
     verbose?: boolean;
   }) {
-    try {
-      const results = await storage.searchTasks({
+    const result = await TaskService.listWithReadiness(
+      {
         projectId: input.projectId,
         status: input.status,
         priority: input.priority,
@@ -148,40 +108,18 @@ export const listTasksTool = {
         dueBefore: input.dueBefore,
         dueAfter: input.dueAfter,
         includeCompleted: input.includeCompleted,
-      });
+      },
+      { readyOnly: input.readyOnly }
+    );
 
-      const dependencyIndexByProject = new Map<string, Map<string, TaskDependencyState>>();
-      const getDependencyState = async (projectId: string, task: Task): Promise<TaskDependencyState> => {
-        let index = dependencyIndexByProject.get(projectId);
-        if (!index) {
-          const projectData = await storage.readProject(projectId);
-          index = projectData ? buildProjectDependencyIndex(projectData) : new Map<string, TaskDependencyState>();
-          dependencyIndexByProject.set(projectId, index);
-        }
-        return index.get(task.id) ?? { ready: task.status !== 'done', blockedBy: [] };
-      };
+    if (!result.success) return result;
 
-      const entries: Array<{ task: Task; dependency: TaskDependencyState }> = [];
-      for (const result of results) {
-        const dependency = await getDependencyState(result.project.id, result.task);
-        if (input.readyOnly && !dependency.ready) {
-          continue;
-        }
-        entries.push({ task: result.task, dependency });
-      }
-
-      return {
-        success: true,
-        data: input.verbose
-          ? entries.map(({ task, dependency }) => ({ ...task, ...dependency }))
-          : entries.map(({ task, dependency }) => ({ ...toTaskSummary(task), ...dependency })),
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to list tasks',
-      };
-    }
+    return {
+      success: true,
+      data: input.verbose
+        ? result.data.map(({ task, dependency }) => ({ ...task, ...dependency }))
+        : result.data.map(({ task, dependency }) => ({ ...toTaskSummary(task), ...dependency })),
+    };
   },
 };
 
@@ -198,7 +136,7 @@ export const getTaskTool = {
       return result;
     }
 
-    const description = await storage.readTaskDescription(input.projectId, input.taskId);
+    const description = await TaskService.readDescription(input.projectId, input.taskId);
     return {
       success: true,
       data: {

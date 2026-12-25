@@ -35,3 +35,20 @@ export interface BackupFileImport {
   path: string;
   result: ImportBackupResult;
 }
+
+export interface BackupExportData {
+  path: string;
+  version: number;
+  exportedAt: string;
+  projectCount: number;
+  taskFileCount: number;
+  bytes: number;
+  projectIds: string[];
+}
+
+export interface BackupImportData {
+  source: string;
+  imported: number;
+  errors: number;
+  errorDetails: string[];
+}

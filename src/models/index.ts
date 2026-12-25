@@ -14,6 +14,9 @@ export type {
   TaskDescriptionFile,
   TaskDescriptionWriteResult,
   TaskDescriptionMigrationResult,
+  TaskDependencyState,
+  TaskReadinessEntry,
+  TaskDependencyReference,
 } from './task.js';
 export type { Tag } from './tag.js';
 export type { Graph, GraphAnalysis, GraphEdge, GraphNode } from './graph.js';
@@ -26,4 +29,15 @@ export type {
   LoadedProjectTemplate,
   SavedProjectTemplate,
 } from './project-template.js';
-export type { BackupData, ImportBackupInput, ImportBackupResult, BackupFileExport, BackupFileImport } from './backup.js';
+export type {
+  BackupData,
+  ImportBackupInput,
+  ImportBackupResult,
+  BackupFileExport,
+  BackupFileImport,
+  BackupExportData,
+  BackupImportData,
+} from './backup.js';
+export type { NextTaskBlocker, NextTaskEntry, NextTaskCounts, NextTaskResult } from './next-task.js';
+export type { ProjectMarker, WorkspaceResolution, WorkspaceLinkResult } from './workspace.js';
+export type { TaskStatusCounts, ProjectDetailsStats, ProjectProgressStats } from './project-stats.js';

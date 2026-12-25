@@ -1,4 +1,4 @@
-import type { ProjectStorage } from '../storage/index.js';
+import { storage as defaultStorage, type ProjectStorage } from '../storage/index.js';
 import type { Graph, GraphAnalysis, GraphEdge, GraphNode, ProjectData } from '../models/index.js';
 import type {
   AddGraphEdgeData,
@@ -173,7 +173,7 @@ function analyzeGraph(graph: Graph): GraphAnalysis {
 export class GraphService {
   private storage: ProjectStorage;
 
-  constructor(storage: ProjectStorage) {
+  constructor(storage: ProjectStorage = defaultStorage) {
     this.storage = storage;
   }
 

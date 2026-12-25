@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { TagService } from '../../services/index.js';
-import { storage } from '../../storage/index.js';
 
-const tagService = new TagService(storage);
+const tagService = new TagService();
 
 export const createTagTool = {
   name: 'create_tag',

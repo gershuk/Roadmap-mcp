@@ -143,10 +143,15 @@ Total: 46 tools.
 
 Services live in `src/services/` and return a uniform `ServiceResult` (`{ success: true, data }` or `{ success: false, error, code }`):
 
-- `TaskService`: task CRUD, batch update, task markdown files and derived summaries
+- `TaskService`: task CRUD, filtering/search, readiness list, batch update, task description file writes/reads, migration of legacy descriptions and derived summaries (formatting in `src/services/task-description.ts`)
 - `TagService`: tag CRUD, deterministic colors, reference cleanup on delete, `getTasksByTag`
 - `GraphService`: graph CRUD, node and edge mutations, revision bumps, structural analysis, project isolation
 - `graph-layout.ts`: ELK layered layout in horizontal or vertical direction
+- `ProjectService`: project CRUD, defaults and `ProjectListEntry` list
+- `NextTaskService`: dependency-aware next-task ranking
+- `WorkspaceService`: workspace marker resolution and linking
+- `BackupService`: backup export/import flows
+- `ProjectEventsService`: project change subscriptions for SSE
 - `ProjectTemplateService`: project template list, get, apply, save from project, delete
 - `TaskTemplateService`: task template list, get, save, delete, create task from template
 

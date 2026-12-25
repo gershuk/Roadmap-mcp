@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { storage } from '../../storage/index.js';
+import { ProjectService } from '../../services/index.js';
 import type { Project, ProjectSummary, Task, TaskSummary, CreateProjectInput, UpdateProjectInput } from '../../models/index.js';
 
 const ProjectTypeEnum = z.enum(['roadmap', 'skill-tree', 'kanban']);
@@ -62,10 +62,11 @@ export const createProjectTool = {
         startDate: input.startDate,
         targetDate: input.targetDate,
       };
-      const projectData = await storage.createProject(projectInput);
+      const result = await ProjectService.create(projectInput);
+      if (!result.success) return result;
       return {
         success: true,
-        data: input.verbose ? projectData : toProjectSummary(projectData.project, 0, 0),
+        data: input.verbose ? result.data : toProjectSummary(result.data.project, 0, 0),
       };
     } catch (error) {
       return {
@@ -84,7 +85,9 @@ export const listProjectsTool = {
   }),
   async execute(input: { verbose?: boolean }) {
     try {
-      const projects = await storage.listProjects();
+      const projectsResult = await ProjectService.list();
+      if (!projectsResult.success) return projectsResult;
+      const projects = projectsResult.data;
 
       if (input.verbose) {
         return {
@@ -95,7 +98,8 @@ export const listProjectsTool = {
 
       const summaries = await Promise.all(
         projects.map(async (projectSummary) => {
-          const projectData = await storage.readProject(projectSummary.project.id);
+          const detailResult = await ProjectService.get(projectSummary.project.id);
+          const projectData = detailResult.success ? detailResult.data : null;
           const tags = (projectData?.tags ?? []).map((tag) => ({
             id: tag.id,
             name: tag.name,
@@ -129,13 +133,14 @@ export const getProjectTool = {
   }),
   async execute(input: { projectId: string; verbose?: boolean }) {
     try {
-      const projectData = await storage.readProject(input.projectId);
-      if (!projectData) {
+      const result = await ProjectService.get(input.projectId);
+      if (!result.success) {
         return {
           success: false,
           error: `Project with ID '${input.projectId}' not found`,
         };
       }
+      const projectData = result.data;
       return {
         success: true,
         data: input.verbose
@@ -192,13 +197,14 @@ export const updateProjectTool = {
         };
       }
       const updateInput: UpdateProjectInput = updateData;
-      const projectData = await storage.updateProject(projectId, updateInput);
-      if (!projectData) {
+      const result = await ProjectService.update(projectId, updateInput);
+      if (!result.success) {
         return {
           success: false,
           error: `Project with ID '${projectId}' not found`,
         };
       }
+      const projectData = result.data;
       return {
         success: true,
         data: verbose ? projectData : toProjectSummary(projectData.project, projectData.tasks.length, projectData.graphs.length),
@@ -220,9 +226,9 @@ export const deleteProjectTool = {
   }),
   async execute(input: { projectId: string }) {
     try {
-      const deleted = await storage.deleteProject(input.projectId);
+      const result = await ProjectService.delete(input.projectId);
 
-      if (!deleted) {
+      if (!result.success) {
         return {
           success: false,
           error: `Project with ID '${input.projectId}' not found`,

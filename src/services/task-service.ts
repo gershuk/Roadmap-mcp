@@ -3,8 +3,20 @@
  * Extracted from task-tools.ts to enable reuse across different interfaces
  */
 
-import type { ProjectData, Task, TaskStatus } from '../models/index.js';
-import { storage } from '../storage/index.js';
+import type {
+  ProjectData,
+  Task,
+  TaskDependencyState,
+  TaskDescriptionFile,
+  TaskDescriptionMigrationResult,
+  TaskReadinessEntry,
+  TaskSearchFilters,
+  TaskSearchResult,
+  TaskStatus,
+} from '../models/index.js';
+import { isTaskDescriptionPath, storage } from '../storage/index.js';
+import { buildTaskFileTemplate, normalizeTaskDescription, summarizeTaskDescription } from './task-description.js';
+import { buildProjectDependencyIndex } from './task-dependency-service.js';
 import type { ServiceResult, CreateTaskData, UpdateTaskData, BatchUpdateTaskData, BatchUpdateResult } from './types.js';
 
 /**
@@ -81,7 +93,8 @@ export const TaskService = {
 
         const now = new Date().toISOString();
         const taskId = generateTaskId();
-        const description = await storage.writeTaskDescription(projectId, taskId, data.title, data.description);
+        const descriptionContent = normalizeTaskDescription(data.title, data.description);
+        const descriptionPath = await storage.writeTaskDescriptionFile(projectId, taskId, descriptionContent);
         createdTaskId = taskId;
         const status = data.status ?? 'todo';
 
@@ -89,8 +102,8 @@ export const TaskService = {
           id: taskId,
           projectId,
           title: data.title,
-          description: description.path,
-          summary: description.summary,
+          description: descriptionPath,
+          summary: summarizeTaskDescription(descriptionContent),
           status,
           priority: data.priority ?? 'medium',
           tags: incomingTagIds,
@@ -122,7 +135,7 @@ export const TaskService = {
       }
 
       if (!result.success && createdTaskId) {
-        await storage.deleteTaskDescription(projectId, createdTaskId);
+        await storage.deleteTaskDescriptionFile(projectId, createdTaskId);
       }
 
       return result;
@@ -232,9 +245,9 @@ export const TaskService = {
         let summary = existingTask.summary;
 
         if (descriptionContent !== undefined) {
-          const written = await storage.writeTaskDescription(projectId, taskId, existingTask.title, descriptionContent);
-          descriptionPath = written.path;
-          summary = written.summary;
+          const content = normalizeTaskDescription(existingTask.title, descriptionContent);
+          descriptionPath = await storage.writeTaskDescriptionFile(projectId, taskId, content);
+          summary = summarizeTaskDescription(content);
         }
 
         const updatedTask: Task = {
@@ -335,7 +348,7 @@ export const TaskService = {
       }
 
       if (result.success) {
-        await storage.deleteTaskDescription(projectId, taskId);
+        await storage.deleteTaskDescriptionFile(projectId, taskId);
       }
 
       return result;
@@ -349,39 +362,110 @@ export const TaskService = {
   },
 
   /**
-   * List tasks with optional filters
-   * @param filters - Optional filters for the search
-   * @returns Array of tasks or error
+   * Search tasks across all projects with filters
    */
-  async list(filters?: {
-    projectId?: string;
-    status?: TaskStatus;
-    priority?: 'low' | 'medium' | 'high' | 'critical';
-    tags?: string[];
-    assignee?: string;
-    dueBefore?: string;
-    dueAfter?: string;
-    includeCompleted?: boolean;
-  }): Promise<ServiceResult<Task[]>> {
+  async search(filters: TaskSearchFilters = {}): Promise<ServiceResult<TaskSearchResult[]>> {
     try {
-      const results = await storage.searchTasks({
-        projectId: filters?.projectId,
-        status: filters?.status,
-        priority: filters?.priority,
-        tags: filters?.tags,
-        assignee: filters?.assignee,
-        dueBefore: filters?.dueBefore,
-        dueAfter: filters?.dueAfter,
-        includeCompleted: filters?.includeCompleted,
-      });
+      const projects = await storage.readAllProjects();
+      const results: TaskSearchResult[] = [];
 
-      // Extract just the tasks from the results
-      const tasks = results.map((r) => r.task);
+      for (const projectData of projects) {
+        if (filters.projectId && projectData.project.id !== filters.projectId) {
+          continue;
+        }
 
+        for (const task of projectData.tasks) {
+          if (filters.status && task.status !== filters.status) {
+            continue;
+          }
+          if (filters.priority && task.priority !== filters.priority) {
+            continue;
+          }
+          if (filters.assignee && task.assignee !== filters.assignee) {
+            continue;
+          }
+          if (filters.dueBefore && task.dueDate && task.dueDate > filters.dueBefore) {
+            continue;
+          }
+          if (filters.dueAfter && task.dueDate && task.dueDate < filters.dueAfter) {
+            continue;
+          }
+          if (filters.tags && filters.tags.length > 0 && !filters.tags.some((tag) => task.tags.includes(tag))) {
+            continue;
+          }
+          if (filters.searchText) {
+            const searchText = filters.searchText.toLowerCase();
+            const legacyDescription = isTaskDescriptionPath(task.description) ? '' : task.description;
+
+            if (
+              !task.title.toLowerCase().includes(searchText) &&
+              !(task.summary ?? '').toLowerCase().includes(searchText) &&
+              !legacyDescription.toLowerCase().includes(searchText)
+            ) {
+              continue;
+            }
+          }
+
+          if (filters.includeCompleted !== true && task.status === 'done') {
+            continue;
+          }
+
+          results.push({ task, project: projectData.project });
+        }
+      }
+
+      return { success: true, data: results };
+    } catch (error) {
       return {
-        success: true,
-        data: tasks,
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to search tasks',
+        code: 'INTERNAL_ERROR',
       };
+    }
+  },
+
+  /**
+   * List tasks with optional filters
+   */
+  async list(filters: TaskSearchFilters = {}): Promise<ServiceResult<Task[]>> {
+    const result = await TaskService.search(filters);
+    if (!result.success) {
+      return { success: false, error: result.error, code: result.code };
+    }
+
+    return { success: true, data: result.data.map((entry) => entry.task) };
+  },
+
+  /**
+   * List tasks with dependency readiness (ready/blockedBy) computed from project graphs
+   */
+  async listWithReadiness(filters: TaskSearchFilters, options: { readyOnly?: boolean } = {}): Promise<ServiceResult<TaskReadinessEntry[]>> {
+    const searchResult = await TaskService.search(filters);
+    if (!searchResult.success) {
+      return { success: false, error: searchResult.error, code: searchResult.code };
+    }
+
+    try {
+      const dependencyIndexByProject = new Map<string, Map<string, TaskDependencyState>>();
+      const entries: TaskReadinessEntry[] = [];
+
+      for (const { task, project } of searchResult.data) {
+        let index = dependencyIndexByProject.get(project.id);
+        if (!index) {
+          const projectData = await storage.readProject(project.id);
+          index = projectData ? buildProjectDependencyIndex(projectData) : new Map<string, TaskDependencyState>();
+          dependencyIndexByProject.set(project.id, index);
+        }
+
+        const dependency = index.get(task.id) ?? { ready: task.status !== 'done', blockedBy: [] };
+        if (options.readyOnly && !dependency.ready) {
+          continue;
+        }
+
+        entries.push({ task, project, dependency });
+      }
+
+      return { success: true, data: entries };
     } catch (error) {
       return {
         success: false,
@@ -389,6 +473,59 @@ export const TaskService = {
         code: 'INTERNAL_ERROR',
       };
     }
+  },
+
+  /**
+   * Read the markdown description file of a task
+   */
+  async readDescription(projectId: string, taskId: string): Promise<TaskDescriptionFile | null> {
+    return storage.readTaskDescription(projectId, taskId);
+  },
+
+  /**
+   * Move legacy inline task descriptions into markdown files and refresh summaries
+   */
+  async migrateDescriptions(): Promise<TaskDescriptionMigrationResult> {
+    const projects = await storage.readAllProjects();
+    let filesCreated = 0;
+    let tasksUpdated = 0;
+
+    for (const projectData of projects) {
+      const projectId = projectData.project.id;
+
+      await storage.mutateProject(projectId, async (currentProjectData) => {
+        let shouldSave = false;
+
+        for (const task of currentProjectData.tasks) {
+          const descriptionIsPath = isTaskDescriptionPath(task.description);
+          const existingContent = descriptionIsPath ? await storage.readTaskFileContent(task.description) : null;
+
+          if (existingContent !== null) {
+            if (!task.summary) {
+              task.summary = summarizeTaskDescription(existingContent);
+              shouldSave = true;
+              tasksUpdated += 1;
+            }
+            continue;
+          }
+
+          const content = descriptionIsPath ? buildTaskFileTemplate(task.title) : normalizeTaskDescription(task.title, task.description);
+          task.description = await storage.writeTaskDescriptionFile(projectId, task.id, content);
+          task.summary = summarizeTaskDescription(content);
+          filesCreated += 1;
+          tasksUpdated += 1;
+          shouldSave = true;
+        }
+
+        if (shouldSave) {
+          currentProjectData.project.updatedAt = new Date().toISOString();
+        }
+
+        return { result: undefined, shouldSave };
+      });
+    }
+
+    return { filesCreated, tasksUpdated };
   },
 
   /**

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BackupReadError, BackupValidationError, storage } from '../../storage/index.js';
+import { BackupService } from '../../services/index.js';
 
 export const exportBackupTool = {
   name: 'export_backup',
@@ -11,28 +11,14 @@ export const exportBackupTool = {
     verbose: z.boolean().optional(),
   }),
   async execute(input: { outputPath?: string; verbose?: boolean }) {
-    try {
-      const { path: filePath, bytes, backup } = await storage.exportBackupToFile(input.outputPath);
+    const result = await BackupService.exportBackup({ outputPath: input.outputPath });
+    if (!result.success) return result;
 
-      return {
-        success: true,
-        data: {
-          path: filePath,
-          version: backup.version,
-          exportedAt: backup.exportedAt,
-          projectCount: backup.projects.length,
-          taskFileCount: Object.keys(backup.taskFiles).length,
-          bytes,
-          ...(input.verbose ? { projectIds: backup.projects.map((project) => project.project.id) } : {}),
-        },
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to export backup',
-        code: 'INTERNAL_ERROR',
-      };
-    }
+    const { projectIds, ...base } = result.data;
+    return {
+      success: true,
+      data: input.verbose ? { ...base, projectIds } : base,
+    };
   },
 };
 
@@ -46,51 +32,6 @@ export const importBackupTool = {
     verbose: z.boolean().optional(),
   }),
   async execute(input: { path?: string; data?: unknown; verbose?: boolean }) {
-    const requestedPath = input.path?.trim();
-
-    if (!requestedPath && input.data === undefined) {
-      return {
-        success: false,
-        error: 'Either path or data is required to import a backup',
-        code: 'VALIDATION_ERROR',
-      };
-    }
-
-    try {
-      const result = requestedPath ? await storage.importBackupFromFile(requestedPath) : null;
-      const importResult = result ? result.result : await storage.importBackupPayload(input.data);
-
-      const data = {
-        source: result ? result.path : 'inline',
-        imported: importResult.imported,
-        errors: importResult.errors,
-        errorDetails: importResult.errorDetails,
-      };
-
-      if (importResult.errors > 0) {
-        return {
-          success: false,
-          data,
-          error: `Imported ${importResult.imported} projects with ${importResult.errors} errors`,
-          code: 'INTERNAL_ERROR',
-        };
-      }
-
-      return { success: true, data };
-    } catch (error) {
-      if (error instanceof BackupReadError) {
-        return { success: false, error: error.message, code: 'NOT_FOUND' };
-      }
-
-      if (error instanceof BackupValidationError) {
-        return { success: false, error: error.message, code: 'VALIDATION_ERROR' };
-      }
-
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to import backup',
-        code: 'INTERNAL_ERROR',
-      };
-    }
+    return BackupService.importBackup({ path: input.path, data: input.data });
   },
 };

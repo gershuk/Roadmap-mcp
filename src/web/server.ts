@@ -4,9 +4,16 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import type { Server } from 'http';
-import { storage } from '../storage/index.js';
-import { GraphService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
-import { ProjectTemplateService } from '../services/project-template-service.js';
+import type { TaskSearchFilters } from '../models/index.js';
+import {
+  BackupService,
+  GraphService,
+  ProjectService,
+  ProjectTemplateService,
+  TaskService,
+  TaskTemplateService,
+  TagService,
+} from '../services/index.js';
 import { ProjectChangeFeed } from './change-feed.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,8 +56,8 @@ function resolveAppPath(): string {
   );
 }
 
-const tagService = new TagService(storage);
-const graphService = new GraphService(storage);
+const tagService = new TagService();
+const graphService = new GraphService();
 
 function unwrapGraphMutation(data: unknown): unknown {
   if (typeof data !== 'object' || data === null || !('graph' in data)) {
@@ -140,8 +147,12 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.get('/api/projects', async (_req, res) => {
       try {
-        const projects = await storage.listProjects();
-        res.json(projects);
+        const result = await ProjectService.list();
+        if (!result.success) {
+          res.status(500).json({ error: result.error });
+          return;
+        }
+        res.json(result.data);
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -149,12 +160,12 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.get('/api/projects/:id', async (req, res) => {
       try {
-        const project = await storage.readProject(req.params.id);
-        if (!project) {
+        const result = await ProjectService.get(req.params.id);
+        if (!result.success) {
           res.status(404).json({ error: 'Project not found' });
           return;
         }
-        res.json(project);
+        res.json(result.data);
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -351,8 +362,12 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
           filters.includeCompleted = filters.includeCompleted === 'true';
         }
 
-        const tasks = await storage.searchTasks(filters as any);
-        res.json(tasks);
+        const result = await TaskService.search(filters as unknown as TaskSearchFilters);
+        if (!result.success) {
+          res.status(500).json({ error: result.error });
+          return;
+        }
+        res.json(result.data);
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -508,7 +523,7 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.get('/api/projects/:projectId/tasks/:taskId/description', async (req, res) => {
       try {
-        const description = await storage.readTaskDescription(req.params.projectId, req.params.taskId);
+        const description = await TaskService.readDescription(req.params.projectId, req.params.taskId);
         if (!description) {
           res.status(404).json({ success: false, error: 'Task not found' });
           return;
@@ -521,8 +536,12 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.post('/api/projects', async (req, res) => {
       try {
-        const project = await storage.createProject(req.body);
-        res.json({ success: true, data: project });
+        const result = await ProjectService.create(req.body);
+        if (!result.success) {
+          res.status(500).json({ error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -531,8 +550,16 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
     app.put('/api/projects', async (req, res) => {
       try {
         const { projectId, ...updateData } = req.body;
-        const project = await storage.updateProject(projectId, updateData);
-        res.json({ success: true, data: project });
+        const result = await ProjectService.update(projectId, updateData);
+        if (!result.success) {
+          if (result.code === 'NOT_FOUND') {
+            res.json({ success: true, data: null });
+            return;
+          }
+          res.status(500).json({ error: result.error });
+          return;
+        }
+        res.json({ success: true, data: result.data });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -541,7 +568,7 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
     app.delete('/api/projects', async (req, res) => {
       try {
         const { projectId } = req.query;
-        await storage.deleteProject(projectId as string);
+        await ProjectService.delete(projectId as string);
         res.json({ success: true });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
@@ -655,11 +682,15 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.get('/api/backup', async (_req, res) => {
       try {
-        const backup = await storage.exportAllData();
+        const result = await BackupService.exportData();
+        if (!result.success) {
+          res.status(500).json({ error: result.error });
+          return;
+        }
         const filename = `roadmap-mcp-backup-${new Date().toISOString().split('T')[0]}.json`;
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-        res.json(backup);
+        res.json(result.data);
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
@@ -667,7 +698,7 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     app.post('/api/backup', async (req, res) => {
       try {
-        const result = await storage.importBackupPayload(req.body);
+        const result = await BackupService.importData(req.body);
         res.json(result);
       } catch (error) {
         res.status(400).json({
@@ -723,9 +754,6 @@ export function createServer(port: number = 7860, options: WebServerSetupOptions
 
     server.once('listening', () => {
       changeFeed.start();
-      void storage.migrateTaskDescriptions().catch((error) => {
-        console.error('[roadmap-mcp] Failed to migrate task descriptions:', error);
-      });
       const address = server.address();
       const boundPort = address && typeof address === 'object' ? address.port : port;
       console.error(`[roadmap-mcp] HTTP server listening on http://${host}:${boundPort}`);

@@ -5,7 +5,34 @@ import { join } from 'path';
 import * as path from 'path';
 import type { Project, ProjectData, CreateProjectInput, UpdateProjectInput, TaskSearchFilters } from '../../src/models/index.js';
 import { ProjectStorage, storage } from '../../src/storage/index.js';
+import { ProjectService, TaskService } from '../../src/services/index.js';
 import { readJsonFile, writeJsonFile, ensureDir } from '../../src/storage/file-helpers.js';
+
+const projectServiceCompat = {
+  createProject: async (input: Parameters<typeof ProjectService.create>[0]) => {
+    const result = await ProjectService.create(input);
+    if (!result.success) throw new Error(result.error);
+    return result.data;
+  },
+  updateProject: async (projectId: string, input: Parameters<typeof ProjectService.update>[1]) => {
+    const result = await ProjectService.update(projectId, input);
+    if (!result.success) {
+      if (result.code === 'NOT_FOUND') return null;
+      throw new Error(result.error);
+    }
+    return result.data;
+  },
+  listProjects: async () => {
+    const result = await ProjectService.list();
+    if (!result.success) throw new Error(result.error);
+    return result.data;
+  },
+  searchTasks: async (filters: Parameters<typeof TaskService.search>[0]) => {
+    const result = await TaskService.search(filters);
+    if (!result.success) throw new Error(result.error);
+    return result.data;
+  },
+};
 
 describe('ProjectStorage', () => {
   let tempDir: string;
@@ -33,7 +60,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const result = await storage.createProject(input);
+      const result = await projectServiceCompat.createProject(input);
 
       expect(result.project.name).toBe(input.name);
       expect(result.project.description).toBe(input.description);
@@ -58,8 +85,8 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const result1 = await storage.createProject(input);
-      const result2 = await storage.createProject(input);
+      const result1 = await projectServiceCompat.createProject(input);
+      const result2 = await projectServiceCompat.createProject(input);
 
       expect(result1.project.id).not.toBe(result2.project.id);
     });
@@ -75,7 +102,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
       const read = await storage.readProject(created.project.id);
 
       expect(read).not.toBeNull();
@@ -106,12 +133,12 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
       const originalUpdatedAt = created.project.updatedAt;
 
       await new Promise((resolve) => setTimeout(resolve, 10));
 
-      const updated = await storage.updateProject(created.project.id, {
+      const updated = await projectServiceCompat.updateProject(created.project.id, {
         name: 'Updated Project',
         status: 'completed',
       });
@@ -133,9 +160,9 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
-      const updated = await storage.updateProject(created.project.id, {
+      const updated = await projectServiceCompat.updateProject(created.project.id, {
         name: 'New Name',
         description: 'New Description',
         projectType: 'skill-tree',
@@ -153,7 +180,7 @@ describe('ProjectStorage', () => {
     });
 
     it('should return null when updating non-existent project', async () => {
-      const result = await storage.updateProject('non-existent-id', {
+      const result = await projectServiceCompat.updateProject('non-existent-id', {
         name: 'New Name',
       });
       expect(result).toBeNull();
@@ -170,7 +197,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
       const deleted = await storage.deleteProject(created.project.id);
 
       expect(deleted).toBe(true);
@@ -193,7 +220,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
       await storage.deleteProject(created.project.id);
       const secondDelete = await storage.deleteProject(created.project.id);
 
@@ -203,7 +230,7 @@ describe('ProjectStorage', () => {
 
   describe('listProjects', () => {
     it('should return empty array when no projects exist', async () => {
-      const projects = await storage.listProjects();
+      const projects = await projectServiceCompat.listProjects();
       expect(projects).toEqual([]);
     });
 
@@ -224,11 +251,11 @@ describe('ProjectStorage', () => {
         targetDate: '2026-11-30',
       };
 
-      await storage.createProject(input1);
+      await projectServiceCompat.createProject(input1);
       await new Promise((resolve) => setTimeout(resolve, 50));
-      await storage.createProject(input2);
+      await projectServiceCompat.createProject(input2);
 
-      const projects = await storage.listProjects();
+      const projects = await projectServiceCompat.listProjects();
 
       expect(projects.length).toBe(2);
       expect(projects[0].project.name).toBe('Project 2');
@@ -244,7 +271,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -282,7 +309,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const projects = await storage.listProjects();
+      const projects = await projectServiceCompat.listProjects();
 
       expect(projects.length).toBe(1);
       expect(projects[0].taskCount).toBe(2);
@@ -297,12 +324,12 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      await storage.createProject(input);
+      await projectServiceCompat.createProject(input);
 
       const fs = await import('fs/promises');
       await fs.writeFile(join(tempDir, 'invalid.json'), 'not valid json');
 
-      const projects = await storage.listProjects();
+      const projects = await projectServiceCompat.listProjects();
 
       expect(projects.length).toBe(1);
       expect(projects[0].project.name).toBe('Valid Project');
@@ -311,7 +338,7 @@ describe('ProjectStorage', () => {
 
   describe('searchTasks', () => {
     it('should return empty array when no tasks exist', async () => {
-      const results = await storage.searchTasks({});
+      const results = await projectServiceCompat.searchTasks({});
       expect(results).toEqual([]);
     });
 
@@ -324,7 +351,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -349,7 +376,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ projectId: created.project.id });
+      const results = await projectServiceCompat.searchTasks({ projectId: created.project.id });
 
       expect(results.length).toBe(1);
       expect(results[0].task.title).toBe('Task 1');
@@ -365,7 +392,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -404,10 +431,10 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const doneExcludedByDefault = await storage.searchTasks({ status: 'done' });
+      const doneExcludedByDefault = await projectServiceCompat.searchTasks({ status: 'done' });
       expect(doneExcludedByDefault).toHaveLength(0);
 
-      const results = await storage.searchTasks({ status: 'done', includeCompleted: true });
+      const results = await projectServiceCompat.searchTasks({ status: 'done', includeCompleted: true });
 
       expect(results.length).toBe(1);
       expect(results[0].task.status).toBe('done');
@@ -422,7 +449,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -461,7 +488,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ priority: 'critical' });
+      const results = await projectServiceCompat.searchTasks({ priority: 'critical' });
 
       expect(results.length).toBe(1);
       expect(results[0].task.priority).toBe('critical');
@@ -476,7 +503,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -515,7 +542,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ tags: ['tag1'] });
+      const results = await projectServiceCompat.searchTasks({ tags: ['tag1'] });
 
       expect(results.length).toBe(1);
       expect(results[0].task.tags).toContain('tag1');
@@ -530,7 +557,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -569,7 +596,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ searchText: 'searchable' });
+      const results = await projectServiceCompat.searchTasks({ searchText: 'searchable' });
 
       expect(results.length).toBe(2);
     });
@@ -583,7 +610,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -622,7 +649,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({ assignee: 'user1' });
+      const results = await projectServiceCompat.searchTasks({ assignee: 'user1' });
 
       expect(results.length).toBe(1);
       expect(results[0].task.assignee).toBe('user1');
@@ -637,7 +664,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -676,7 +703,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({
+      const results = await projectServiceCompat.searchTasks({
         dueBefore: '2026-03-01',
         dueAfter: '2026-01-01',
       });
@@ -694,7 +721,7 @@ describe('ProjectStorage', () => {
         targetDate: '2026-12-31',
       };
 
-      const created = await storage.createProject(input);
+      const created = await projectServiceCompat.createProject(input);
 
       const projectData = await storage.readProject(created.project.id);
       if (projectData) {
@@ -733,7 +760,7 @@ describe('ProjectStorage', () => {
         await writeJsonFile(filePath, projectData);
       }
 
-      const results = await storage.searchTasks({
+      const results = await projectServiceCompat.searchTasks({
         status: 'in-progress',
         priority: 'high',
         tags: ['urgent'],
@@ -764,7 +791,9 @@ describe('ProjectStorage', () => {
     });
 
     it('should reject traversal project IDs when updating or deleting', async () => {
-      await expect(secureStorage.updateProject('../escape', { name: 'Unsafe' })).rejects.toThrow("Invalid project ID '../escape'");
+      await expect(secureStorage.mutateProject('../escape', (data) => ({ result: data, shouldSave: false }))).rejects.toThrow(
+        "Invalid project ID '../escape'"
+      );
 
       await expect(secureStorage.deleteProject('..\\escape')).rejects.toThrow("Invalid project ID '..\\escape'");
     });

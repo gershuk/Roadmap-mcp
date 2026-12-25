@@ -6,6 +6,7 @@ import type {
   ProjectTemplateTask,
 } from '../models/index.js';
 import { normalizeProjectTemplateName, storage } from '../storage/index.js';
+import { ProjectService } from './project-service.js';
 import { TagService } from './tag-service.js';
 import { TaskService } from './task-service.js';
 import type { ServiceResult } from './types.js';
@@ -183,8 +184,11 @@ export const ProjectTemplateService = {
           targetDate: input.targetDate || new Date().toISOString().split('T')[0],
         };
 
-        const projectData = await storage.createProject(projectInput);
-        projectId = projectData.project.id;
+        const createdProject = await ProjectService.create(projectInput);
+        if (!createdProject.success) {
+          return { success: false, error: createdProject.error, code: createdProject.code };
+        }
+        projectId = createdProject.data.project.id;
       }
 
       const currentProject = await storage.readProject(projectId);

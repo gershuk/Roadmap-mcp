@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { TaskService, TaskTemplateService, normalizeTaskTemplateName } from '../../services/index.js';
-import { storage } from '../../storage/index.js';
 import type { Task, TaskSummary } from '../../models/index.js';
 
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
@@ -76,7 +75,7 @@ export const saveTaskAsTemplateTool = {
       return taskResult;
     }
 
-    const description = await storage.readTaskDescription(input.projectId, input.taskId);
+    const description = await TaskService.readDescription(input.projectId, input.taskId);
     const body = description?.content?.trim();
     if (!body) {
       return {
