@@ -1706,6 +1706,7 @@ const App: React.FC = () => {
                   return (
                     <div
                       key={column}
+                      data-testid={`kanban-column-${column}`}
                       className={`flex min-h-[240px] flex-col rounded-2xl p-3 transition-all duration-300 sm:p-4 lg:h-full lg:min-h-[160px] ${
                         isDragOver
                           ? 'bg-emerald-100/50 ring-2 ring-emerald-400 shadow-lg scale-[1.02]'
@@ -2085,7 +2086,12 @@ const App: React.FC = () => {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Project"
+            className="bg-white rounded-xl shadow-xl w-full max-w-lg animate-slideUp"
+          >
             <div className="p-6 border-b border-slate-100">
               <h2 className="text-xl font-semibold text-slate-900">Edit Project</h2>
             </div>

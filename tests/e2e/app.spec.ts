@@ -34,6 +34,30 @@ async function findTaskByTitle(request: APIRequestContext, projectId: string, ti
   return items.find((item) => item.task.title === title)?.task;
 }
 
+async function createTaskViaApi(
+  request: APIRequestContext,
+  projectId: string,
+  title: string,
+  overrides: Record<string, unknown> = {}
+): Promise<{ id: string; title: string; status: string }> {
+  const response = await request.post('/api/tasks', {
+    data: {
+      projectId,
+      title,
+      description: 'Created for Playwright E2E tests',
+      status: 'todo',
+      priority: 'medium',
+      tags: [],
+      ...overrides,
+    },
+  });
+
+  expect(response.ok()).toBeTruthy();
+  const payload = (await response.json()) as { success: boolean; data: { id: string; title: string; status: string } };
+  expect(payload.success).toBe(true);
+  return payload.data;
+}
+
 test.describe('Roadmap web workspace', () => {
   test('renders the workspace shell and empty board', async ({ page }) => {
     await page.goto('/');
@@ -138,5 +162,116 @@ test.describe('Roadmap web workspace', () => {
     const tagsResponse = await request.get(`/api/projects/${project.id}/tags`);
     const tagsPayload = (await tagsResponse.json()) as { data: Array<{ name: string }> };
     expect(tagsPayload.data.some((tag) => tag.name === 'frontend')).toBe(true);
+  });
+
+  test('moves a task between kanban columns with drag and drop', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Drag Project');
+    await createTaskViaApi(request, project.id, 'Drag Task');
+    await openProject(page, project.name);
+
+    const card = page.locator('[draggable="true"]').filter({ hasText: 'Drag Task' });
+    await expect(card).toBeVisible();
+    await card.dragTo(page.getByTestId('kanban-column-done'));
+
+    await expect.poll(async () => (await findTaskByTitle(request, project.id, 'Drag Task'))?.status).toBe('done');
+    await expect(page.getByTestId('kanban-column-done').getByText('Drag Task')).toBeVisible();
+  });
+
+  test('edits and deletes a project from the sidebar', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Editable Project');
+    await openProject(page, project.name);
+
+    const projectRow = page
+      .locator('div.group.relative')
+      .filter({ has: page.getByRole('button', { name: 'Open project Editable Project' }) });
+    await projectRow.getByTitle('Edit Project').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Project' });
+    await dialog.locator('input[type="text"]').first().fill('Renamed Project');
+    await dialog.locator('select').nth(1).selectOption('completed');
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open project Renamed Project' })).toBeVisible();
+    const updatedResponse = await request.get(`/api/projects/${project.id}`);
+    const updated = (await updatedResponse.json()) as { project: { name: string; status: string } };
+    expect(updated.project).toMatchObject({ name: 'Renamed Project', status: 'completed' });
+
+    const renamedRow = page
+      .locator('div.group.relative')
+      .filter({ has: page.getByRole('button', { name: 'Open project Renamed Project' }) });
+    page.once('dialog', (confirmDialog) => confirmDialog.accept());
+    await renamedRow.getByTitle('Delete Project').click();
+    await expect(page.getByRole('button', { name: 'Open project Renamed Project' })).toBeHidden();
+    const projectsResponse = await request.get('/api/projects');
+    const projects = (await projectsResponse.json()) as Array<{ project: { id: string } }>;
+    expect(projects.some((entry) => entry.project.id === project.id)).toBe(false);
+  });
+
+  test('deletes a task from its card', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Task Delete Project');
+    await createTaskViaApi(request, project.id, 'Disposable Task');
+    await openProject(page, project.name);
+
+    const card = page.locator('[draggable="true"]').filter({ hasText: 'Disposable Task' });
+    await expect(card).toBeVisible();
+    page.once('dialog', (confirmDialog) => confirmDialog.accept());
+    await card.getByTitle('Delete', { exact: true }).click();
+
+    await expect(page.getByText('Disposable Task')).toBeHidden();
+    expect(await findTaskByTitle(request, project.id, 'Disposable Task')).toBeUndefined();
+  });
+
+  test('renders a dependency graph in graph view', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Graph Project');
+    const task = await createTaskViaApi(request, project.id, 'Graph Task');
+
+    const graphResponse = await request.post(`/api/projects/${project.id}/graphs`, {
+      data: { name: 'Delivery Graph', description: 'Graph created for E2E' },
+    });
+    expect(graphResponse.ok()).toBeTruthy();
+    const graphPayload = (await graphResponse.json()) as { success: boolean; data: { id: string } };
+    expect(graphPayload.success).toBe(true);
+
+    const nodeResponse = await request.post(`/api/projects/${project.id}/graphs/${graphPayload.data.id}/nodes`, {
+      data: { taskId: task.id },
+    });
+    expect(nodeResponse.ok()).toBeTruthy();
+
+    await openProject(page, project.name);
+    await page.getByRole('button', { name: 'Graph', exact: true }).click();
+
+    await expect(page.getByRole('button', { name: 'Open graph Delivery Graph' })).toBeVisible();
+    await page.getByRole('button', { name: 'Open graph Delivery Graph' }).click();
+    await expect(page.getByText('Graph Task', { exact: true })).toBeVisible();
+  });
+
+  test('exports and imports backup data through the sidebar', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Backup Project');
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Open project Backup Project' })).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTitle('Export all data as JSON').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^roadmap-mcp-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    const backupPath = await download.path();
+    expect(backupPath).toBeTruthy();
+
+    const deleteResponse = await request.delete(`/api/projects?projectId=${project.id}`);
+    expect(deleteResponse.ok()).toBeTruthy();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Open project Backup Project' })).toBeHidden();
+
+    await page.locator('input[type="file"]').setInputFiles(backupPath as string);
+    await expect(page.getByRole('button', { name: 'Open project Backup Project' })).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('receives live project updates without reloading', async ({ page, request }) => {
+    const project = await createProjectViaApi(request, 'Live Project');
+    await openProject(page, project.name);
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+
+    await createTaskViaApi(request, project.id, 'Live Task');
+    await expect(page.getByText('Live Task')).toBeVisible({ timeout: 10_000 });
   });
 });

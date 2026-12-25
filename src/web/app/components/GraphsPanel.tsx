@@ -2489,6 +2489,7 @@ export default function GraphsPanel({
                   <button
                     type="button"
                     onClick={() => setSelectedGraphId(graph.id)}
+                    aria-label={`Open graph ${graph.name}`}
                     className={`w-full rounded-xl transition-all duration-300 ${
                       selectedGraphId === graph.id
                         ? 'bg-white shadow-md ring-1 ring-slate-100 text-slate-900 font-bold'
