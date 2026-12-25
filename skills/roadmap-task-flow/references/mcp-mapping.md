@@ -42,6 +42,7 @@
 ## Choosing the next task
 
 - Mandatory first step: call `get_next_tasks` before recommending or starting any task. It skips tasks blocked by unfinished work in the project graphs and ranks ready tasks by priority, then due date; never pick or suggest a task from `list_tasks`, memory or the conversation alone.
+- Mandatory second step: after `get_next_tasks` returns the next task, always call `get_task` with the same `projectId` and the task's `taskId` to read the full task file (`descriptionContent`) before acting on it; the recommendation carries a summary only.
 - Pass the resolved `projectId` to keep the call inside one project; without `projectId` it analyzes all active projects. Blocking is computed per project because dependencies live in that project's graphs. Only omit `projectId` when the user explicitly asks to work across projects; the default working scope is the current project.
 - `list_tasks` summaries carry `ready` and `blockedBy` (IDs of unfinished blockers); `readyOnly: true` is a fallback only when `get_next_tasks` is unavailable.
 - When the user asks about order or sequencing, run `analyze_graph` on the relevant graph for execution layers, roots, leaves and isolated tasks.
