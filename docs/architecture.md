@@ -34,7 +34,7 @@ Roadmap-mcp/
 │   │   ├── resources/                 # resource registry and payload builders (definitions live in src/mcp/defaults/resources)
 │   │   ├── prompts/                   # MCP prompt loader (prompt JSON templates live in src/mcp/defaults/prompts)
 │   │   └── defaults/                  # built-in MCP prompt and resource definitions: prompts/ and resources/
-│   ├── models/                        # public types: entities, templates, backups and read models (per-entity modules)
+│   ├── models/                        # public types: entities, templates, backups and read models (per-domain modules)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # storage layer: projects, task files, built-in and user templates, change watcher
 │   │   └── builtin-templates/         # built-in templates: project/ (project templates) and task/ (task templates)
@@ -61,7 +61,7 @@ Roadmap-mcp/
 
 ### MCP server
 
-- `src/mcp/mcp-server.ts`: `McpServer` owns the protocol surface: `create()` builds the SDK `Server` and registers the handlers for `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`, `resources/read`, `prompts/list`, `prompts/get`; `connect(transport)` attaches a transport; `stop()` closes the server. Options (`name`, `version`, `tools`) are overridable for tests.
+- `src/mcp/mcp-server.ts`: `McpServer` owns the protocol surface: `create()` builds the high-level SDK `McpServer` wrapper and registers the handlers for `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`, `resources/read`, `prompts/list`, `prompts/get` on its underlying low-level server; `connect(transport)` attaches a transport; `stop()` closes the server. Options (`name`, `version`, `tools`) are overridable for tests.
 - `src/mcp/mcp-http.ts`: `createMcpRouter()` serves `/mcp` with `StreamableHTTPServerTransport` in stateless mode (`sessionIdGenerator: undefined`): every request creates a fresh `McpServer` + transport, handles the request and closes them when the response ends. `POST /mcp`, `GET /mcp` and `DELETE /mcp` are routed.
 - `src/mcp/tools/tool-registry.ts`: `allTools` (46 entries), `toToolDescriptor()` (Zod or plain JSON schema → MCP JSON schema via `zod-to-json-schema`) and `executeTool()`.
 - `tools/call` looks the tool up by name (unknown name throws `Unknown tool: <name>`) and serializes the result with `JSON.stringify(result, null, 2)` into a single text block; an exception becomes `isError: true` with `Tool execution failed: <message>`. Logs go to stderr.
