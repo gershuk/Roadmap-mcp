@@ -7,18 +7,18 @@ interface ColorPickerProps {
 }
 
 const PRESET_COLORS = [
-  '#FF6B6B', // 红色
-  '#FF9F43', // 橙色
-  '#FDCB6E', // 黄色
-  '#6C5CE7', // 紫色
-  '#74B9FF', // 蓝色
-  '#00B894', // 绿色
-  '#00CEC9', // 青色
-  '#E17055', // 珊瑚
-  '#FAB1A0', // 粉色
-  '#55A3FF', // 天蓝
-  '#A29BFE', // 淡紫
-  '#FD79A8', // 玫瑰
+  '#FF6B6B', // red
+  '#FF9F43', // orange
+  '#FDCB6E', // yellow
+  '#6C5CE7', // purple
+  '#74B9FF', // blue
+  '#00B894', // green
+  '#00CEC9', // teal
+  '#E17055', // coral
+  '#FAB1A0', // pink
+  '#55A3FF', // sky blue
+  '#A29BFE', // lavender
+  '#FD79A8', // rose
 ];
 
 /**

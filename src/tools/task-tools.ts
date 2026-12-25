@@ -245,7 +245,7 @@ export const deleteTaskTool = {
   async execute(input: { projectId: string; taskId: string }) {
     const result = await TaskService.delete(input.projectId, input.taskId);
 
-    // 保持向后兼容：将 data: undefined 转换为 { deleted: true }
+    // Keep backward compatibility: convert data: undefined to { deleted: true }
     if (result.success) {
       return {
         success: true,
