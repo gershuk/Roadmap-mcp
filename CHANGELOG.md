@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Formatting**: Added Prettier (`.prettierrc.json` with `printWidth: 140`, single quotes, two-space indentation, `es5` trailing commas, LF; `.prettierignore`) together with `npm run format` and `npm run format:check`, and formatted the repository with it
+
 ### Changed
+
 - **Project Rename**: Renamed the project and repository from `roadmap-skill` to `Roadmap-mcp` (docs, badges, links and prose use `Roadmap-mcp` and point to https://github.com/gershuk/Roadmap-mcp), while the npm package, CLI binaries, MCP server name, log prefixes and backup file names use lowercase `roadmap-mcp`; the `roadmap://` resource URI scheme is unchanged
 - **Local Names**: Renamed the local identifiers from the original project: the storage directory is now `~/.roadmap-mcp` (was `~/.roadmap-skill`), the workspace marker is `.roadmap-mcp.json` (was `.roadmap-skill.json`), and the web UI persistence keys use the `roadmap_mcp:` prefix (was `roadmap_skill:`); existing data in the old directory is not migrated automatically
 - **Fork Attribution**: Documented that the project is a fork of [shiquda/roadmap-skill](https://github.com/shiquda/roadmap-skill) maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk), updated the LICENSE copyright holders and added a Contributors section to the README files
@@ -17,14 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs**: Rewrote `README.md` around the project purpose, goals and feature list (no badges, promotional copy or social links); added `docs/installation.md` with per-client configurations and `docs/web-workspace.md` with the web server API and UI features; rewrote `docs/architecture.md`; refreshed `docs/mcp-surface.md`, `docs/tool-interface-standard.md`, `llms.txt` and `llms-full.txt` to match the current architecture, web workspace and MCP surface
 
 ### Removed
+
 - **Chinese docs**: Dropped the duplicated `README.zh.md` together with its language switcher in `README.md` and its references in `llms.txt` and `llms-full.txt`; the remaining Chinese code comments were translated to English, so the repository is English-only
 
 ### Fixed
+
 - **Web binary**: `roadmap-mcp-web` now starts the server when launched through an npm bin symlink, because the direct-run check resolves the real script path before comparing it with `server.js`
 
 ## [0.4.0] - 2026-12-25
 
 ### Added
+
 - **MCP Resources**: Resources now include `roadmap://project-templates`, `roadmap://task-templates` and single-template resources for every existing template, plus `roadmap://project/{projectId}/dependency-views` and `roadmap://project/{projectId}/dependency-views/{viewId}` with edge descriptions
 - **Resource Templates**: Registered `resources/templates/list` with URI templates for project, tasks, progress and dependency view resources, while `resources/list` now returns concrete readable URIs for existing projects and views
 - **Task Resources**: Added `roadmap://project/{projectId}/tasks-full` with every task's metadata, markdown body and dependency ID references, plus `.../tasks/{taskId}` (markdown file) and `.../tasks/{taskId}/meta` (full state with incoming and outgoing dependency edges) resource templates
@@ -38,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP Prompts**: Added `build-planning-view`, `refine-planning-view`, `start-from-template` and `split-task` prompts
 
 ### Changed
+
 - **MCP Version**: The MCP server now reports the version from `package.json` instead of a stale hardcoded value
 - **Startup**: `open_web_interface` accepts `port: 0` to pick a free port and returns the actual bound port in the URL
 - **Dependencies**: Removed unused `dagre`, `uuid` and their type packages
@@ -47,10 +56,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Documentation**: Added `docs/mcp-surface.md` with the full tool, resource and prompt inventory and updated the tool standard, architecture overview, README files and `llms` docs
 
 ### Removed
+
 - **Test Script**: Dropped the `test:integration` script that pointed to a non-existent tests folder
 - **Milestones**: Removed the unused milestone entity from the data model, storage summaries and resources, since it was never readable through tools or the UI; the feature is documented in `docs/future-features.md`
 
 ### Fixed
+
 - **Skill Docs**: Removed stale statements that project template tools are not registered
 - **Graph Links**: The UI "+ Next" flow now asks for an optional reason and stores it as the new edge description
 - **Test Flakiness**: Tests start web servers on ephemeral ports instead of probing a free port first, which removes a port race between parallel test files
@@ -59,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-03-14
 
 ### Added
+
 - **Graph View**: Added a full dependency graph workspace powered by React Flow for sequencing work, visualizing blockers, and reviewing execution order
 - **Dependency Editing**: Added atomic dependency edge updates, inline dependency actions, and richer graph-side editing flows
 - **Graph Export**: Added image export support for dependency views in the web workspace
@@ -67,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Planning Skills**: Added the initial roadmap skill pack for roadmap routing, task flow, planning views, and web visualization guidance
 
 ### Changed
+
 - **Dependency Planning UX**: Improved dependency view layout, controls, inline actions, ready/done presentation, and detailed task rendering
 - **Workspace State**: Improved dependency view selection, persisted workspace state, graph layout stability, and general interaction polish
 - **Graph Layout Engine**: Bundled `elkjs` support for graph layout improvements in the web client
@@ -75,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Documentation**: Expanded README messaging around Graph View, refreshed screenshots, and added Chinese README updates for the new planning experience
 
 ### Fixed
+
 - **Mutation Responses**: Stabilized dependency view mutation responses and moved dependency change metadata generation into the service layer
 - **Graph Persistence**: Fixed dependency view persistence and layout stability across workspace sessions
 - **Metadata Detection**: Improved fallback behavior for app metadata resolution in the web server
@@ -83,24 +97,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.11] - 2026-03-09
 
 ### Fixed
+
 - **MCP Prompts**: Added non-intrusive task hints to `open-web-ui` and `quick-capture` prompts
 - **Port Display**: Fixed NaN display when port parameter is not provided in `open-web-ui` prompt
 - **Prompt Wording**: Removed command-like phrasing that could be misidentified as injection attempts
 
-
 ## [0.2.10] - 2026-02-27
 
 ### Added
+
 - **Contributing Section**: Added Contributing section to README (en/zh)
 
 ### Changed
+
 - **README**: Revamped copy for both en/zh versions, improved clarity and tone
 - **Tag ID Workflow**: Unified tag-id handling with deterministic color fallback
-
 
 ## [0.2.9] - 2026-02-26
 
 ### Added
+
 - **Development Scripts**: Added `dev:web`, `dev:server`, `dev:full`, and `inspector` npm scripts
 - **Vite Proxy**: Frontend dev server now proxies API requests to backend automatically
 - **Verbose Parameter**: Tools now support `verbose` parameter for compact vs full data responses
@@ -108,62 +124,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP Inspector**: Added `npm run inspector` command for debugging MCP server
 
 ### Changed
+
 - **UI Layout**: Moved filter bar to header alongside title for better space usage
 - **Compact Mode**: Optimized spacing, removed tags, reduced margins and padding
 - **Hover Animation**: Reduced card hover displacement from `-translate-y-1` to `-translate-y-0.5`
 - **Create Button**: Changed task creation button color to project theme green
 
 ### Fixed
+
 - **Completed Tasks**: Fixed "All" filter to properly include completed tasks via `includeCompleted` parameter
 
 ## [0.2.8] - 2026-02-26
 
 ### Fixed
+
 - **MCP Transport**: Resolved stdio transport issues for better CLI compatibility
 - **Tag System**: Improved tag management and display in task cards
 
 ### Changed
+
 - Updated README with latest features and improvements
 
 ## [0.2.7] - 2026-02-26
 
 ### Fixed
+
 - **Static Files Path**: Corrected bundled static files path for npx environment execution
 
 ### Added
+
 - **Release Documentation**: Added release workflow documentation to AGENTS.md
 
 ## [0.2.6] - 2026-02-26
 
 ### Fixed
+
 - **Static Files Path**: Resolved static files path resolution for npx execution environment
 
 ## [0.2.5] - 2026-02-26
 
 ### Added
+
 - **NovaBoard UI**: Integrated tag system with NovaBoard-style dashboard design
 - **Tag System**: Full tag management with color coding and filtering
 
 ### Fixed
+
 - **Server Path**: Use `__dirname` instead of `process.cwd()` for reliable static files path resolution
 
 ## [0.2.0] - 2026-02-10
 
 ### Added
+
 - **Kanban Priority Sorting**: Tasks are now sorted by priority (Critical > High > Medium > Low) within each column
 - **Task Creation Modal**: Added a dedicated modal for creating tasks with priority selection
 - **Smooth Animations**: Added CSS animations for modal transitions, task card hover effects, and drag interactions
 - **Agent Progress Sync Reminder**: Enhanced prompts to remind agents to update task status using `update_task` tool
 
 ### Changed
+
 - Converted prompt text from Chinese to English for consistency
 
 ### Fixed
+
 - Task priority is now properly utilized in the UI
 
 ## [0.1.0] - 2026-02-10
 
 ### Added
+
 - Initial release with Web UI and Kanban board
 - MCP server with full tool support (projects, tasks, tags)
 - Local JSON file storage

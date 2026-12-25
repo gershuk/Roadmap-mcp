@@ -80,6 +80,7 @@ npx vitest run --reporter=verbose --testNamePattern="createProject"
 - Group imports: built-ins → external → internal (separated by blank line)
 
 Example:
+
 ```typescript
 import { readFile } from 'fs/promises';
 import { join } from 'path';
@@ -108,6 +109,7 @@ import { readJsonFile } from '../utils/file-helpers.js';
 - All dates are stored as ISO 8601 strings
 
 Example:
+
 ```typescript
 export interface Project {
   id: string;
@@ -126,6 +128,7 @@ export type ProjectStatus = 'active' | 'completed' | 'archived';
 - Exit process with code 1 on fatal errors
 
 Example:
+
 ```typescript
 async readProject(projectId: string): Promise<ProjectData | null> {
   try {
@@ -147,6 +150,7 @@ async readProject(projectId: string): Promise<ProjectData | null> {
 - Explain "why" not "what" (code should be self-documenting)
 
 Example:
+
 ```typescript
 /**
  * Create a new project with generated ID and timestamps
@@ -167,6 +171,7 @@ async createProject(input: CreateProjectInput): Promise<ProjectData> {
 - Tests should be independent and not rely on execution order
 
 Example:
+
 ```typescript
 describe('ProjectStorage', () => {
   let storage: ProjectStorage;
@@ -190,13 +195,24 @@ describe('ProjectStorage', () => {
 - The `.npmrc` file enforces this - do not override it
 - Node.js version requirement: `>=20.0.0`
 
+## Formatting
+
+Prettier is configured in `.prettierrc.json` (two spaces, single quotes, semicolons, `printWidth: 140`, LF) and wired into npm scripts:
+
+```bash
+npm run format         # format the repository
+npm run format:check   # verify formatting without writing
+```
+
 ## Pre-commit Checklist
 
 Before committing, ensure:
+
 1. `npm run typecheck` passes
 2. `npm run test:unit` passes
-3. Code follows existing patterns in the codebase
-4. Commit message follows Conventional Commits format (in English)
+3. `npm run format:check` passes
+4. Code follows existing patterns in the codebase
+5. Commit message follows Conventional Commits format (in English)
 
 ## Release Workflow
 
@@ -205,6 +221,7 @@ This project uses GitHub Actions for automated npm publishing.
 ### Version Numbering
 
 Follow [Semantic Versioning](https://semver.org/):
+
 - `MAJOR.MINOR.PATCH`
 - **MAJOR**: Breaking changes
 - **MINOR**: New features (backward compatible)
@@ -221,12 +238,14 @@ Before releasing a new version, ensure:
    - Format: `## [0.2.9] - 2026-02-26`
 
 2. **Run tests**
+
    ```bash
    npm run typecheck
    npm run test:unit
    ```
 
 3. **Build verification**
+
    ```bash
    npm run build
    ```
@@ -240,11 +259,13 @@ Before releasing a new version, ensure:
 ### How to Release
 
 1. **Bump version** (creates git tag automatically):
+
    ```bash
    npm version patch   # or minor / major
    ```
 
 2. **Push commits and tag**:
+
    ```bash
    git push
    git push origin v0.2.9
@@ -277,4 +298,3 @@ npm run build          # Full build
 npm run typecheck      # TypeScript check
 npm run test:unit      # Unit tests
 ```
-
