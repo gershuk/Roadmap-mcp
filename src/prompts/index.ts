@@ -1,1 +1,1 @@
-export { getPromptByName, getAllPrompts } from './project-prompts.js';
+export { getAllPrompts, getPromptByName } from './prompt-loader.js';

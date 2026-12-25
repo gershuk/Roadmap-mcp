@@ -1,0 +1,18 @@
+{
+  "name": "split-task",
+  "description": "Split one oversized task into atomic tasks: create the pieces, connect them with described dependency edges, and narrow the original task to a single outcome",
+  "resultDescription": "Atomic Task Split Assistant",
+  "arguments": [
+    {
+      "name": "projectId",
+      "description": "Specific project ID (optional; if not provided, auto-detect from current context)",
+      "required": false
+    },
+    {
+      "name": "taskId",
+      "description": "Task ID to split",
+      "required": true
+    }
+  ],
+  "template": "Please split task {{taskId}} into atomic tasks.\n\n## Provided Arguments\n- projectId: {{projectId}}\n- taskId: {{taskId}}\n\n## Argument Handling Rules\n- If taskId is missing or the task does not exist, tell the user clearly.\n- If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.\n- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).\n\n## When to split\n\nSplit only when the task carries more than one responsibility, more than one verifiable outcome, or work that different people could do in parallel. If the task is already atomic, say so and change nothing.\n\n## Please perform the following steps\n\n1. **Read the task**: use get_task to read the task and its descriptionContent, and get_project for project context.\n2. **Identify outcomes**: list the independent, verifiable outcomes hidden inside the task. Each outcome becomes one atomic task with one responsibility and one reason to change.\n3. **Create the new tasks**: for each outcome call create_task with a complete task file body using the template (Goal, Context, Scope in/out, Acceptance criteria, Implementation notes, Risks and open questions, Verification). Tags must be existing tag IDs, so list_tags first and create_tag for missing ones.\n4. **Narrow the original task**: keep exactly one outcome in the original task and rewrite its description with update_task, so no work is duplicated between the original and the new tasks.\n5. **Express the order**: dependencies live in planning graphs. Reuse an existing graph with list_graphs or create one with create_graph, add the tasks with add_task, and connect them with add_graph_edge. Every edge needs a description that explains why the dependency exists.\n6. **Arrange and analyze**: run layout_graph (horizontal or vertical) and analyze_graph to confirm the order and find ready versus blocked work.\n7. **Report the split**: the tasks that were created, how the original task was narrowed, and the edges with their reasons.\n\n## Output Format\n\n### Created Tasks\n- Task title (priority, tags) — outcome\n\n### Updated Original\n- Task title — narrowed outcome\n\n### Dependency Edges\n- From → To — reason\n\n### Planning Graph\n- Name and what is ready now"
+}

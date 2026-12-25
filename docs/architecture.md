@@ -26,14 +26,14 @@ Roadmap-mcp/
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── tools/                         # public MCP tool definitions (9 categories, 48 tools)
 │   ├── resources/                     # static resources, resource templates, read handlers
-│   ├── prompts/                       # MCP prompts
+│   ├── prompts/                       # MCP prompt loader (prompt JSON templates live in templates/prompts)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # project JSON storage, task markdown files, task templates
 │   ├── web/server.ts                  # local HTTP server: REST API, SSE feed, static web app
 │   ├── web/change-feed.ts             # storage watcher broadcasting project change events
 │   ├── web/app/                       # React web app (Kanban, Graph view, modals)
 │   └── utils/                         # path and file helpers
-├── templates/                         # built-in project templates and task templates
+├── templates/                         # built-in project templates, task templates and prompt templates
 ├── skills/                            # agent skill pack (not shipped in the npm package)
 ├── tests/unit/                        # Vitest unit tests
 ├── docs/                              # architecture, MCP surface, web workspace, installation
@@ -50,7 +50,7 @@ Roadmap-mcp/
 - Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `tools/list` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
 - `tools/call` serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
 - `resources/list` is computed per request: static resources plus concrete entries for every existing project, graph, project template and task template. `resources/templates/list` returns the fixed URI template list.
-- `prompts/list` and `prompts/get` return the curated workflows from `src/prompts/`.
+- `prompts/list` and `prompts/get` return the curated workflows loaded from the JSON files in `templates/prompts/` by `src/prompts/prompt-loader.ts`: the loader discovers the files at runtime, validates them with zod and renders `{{arg}}` placeholders (missing or blank arguments become `[not provided]`).
 - Startup calls `storage.migrateTaskDescriptions()` before connecting the transport, so legacy inline descriptions become markdown task files. Logs go to stderr to keep the stdio transport clean.
 
 ### Tool layer
@@ -107,6 +107,7 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 
 - Built-in project templates: `templates/ai-project.json`, `templates/mobile-app.json`, `templates/web-app.json`.
 - Built-in task templates: `templates/task-templates/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
+- Built-in prompts: `templates/prompts/<name>.json`, one file per prompt with `name`, `description`, `resultDescription`, `arguments` and the `template` text.
 - User templates live in the storage tree and never override built-in names.
 
 ### Skills
@@ -245,7 +246,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 
 - **New tool:** add a module in `src/tools/`, export it from `src/tools/index.ts`, register it in `allTools` in `src/server.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
 - **New resource:** add the URI template and handler in `src/resources/project-resources.ts`, include it in `getAllResources` when it is enumerable, document it in `docs/mcp-surface.md`.
-- **New prompt:** add it to `projectPrompts` and `getPromptByName` in `src/prompts/project-prompts.ts`, document it in `docs/mcp-surface.md`.
+- **New prompt:** add a JSON file to `templates/prompts/` (`name`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 - **New built-in template:** add a JSON file under `templates/` or `templates/task-templates/`; built-in names stay reserved.
 

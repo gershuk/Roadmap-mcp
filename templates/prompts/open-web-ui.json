@@ -1,0 +1,13 @@
+{
+  "name": "open-web-ui",
+  "description": "Open the web visualization interface for the Roadmap-mcp server",
+  "resultDescription": "Open Web Visualization Interface",
+  "arguments": [
+    {
+      "name": "port",
+      "description": "Port to run the web interface on (optional, default: 7860)",
+      "required": false
+    }
+  ],
+  "template": "**[Non-intrusive task]** Pause your current work briefly to complete this quick action, then let the user know it's done and resume what you were doing.\n\n## Provided Arguments\n- port: {{port}}\n\n## Argument Handling Rules\n- If port is provided and valid, call the open_web_interface tool with that port.\n- If port is not provided or invalid, call the open_web_interface tool with its default behavior.\n\nLaunch the Roadmap-mcp web visualization interface now."
+}

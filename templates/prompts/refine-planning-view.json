@@ -1,0 +1,18 @@
+{
+  "name": "refine-planning-view",
+  "description": "Audit an existing planning graph: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph",
+  "resultDescription": "Planning Graph Review Assistant",
+  "arguments": [
+    {
+      "name": "projectId",
+      "description": "Specific project ID (optional; if not provided, auto-detect from current context)",
+      "required": false
+    },
+    {
+      "name": "graphId",
+      "description": "Specific graph ID (optional; if not provided, pick the most relevant graph of the project)",
+      "required": false
+    }
+  ],
+  "template": "Please review and improve an existing planning graph.\n\n## Provided Arguments\n- projectId: {{projectId}}\n- graphId: {{graphId}}\n\n## Argument Handling Rules\n- If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.\n- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).\n- If graphId is provided, use that graph if it exists; if it does not exist, tell the user clearly.\n- If graphId is not provided, list the project graphs with list_graphs and pick the most relevant one. If the project has no graphs yet, say so and suggest creating one.\n\n## Please perform the following steps\n\n1. **Read the graph**: use get_graph (add verbose=true when raw node coordinates or edge internals are needed).\n2. **Analyze structure**: run analyze_graph to get topological layers plus ready, blocked, root, leaf and isolated tasks.\n3. **Audit edge descriptions**: every edge must explain why the dependency exists. Fill missing or vague descriptions with update_graph_edge.\n4. **Fix relationships**: add missing implied dependencies with add_graph_edge, reverse edges that contradict the real order with update_graph_edge, and remove obsolete or duplicated edges with remove_edge.\n5. **Check the node set**: remove tasks that do not belong in this slice with remove_task and add missing tasks with add_task.\n6. **Check node fields**: priority and tags live on the task, so update them through update_graph_node (or update_task) when the plan changed.\n7. **Re-layout**: run layout_graph when the structure changed so the graph stays readable.\n8. **Report the result**: what changed and what is ready versus blocked now.\n\n## Output Format\n\n### Changes\n- Added edges:\n- Updated edges:\n- Removed edges:\n- Added or removed nodes:\n\n### Readiness\n- Ready now:\n- Blocked by:"
+}

@@ -9,7 +9,7 @@ Implementation:
 - server wiring and capability registration: `src/server.ts`
 - tool definitions: `src/tools/*.ts`
 - resources: `src/resources/project-resources.ts`
-- prompts: `src/prompts/project-prompts.ts`
+- prompts: `src/prompts/prompt-loader.ts` (prompt templates in `templates/prompts/*.json`)
 
 ## Tools (48)
 

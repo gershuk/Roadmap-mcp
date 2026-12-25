@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Prompt files**: Moved the nine MCP prompts from TypeScript into JSON files in `templates/prompts/<name>.json` (name, description, resultDescription, arguments and a template with `{{arg}}` placeholders); `src/prompts/prompt-loader.ts` discovers, validates (zod) and renders them at runtime, so a new prompt is a new JSON file without code changes
 - **Formatting**: Added Prettier (`.prettierrc.json` with `printWidth: 140`, single quotes, two-space indentation, `es5` trailing commas, LF; `.prettierignore`) together with `npm run format` and `npm run format:check`, and formatted the repository with it
 
 ### Changed

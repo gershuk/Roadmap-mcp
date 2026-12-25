@@ -116,7 +116,7 @@ Important boundary:
 - entry point: `src/server.ts`; process entry: `src/index.ts`
 - tool exports: `src/tools/index.ts`
 - resources: `src/resources/`
-- prompts: `src/prompts/`
+- prompts: `src/prompts/prompt-loader.ts` (JSON prompt templates in `templates/prompts/*.json`, discovered at runtime)
 
 The server registers the `tools`, `resources` and `prompts` capabilities, normalizes tool input schemas into JSON schema, serializes tool results as pretty-printed JSON text, and reports thrown errors as `isError: true`. On startup it migrates legacy inline task descriptions into markdown task files.
 
@@ -186,6 +186,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 - built-in project templates: `ai-project`, `mobile-app`, `web-app` (`templates/*.json`)
 - built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`templates/task-templates/*.json`)
+- built-in prompt templates: `templates/prompts/<name>.json` (one file per MCP prompt)
 - user project templates: `~/.roadmap-mcp/templates/`; user task templates: `~/.roadmap-mcp/task-templates/`
 - built-in template names are reserved and cannot be overwritten or deleted
 
