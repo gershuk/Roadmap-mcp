@@ -238,7 +238,6 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 ## Canonical Entry Points
 
 - `README.md`
-- `llms.txt` and `llms-full.txt`
 - `docs/architecture.md` (this document)
 - `docs/mcp-surface.md`
 - `docs/tool-interface-standard.md`

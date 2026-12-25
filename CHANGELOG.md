@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Chinese docs**: Dropped the duplicated `README.zh.md` together with its language switcher in `README.md` and its references in `llms.txt` and `llms-full.txt`; the remaining Chinese code comments were translated to English, so the repository is English-only
 - **Unused files**: Removed the legacy `start-web.mjs` launcher, the unreferenced `imgs/` screenshots, the redundant `.npmignore` and the `.sisyphus/` ignore rule
 - **Skill verification script**: Removed `scripts/verify-claude-roadmap-mcp.mjs`, its `verify:claude-skill*` npm scripts and `docs/claude-skill-verification.md`, because the scenario requires a locally installed and logged-in Claude Code instance
+- **LLM docs**: Removed `llms.txt` and `llms-full.txt`; project documentation now lives only in `README.md` and `docs/`
 
 ## [0.4.0] - 2026-12-25
 

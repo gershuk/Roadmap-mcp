@@ -112,7 +112,6 @@ The port and bind host are configured with the `PORT` and `HOST` environment var
 - [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
 - [`AGENTS.md`](./AGENTS.md) — development conventions, commands, workflow
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history
-- [`llms.txt`](./llms.txt) and [`llms-full.txt`](./llms-full.txt) — AI-readable project index
 
 ## Data Storage
 
