@@ -2,7 +2,7 @@
  * Backup payload and backup operation result types
  */
 
-import type { ProjectData } from './project-data.js';
+import type { ProjectData } from './project.js';
 
 export interface BackupData {
   version: number;

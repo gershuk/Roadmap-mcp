@@ -11,6 +11,15 @@ export type {
   UpdateProjectInput,
   ProjectListEntry,
   ProjectSummary,
+  ProjectData,
+  ProjectTemplateTask,
+  ProjectTemplateMetadata,
+  ProjectTemplatePreview,
+  LoadedProjectTemplate,
+  SavedProjectTemplate,
+  TaskStatusCounts,
+  ProjectDetailsStats,
+  ProjectProgressStats,
 } from './project.js';
 export type {
   Task,
@@ -32,14 +41,6 @@ export type {
 } from './task.js';
 export type { Tag } from './tag.js';
 export type { Graph, GraphAnalysis, GraphEdge, GraphNode } from './graph.js';
-export type { ProjectData } from './project-data.js';
-export type {
-  ProjectTemplateTask,
-  ProjectTemplateMetadata,
-  ProjectTemplatePreview,
-  LoadedProjectTemplate,
-  SavedProjectTemplate,
-} from './project-template.js';
 export type {
   BackupData,
   ImportBackupInput,
@@ -50,4 +51,3 @@ export type {
   BackupImportData,
 } from './backup.js';
 export type { ProjectMarker, WorkspaceResolution, WorkspaceLinkResult } from './workspace.js';
-export type { TaskStatusCounts, ProjectDetailsStats, ProjectProgressStats } from './project-stats.js';
