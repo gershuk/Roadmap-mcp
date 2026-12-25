@@ -10,9 +10,9 @@ Open the browser when the user wants:
 
 ## Preferred entry points
 
-- Use the `open-web-ui` prompt when prompt support is available.
-- Otherwise use `open_web_interface` directly.
-- Use `close_web_interface` when the user is done with the browser workspace.
+- The workspace is served by the Roadmap-mcp app itself: open <http://localhost:7860/> (or the configured host and port).
+- There are no MCP tools or prompts to open or close the workspace; the UI runs whenever the app runs (`docker compose up -d`).
+- The MCP endpoint for the agent is at `http://localhost:7860/mcp` on the same port.
 
 ## Reading before drawing
 

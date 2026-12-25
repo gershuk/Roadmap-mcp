@@ -4,32 +4,19 @@
   "description": "A MCP server for project roadmap management with task tracking, tagging, and web visualization",
   "type": "module",
   "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsup && npm run build:web",
     "build:web": "vite build",
     "dev": "tsup --watch",
     "dev:web": "vite --port 7861",
-    "dev:server": "node dist/web/server.js 7863",
+    "dev:server": "PORT=7863 node dist/index.js",
     "dev:full": "npm run build && concurrently \"npm run dev:server\" \"npm run dev:web\"",
-    "inspector": "npm run build && npx -y @modelcontextprotocol/inspector node dist/index.js",
     "test": "vitest",
     "test:unit": "vitest run tests/unit",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
-  "keywords": [
-    "mcp",
-    "roadmap",
-    "project-management",
-    "ai",
-    "claude",
-    "cursor",
-    "vscode",
-    "task-management",
-    "kanban"
-  ],
   "author": "Vladislav Gershuk (https://github.com/gershuk)",
   "contributors": [
     "shiquda (https://github.com/shiquda)"
@@ -49,7 +36,6 @@
     "elkjs": "0.11.1",
     "express": "^4.18.2",
     "html-to-image": "1.11.11",
-    "open": "^11.0.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "zod": "^3.22.4",
@@ -71,16 +57,5 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "bin": {
-    "roadmap-mcp": "./dist/index.js",
-    "roadmap-mcp-web": "./dist/web/server.js"
-  },
-  "files": [
-    "dist/",
-    "templates/",
-    "src/mcp/defaults/",
-    "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
-  ]
+  "private": true
 }

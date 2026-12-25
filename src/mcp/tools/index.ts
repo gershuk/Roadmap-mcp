@@ -23,8 +23,6 @@ export {
   analyzeGraphTool,
 } from './graph-tools.js';
 
-export { openWebInterfaceTool, closeWebInterfaceTool } from './web-tools.js';
-
 export { exportBackupTool, importBackupTool } from './backup-tools.js';
 
 export { resolveProjectTool, linkWorkspaceTool } from './workspace-tools.js';

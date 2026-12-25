@@ -1,30 +1,28 @@
-import { McpServer } from './mcp/mcp-server.js';
+import { RoadmapApp } from './app/roadmap-app.js';
 
 async function main() {
-  process.on('SIGINT', () => {
-    console.error('Received SIGINT, shutting down gracefully...');
-    process.exit(0);
-  });
+  const app = new RoadmapApp();
 
-  process.on('SIGTERM', () => {
-    console.error('Received SIGTERM, shutting down gracefully...');
-    process.exit(0);
-  });
+  const shutdown = (signal: string): void => {
+    console.error(`Received ${signal}, shutting down gracefully...`);
+    void app.stop().finally(() => process.exit(0));
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 
   process.on('uncaughtException', (error) => {
     console.error('Uncaught exception:', error);
-    // Do not exit — keep MCP stdio transport alive
   });
 
   process.on('unhandledRejection', (reason) => {
     console.error('Unhandled rejection:', reason);
-    // Do not exit — keep MCP stdio transport alive
   });
 
   try {
-    await new McpServer().start();
+    await app.start();
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error('Failed to start Roadmap-mcp:', error);
     process.exit(1);
   }
 }

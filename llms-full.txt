@@ -58,7 +58,6 @@ Roadmap-mcp is not:
 Canonical URLs:
 
 - GitHub repository: https://github.com/gershuk/Roadmap-mcp
-- npm package: https://www.npmjs.com/package/roadmap-mcp
 - upstream project (this repository is a fork): https://github.com/shiquda/roadmap-skill
 
 ## Supported Clients
@@ -82,26 +81,28 @@ Per-client configuration examples live in `docs/installation.md`.
 
 ## Requirements and Installation
 
-- Node.js >= 20
-- run without installing: `npx -y roadmap-mcp`
-- global install: `npm install -g roadmap-mcp` (binaries `roadmap-mcp` and `roadmap-mcp-web`)
-- generic MCP client config: `{ "mcpServers": { "roadmap": { "command": "npx", "args": ["-y", "roadmap-mcp"] } } }`
-- local web workspace: `roadmap-mcp-web 7860` or the MCP tool `open_web_interface` (default port 7860, `0` picks a free port)
+- Docker with Docker Compose (the application runs as one container)
+- `docker compose up -d --build` from the repository root
+- one port: `/` web workspace, `/api` REST API, `/mcp` MCP over Streamable HTTP (`http://localhost:7860/mcp`)
+- generic MCP client config: `{ "mcpServers": { "roadmap": { "type": "streamableHttp", "url": "http://127.0.0.1:7860/mcp" } } }`
+- data lives in the named volume `roadmap-data` mounted at `/home/node/.roadmap-mcp`; `PORT` (default `7860`) and `HOST` (`0.0.0.0` in the image) configure the listener
+- development: `npm run build`, `npm run dev`, `npm run dev:web` (port 7861), `npm run dev:server` (port 7863), `npm run dev:full`
 
 ## Architecture Summary
 
-Three public surfaces:
+One HTTP service with three public surfaces (plus skills in the repository):
 
-- MCP server (`src/mcp/mcp-server.ts`)
-- local web workspace (`src/web/`)
+- web workspace at `/` (`src/web/`)
+- REST API at `/api` (`src/web/server.ts`)
+- MCP server at `/mcp` (`src/mcp/mcp-server.ts`, `src/mcp/mcp-http.ts`)
 - skill pack in the repository (`skills/`)
 
 High-level flow:
 
-1. An MCP client calls a public tool.
+1. An MCP client sends JSON-RPC over Streamable HTTP to `/mcp`; the stateless router creates a `McpServer` and transport per request.
 2. The server validates input and dispatches to a tool implementation.
 3. Services and storage read or mutate local JSON project data and markdown task files.
-4. The web server exposes the same state through a local HTTP API and SSE change feed.
+4. The same HTTP server exposes the web workspace and the REST API (plus the SSE change feed) over the same state.
 5. Skills and prompts help agents compose higher-level workflows.
 
 Important boundary:
@@ -113,12 +114,12 @@ Important boundary:
 
 ### MCP Server
 
-- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `start()`, `stop()`) and `src/mcp/tools/tool-registry.ts` (`allTools`); process entry: `src/index.ts`
+- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `stop()`), HTTP router `src/mcp/mcp-http.ts` (`/mcp`, stateless Streamable HTTP), `src/mcp/tools/tool-registry.ts` (`allTools`); application: `src/app/roadmap-app.ts` (`RoadmapApp`); process entry: `src/index.ts`
 - tool definitions and exports: `src/mcp/tools/`
 - resources: `src/mcp/resources/` (definitions in `src/mcp/defaults/resources/*.json`, payload builders in `src/mcp/resources/project-resources.ts`)
 - prompts: `src/mcp/prompts/prompt-loader.ts` (JSON prompt templates in `src/mcp/defaults/prompts/*.json`, discovered at runtime)
 
-The server registers the `tools`, `resources` and `prompts` capabilities, normalizes tool input schemas into JSON schema, serializes tool results as pretty-printed JSON text, and reports thrown errors as `isError: true`. On startup it migrates legacy inline task descriptions into markdown task files.
+The server registers the `tools`, `resources` and `prompts` capabilities, normalizes tool input schemas into JSON schema, serializes tool results as pretty-printed JSON text, and reports thrown errors as `isError: true`. `RoadmapApp.start()` migrates legacy inline task descriptions into markdown task files before the server starts listening.
 
 ### Tool Layer
 
@@ -133,11 +134,10 @@ Public tool implementations live under `src/mcp/tools/`:
 | `graph-tools.ts` | 14 graph tools |
 | `template-tools.ts` | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template` |
 | `task-template-tools.ts` | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template` |
-| `web-tools.ts` | `open_web_interface`, `close_web_interface` |
 | `backup-tools.ts` | `export_backup`, `import_backup` |
 | `workspace-tools.ts` | `resolve_project`, `link_workspace` |
 
-Total: 48 tools.
+Total: 46 tools.
 
 ### Service Layer
 
@@ -178,7 +178,10 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ### Web Server and Web App
 
-- `src/web/server.ts`: Express server bound to `127.0.0.1`; REST API under `/api`, SSE endpoint `/api/events`, static web app from `dist/web/app`
+- `src/app/roadmap-app.ts`: `RoadmapApp` owns the HTTP server, mounts `/mcp` and starts/stops the app (`PORT` default `7860`, `HOST` default `127.0.0.1`, `0.0.0.0` in the image)
+- `src/web/web-server.ts`: `WebServer` entity owning the `http.Server` instance (`start()` / `stop()`)
+- `src/mcp/mcp-http.ts`: Express router for `/mcp` (`POST`, `GET`, `DELETE`), one `McpServer` and `StreamableHTTPServerTransport` per request
+- `src/web/server.ts`: Express app factory: REST API under `/api`, SSE endpoint `/api/events`, extra routes via `configure`, static web app from `dist/web/app` resolved lazily on the first UI request
 - `src/web/change-feed.ts`: watcher that fingerprints project JSON files, debounces 200 ms per project and broadcasts `project-changed` events; polling fallback every 2 seconds
 - `src/web/app/`: React app with the Kanban board, the graph canvas and the dialogs
 
@@ -195,7 +198,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 - repository location: `skills/`
 - skills: `roadmap` (routing and the linked-workspace rule), `roadmap-task-flow`, `roadmap-planning-views`, `roadmap-templates`, `roadmap-web-visualization`
-- distributed through git only; they are not part of the published npm package
+- distributed through git only
 
 ## Public Data Model
 
@@ -269,10 +272,6 @@ The public tool surface is the set of tools in `allTools` in `src/mcp/tools/tool
 
 - `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template`
 
-### Web Workspace Tools
-
-- `open_web_interface`, `close_web_interface`
-
 ### Backup Tools
 
 - `export_backup`, `import_backup`
@@ -291,7 +290,6 @@ The public tool surface is the set of tools in `allTools` in `src/mcp/tools/tool
 - `refine-planning-view` (`projectId?`, `graphId?`)
 - `start-from-template` (`templateName?`, `projectName?`)
 - `split-task` (`taskId` required, `projectId?`)
-- `open-web-ui` (`port?`)
 
 ## MCP Resources
 
@@ -313,6 +311,13 @@ Per-project resources (enumerated in `resources/list` for existing projects and 
 - `roadmap://project/{projectId}/tasks/{taskId}/meta` (task state with `dependencies`: `blockedBy` and `blocks` with graph id, graph name, task id, title and edge description)
 
 ## Web Workspace
+
+### Endpoints
+
+- `/` — web workspace (Kanban and Graph views)
+- `/api` — REST API
+- `/api/events` — SSE change feed
+- `/mcp` — MCP Streamable HTTP endpoint (stateless, one server per request)
 
 ### HTTP API
 
@@ -340,7 +345,7 @@ The server watches the storage directory and sends `project-changed` events over
 
 ## Tool Invocation Standard
 
-The MCP server uses the standard `list_tools` and `call_tool` flow.
+The MCP server is exposed over MCP Streamable HTTP at `/mcp` and uses the standard `list_tools` and `call_tool` flow.
 
 1. `list_tools` returns each tool name, description and input schema.
 2. `call_tool` takes a tool name and an argument object.
@@ -360,8 +365,6 @@ Common result envelope:
 ```json
 { "success": false, "error": "Human-readable message", "code": "NOT_FOUND" }
 ```
-
-`open_web_interface` and `close_web_interface` return operational objects such as `{ "message": "…", "url": "http://localhost:7860" }` instead of the envelope.
 
 Summary mode is the default for lists and mutations; `verbose: true` returns raw objects such as graph nodes with coordinates.
 

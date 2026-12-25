@@ -1,25 +1,27 @@
 # Roadmap-mcp
 
-Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It provides an MCP server for roadmap operations, a local web workspace with Kanban and graph views, and installable skills for roadmap workflows. All data is stored locally as JSON and markdown files.
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It runs as one HTTP service (a single Docker container): `/` serves the web workspace with Kanban and graph views, `/api` serves the REST API and `/mcp` serves the MCP server over Streamable HTTP. All data is stored locally as JSON and markdown files.
 
 It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiquda, maintained by Vladislav Gershuk (gershuk).
 
 ## Main Docs
 
-- [README.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/README.md): What the project is, goals, features, and an installation summary
-- [docs/installation.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/installation.md): Install options and MCP client configurations
-- [docs/architecture.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/architecture.md): Architecture, layers, data model, storage layout, packaging
-- [docs/mcp-surface.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/mcp-surface.md): Complete MCP surface: tools, resources, resource templates, and prompts
+- [README.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/README.md): What the project is, goals, features, and how to run it with Docker
+- [docs/installation.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/installation.md): Docker setup, configuration and MCP client configurations (Streamable HTTP)
+- [docs/architecture.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/architecture.md): Architecture, layers, data model, storage layout, deployment
+- [docs/mcp-surface.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/mcp-surface.md): Complete MCP surface: transport, tools, resources, resource templates, and prompts
 - [docs/tool-interface-standard.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/tool-interface-standard.md): Tool invocation rules, input conventions, and result contracts
-- [docs/web-workspace.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/web-workspace.md): Web server HTTP API and web UI features
+- [docs/web-workspace.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/web-workspace.md): HTTP server, REST API, MCP endpoint and web UI features
 - [docs/future-features.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/docs/future-features.md): Parked ideas that are not implemented yet, starting with milestones
 - [AGENTS.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/AGENTS.md): Development conventions, commands, testing, and release workflow
 - [CHANGELOG.md](https://raw.githubusercontent.com/gershuk/Roadmap-mcp/main/CHANGELOG.md): Version history and recent changes
 
 ## Important Facts
 
-- local-first JSON and markdown storage under `~/.roadmap-mcp`
-- MCP server: 48 tools, static and per-project resources plus 10 resource templates, 9 prompts
+- one HTTP service: `/` web workspace, `/api` REST API, `/mcp` MCP over Streamable HTTP (stateless, default port 7860)
+- runs in Docker (`docker compose up -d --build`) with the named volume `roadmap-data` mounted at `/home/node/.roadmap-mcp`
+- local-first JSON and markdown storage under `~/.roadmap-mcp` (in the container: `/home/node/.roadmap-mcp`)
+- MCP server: 46 tools, static and per-project resources plus 10 resource templates, 8 prompts
 - web workspace: Kanban board and Graph view with live updates over SSE
 - task descriptions are markdown task files with a fixed section template
 - dependencies live in graphs and never cross projects
@@ -29,5 +31,4 @@ It is a fork of Roadmap Skill (https://github.com/shiquda/roadmap-skill) by shiq
 ## Canonical Links
 
 - GitHub: https://github.com/gershuk/Roadmap-mcp
-- npm: https://www.npmjs.com/package/roadmap-mcp
 - Upstream project (this repository is a fork): https://github.com/shiquda/roadmap-skill

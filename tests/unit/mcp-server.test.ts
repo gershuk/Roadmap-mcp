@@ -24,11 +24,11 @@ describe('McpServer', () => {
   });
 
   it('exposes the tools, resources and prompts over the MCP protocol', async () => {
-    const server = new McpServer({ onStartup: async () => {} });
+    const server = new McpServer();
     const client = await connectClient(server);
 
     const tools = await client.listTools();
-    expect(tools.tools).toHaveLength(48);
+    expect(tools.tools).toHaveLength(46);
     expect(tools.tools.map((tool) => tool.name)).toContain('create_graph');
     expect(tools.tools.find((tool) => tool.name === 'create_project')?.inputSchema.type).toBe('object');
 
@@ -56,18 +56,17 @@ describe('McpServer', () => {
     expect(JSON.parse(readText).projects.map((project: { name: string }) => project.name)).toContain('Server test');
 
     const prompts = await client.listPrompts();
-    expect(prompts.prompts.map((prompt) => prompt.name)).toContain('open-web-ui');
+    expect(prompts.prompts.map((prompt) => prompt.name)).toContain('quick-capture');
 
-    const prompt = await client.getPrompt({ name: 'open-web-ui', arguments: { port: '7870' } });
+    const prompt = await client.getPrompt({ name: 'quick-capture', arguments: { idea: 'Switch auth to JWT' } });
     const promptContent = prompt.messages[0].content as { type: string; text: string };
-    expect(promptContent.text).toContain('7870');
+    expect(promptContent.text).toContain('Switch auth to JWT');
 
     await server.stop();
   });
 
   it('rejects unknown tools and wraps tool errors', async () => {
     const server = new McpServer({
-      onStartup: async () => {},
       tools: [
         {
           name: 'boom',
@@ -92,7 +91,7 @@ describe('McpServer', () => {
   });
 
   it('reuses the created server instance', () => {
-    const server = new McpServer({ onStartup: async () => {} });
+    const server = new McpServer();
 
     expect(server.create()).toBe(server.create());
   });

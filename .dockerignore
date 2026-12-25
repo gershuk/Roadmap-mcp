@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+.idea
+node_modules
+dist
+coverage
+tests
+docs
+skills
+llms.txt
+llms-full.txt
+AGENTS.md
+CHANGELOG.md
+README.md
+*.log
+*.tgz

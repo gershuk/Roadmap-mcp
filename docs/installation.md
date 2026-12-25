@@ -1,60 +1,68 @@
 # Installation
 
-This document describes how to install Roadmap-mcp and connect it to MCP-compatible clients.
+Roadmap-mcp runs as a single HTTP service in Docker: one port serves the web workspace, the REST API and the MCP endpoint.
 
 ## Requirements
 
-- Node.js >= 20
-- an MCP-compatible client for agent-driven use; the web workspace works without any client
+- Docker with Docker Compose (Compose v2)
 
-## Install options
+## Run with Docker Compose
 
-### Run without installing (npx)
-
-```bash
-npx -y roadmap-mcp
-```
-
-Use this in MCP client configurations: the client starts the server on demand.
-
-### Global install
+From the repository root:
 
 ```bash
-npm install -g roadmap-mcp
+docker compose up -d --build
 ```
 
-This installs the package `roadmap-mcp` and two binaries:
+What you get:
 
-- `roadmap-mcp` — the MCP server over stdio
-- `roadmap-mcp-web [port]` — the local web workspace server (default port `7860`, `0` picks a free port)
+| Endpoint              | URL                         |
+| --------------------- | --------------------------- |
+| Web workspace         | <http://localhost:7860/>    |
+| REST API              | <http://localhost:7860/api> |
+| MCP (Streamable HTTP) | `http://localhost:7860/mcp` |
 
-### From a local repository checkout
+Data is stored in the named volume `roadmap-data`, mounted at `/home/node/.roadmap-mcp` inside the container, so projects, task files and user templates survive container restarts.
+
+## Run with docker run
 
 ```bash
-cd Roadmap-mcp
-npm install
-npm run build
-npm install -g --prefix ~/.local .
+docker build -t roadmap-mcp .
+docker run -d --name roadmap-mcp -p 7860:7860 -v roadmap-data:/home/node/.roadmap-mcp roadmap-mcp
 ```
 
-Installation into a custom prefix such as `~/.local` avoids `sudo`; make sure `<prefix>/bin` is in `PATH`. Installing from a folder creates a link to the repository, so later `npm run build` runs are picked up without reinstalling.
+## Configuration
 
-Alternatively use `npm link` from the repository root (requires write access to the global npm prefix).
+| Variable | Default in the image | Meaning                                              |
+| -------- | -------------------- | ---------------------------------------------------- |
+| `PORT`   | `7860`               | port the HTTP server listens on                      |
+| `HOST`   | `0.0.0.0`            | bind address (`127.0.0.1` outside Docker by default) |
 
-### Inside another project
+To publish the service on another host port, change the port mapping in `docker-compose.yml` (for example `'9000:7860'`) and use `http://127.0.0.1:9000/mcp` in client configurations.
 
-```bash
-npm install /absolute/path/to/Roadmap-mcp
-```
+The data directory inside the container is `/home/node/.roadmap-mcp`; it holds `projects/` (project JSON files and task markdown files), `templates/` (user project templates) and `task-templates/` (user task templates).
 
 ## Client configuration
 
-All clients use the same idea: start `npx -y roadmap-mcp` (or the installed `roadmap-mcp` binary) over stdio. The examples below use `npx`.
+All clients connect over MCP Streamable HTTP. The generic configuration looks like:
+
+```json
+{
+  "mcpServers": {
+    "roadmap": {
+      "type": "streamableHttp",
+      "url": "http://127.0.0.1:7860/mcp"
+    }
+  }
+}
+```
+
+Exact key names differ between clients and versions; the important part is the streamable HTTP transport pointed at `http://127.0.0.1:7860/mcp`.
 
 ### Claude Code
 
 ```bash
-claude mcp add roadmap "npx -y roadmap-mcp"
+claude mcp add --transport http roadmap http://127.0.0.1:7860/mcp
 ```
 
 ### Claude Desktop
@@ -63,8 +71,8 @@ claude mcp add roadmap "npx -y roadmap-mcp"
 {
   "mcpServers": {
     "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "type": "http",
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -72,19 +80,14 @@ claude mcp add roadmap "npx -y roadmap-mcp"
 
 ### Copilot
 
-```bash
-/mcp add
-```
-
-Or edit `~/.copilot/mcp-config.json`:
+Edit `~/.copilot/mcp-config.json`:
 
 ```json
 {
   "mcpServers": {
     "roadmap": {
-      "type": "local",
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "type": "http",
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -96,8 +99,7 @@ Or edit `~/.copilot/mcp-config.json`:
 {
   "mcpServers": {
     "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -111,9 +113,12 @@ Add to `cline_mcp_settings.json`:
 {
   "mcpServers": {
     "roadmap": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "transport": {
+        "type": "streamableHttp",
+        "url": "http://127.0.0.1:7860/mcp"
+      },
+      "disabled": false,
+      "timeout": 60
     }
   }
 }
@@ -125,9 +130,8 @@ Add to `cline_mcp_settings.json`:
 {
   "mcpServers": {
     "roadmap": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -142,8 +146,8 @@ Edit `~/.config/opencode/opencode.json`:
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "roadmap": {
-      "type": "local",
-      "command": ["npx", "-y", "roadmap-mcp"],
+      "type": "remote",
+      "url": "http://127.0.0.1:7860/mcp",
       "enabled": true
     }
   }
@@ -152,29 +156,16 @@ Edit `~/.config/opencode/opencode.json`:
 
 ### Trae
 
-`Settings` -> `MCP` -> `Add new MCP Server`:
-
-```json
-{
-  "mcpServers": {
-    "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
-    }
-  }
-}
-```
+`Settings` -> `MCP` -> `Add new MCP Server` and use the URL `http://127.0.0.1:7860/mcp` as a streamable HTTP server.
 
 ### VS Code
 
 ```json
 {
-  "mcp": {
-    "servers": {
-      "roadmap": {
-        "command": "npx",
-        "args": ["-y", "roadmap-mcp"]
-      }
+  "servers": {
+    "roadmap": {
+      "type": "http",
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -186,8 +177,7 @@ Edit `~/.config/opencode/opencode.json`:
 {
   "mcpServers": {
     "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "serverUrl": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -199,10 +189,7 @@ Edit `~/.config/opencode/opencode.json`:
 {
   "context_servers": {
     "roadmap": {
-      "command": {
-        "path": "npx",
-        "args": ["-y", "roadmap-mcp"]
-      }
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
@@ -210,39 +197,21 @@ Edit `~/.config/opencode/opencode.json`:
 
 ### Codex CLI and Codex IDE
 
-One-liner:
-
-```bash
-codex mcp add roadmap -- npx -y roadmap-mcp
-```
-
-Manual config in `~/.codex/config.toml`:
+Edit `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.roadmap]
-command = "npx"
-args = ["-y", "roadmap-mcp"]
+url = "http://127.0.0.1:7860/mcp"
 ```
 
 Notes:
 
-- Windows: no `cmd /c` wrapper is needed, Codex starts the subprocess directly.
 - The server name must match `^[a-zA-Z0-9_-]+$`.
 - Codex CLI and the Codex VS Code extension share `~/.codex/config.toml`; a syntax error breaks both.
 
-## Local web workspace
-
-Start the workspace either from the MCP tool `open_web_interface` (optional `port`, default 7860) or directly:
-
-```bash
-roadmap-mcp-web 7860
-```
-
-The server binds to `127.0.0.1` and serves the UI plus the HTTP API described in [`web-workspace.md`](./web-workspace.md).
-
 ## Skills
 
-The skill pack lives in the repository under `skills/` and is not part of the npm package:
+The skill pack lives in the repository under `skills/`:
 
 ```bash
 npx skills add gershuk/Roadmap-mcp
@@ -251,20 +220,19 @@ npx skills add gershuk/Roadmap-mcp
 ## Development
 
 ```bash
-npm run build          # bundle the MCP server, the web server and the web app
-npm run dev            # rebuild the Node bundles in watch mode
+npm run build          # bundle the server and build the web app
+npm run dev            # rebuild the server bundle in watch mode
 npm run dev:web        # Vite dev server for the web app (port 7861)
-npm run dev:server     # web server for development (port 7863)
+npm run dev:server     # server for development (port 7863)
 npm run dev:full       # build, then start both dev servers
-npm run inspector      # build, then run the MCP server inside MCP Inspector
 npm run typecheck      # TypeScript check
 npm run test:unit      # unit tests
 ```
 
-The Vite dev server proxies `/api` to `http://localhost:7863`, so the frontend runs on 7861 against the dev backend on 7863 while the regular workspace default stays 7860.
+The Vite dev server proxies `/api` to `http://localhost:7863`, so the frontend runs on 7861 against the dev backend on 7863 while the regular default stays 7860.
 
 ## Troubleshooting
 
-- `Cannot find web app static files` — the web app was not built; run `npm run build`, and make sure the package is installed with its `dist/` folder.
-- `Port <n> is already in use` — another workspace instance is running; pass another port or `0` for a free port.
-- Older data does not show descriptions — task descriptions are migrated from inline text to markdown task files on server start; check the storage directory `~/.roadmap-mcp/projects/`.
+- `Port <n> is already in use` — another process is bound to the port; map another host port or change `PORT`.
+- `EACCES` or browser unreachable from another machine — bind `HOST=0.0.0.0` and publish the port.
+- Older data does not show descriptions — task descriptions are migrated from inline text to markdown task files on startup; check the storage directory (`/home/node/.roadmap-mcp` in the container).

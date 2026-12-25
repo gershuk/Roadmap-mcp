@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by Roadmap-mcp.
 
 Scope:
 
-- public tools registered in `src/mcp/tools/tool-registry.ts` (48 tools)
+- public tools registered in `src/mcp/tools/tool-registry.ts` (46 tools), exposed over MCP Streamable HTTP at `/mcp`
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -82,16 +82,6 @@ If a tool throws instead of returning a failure envelope, the server returns `is
 }
 ```
 
-### Exception: Web Tools
-
-`open_web_interface` and `close_web_interface` return direct objects like:
-
-```json
-{ "message": "Web interface started successfully and opened in browser", "url": "http://localhost:7860" }
-```
-
-They do not use the `{ success, data }` envelope on success. Clients should treat them as operational tools rather than data-model CRUD tools.
-
 ## Shared Conventions
 
 ### IDs and References
@@ -155,7 +145,7 @@ Use verbose mode when:
 
 ## Public Tool Categories
 
-The public MCP surface currently exposes 48 tools.
+The public MCP surface currently exposes 46 tools.
 
 ### Project Tools
 
@@ -303,17 +293,6 @@ Notes:
 - `resolve_project` fails with `NOT_FOUND` when no marker exists or the referenced project is missing, and with `VALIDATION_ERROR` when the marker JSON is invalid.
 - A folder without a marker is treated as not linked: agents should not use Roadmap-mcp there at all, except when the user explicitly asks to create or link a project for that folder.
 - In a linked folder the resolved project is the working scope; other projects are touched only on an explicit user request to work across projects.
-
-### Web Workspace Tools
-
-Defined in `src/mcp/tools/web-tools.ts`.
-
-| Tool                  | Key Input | Default Output     |
-| --------------------- | --------- | ------------------ |
-| `open_web_interface`  | `port?`   | `{ message, url }` |
-| `close_web_interface` | none      | `{ message }`      |
-
-Use these tools when a human or agent wants to inspect the local workspace visually.
 
 ## Practical Calling Guidance
 

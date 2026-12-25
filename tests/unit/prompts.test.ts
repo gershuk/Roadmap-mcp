@@ -20,7 +20,6 @@ describe('Prompt files', () => {
       'auto-prioritize',
       'add-task-details',
       'quick-capture',
-      'open-web-ui',
       'build-planning-view',
       'refine-planning-view',
       'start-from-template',
@@ -55,9 +54,9 @@ describe('Prompt files', () => {
   });
 
   it('uses the prompt result description and returns null for unknown prompts', () => {
-    const result = getPromptByName('open-web-ui', { port: '7870' });
+    const result = getPromptByName('split-task', { taskId: 'task_1' });
 
-    expect(result?.description).toBe('Open Web Visualization Interface');
+    expect(result?.description).toBe('Atomic Task Split Assistant');
     expect(result?.messages).toHaveLength(1);
     expect(result?.messages[0].role).toBe('user');
     expect(getPromptByName('missing-prompt')).toBeNull();

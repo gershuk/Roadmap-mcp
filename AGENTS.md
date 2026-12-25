@@ -43,11 +43,18 @@ refactor(storage): simplify task update logic
 
 ```bash
 # Development
-npm run dev              # Start development mode with watch
+npm run dev              # Rebuild the server bundle in watch mode
+npm run dev:web          # Frontend dev server (port 7861, proxies /api to 7863)
+npm run dev:server       # Backend server for development (port 7863)
+npm run dev:full         # Build, then start both dev servers
 
 # Building
-npm run build            # Full build (Node + Web)
+npm run build            # Full build (server bundle + web app)
 npm run build:web        # Build only web frontend
+
+# Docker
+docker compose up -d --build   # Build and start the app on port 7860
+docker build -t roadmap-mcp .  # Build the image only
 
 # Type checking
 npm run typecheck        # Run TypeScript type checking without emitting
@@ -216,7 +223,7 @@ Before committing, ensure:
 
 ## Release Workflow
 
-This project uses GitHub Actions for automated npm publishing.
+Roadmap-mcp is distributed as a Docker image built from this repository. The npm package is private and is not published.
 
 ### Version Numbering
 
@@ -232,14 +239,15 @@ Follow [Semantic Versioning](https://semver.org/):
 Before releasing a new version, ensure:
 
 1. **Update CHANGELOG**
-   - View changes since last tag: `git log v0.2.8..HEAD --oneline`
+   - View changes since last tag: `git log v0.4.0..HEAD --oneline`
    - Add new version section at the TOP of CHANGELOG.md
    - Categorize changes: Added / Changed / Fixed / Removed
-   - Format: `## [0.2.9] - 2026-02-26`
+   - Format: `## [0.4.1] - 2026-02-26`
 
-2. **Run tests**
+2. **Run checks**
 
    ```bash
+   npm run format:check
    npm run typecheck
    npm run test:unit
    ```
@@ -248,39 +256,39 @@ Before releasing a new version, ensure:
 
    ```bash
    npm run build
+   docker build -t roadmap-mcp:ci .
    ```
 
 4. **Commit CHANGELOG update**
    ```bash
    git add CHANGELOG.md
-   git commit -m "docs: update changelog for v0.2.9"
+   git commit -m "docs: update changelog for v0.4.1"
    ```
 
 ### How to Release
 
-1. **Bump version** (creates git tag automatically):
+1. **Bump the version** in `package.json`:
 
    ```bash
-   npm version patch   # or minor / major
+   npm version patch --no-git-tag-version   # or minor / major
    ```
 
-2. **Push commits and tag**:
+2. **Commit and tag**:
 
    ```bash
    git push
-   git push origin v0.2.9
+   git tag v0.4.1
+   git push origin v0.4.1
    ```
 
-3. **CI automatically publishes** to npm registry
+3. **CI verifies the release**: GitHub Actions runs formatting, type checking, unit tests and the build on Node.js 20.x and 22.x, then builds the Docker image.
 
 ### CI/CD Flow
 
-- On tag push (`v*`), GitHub Actions automatically:
-  1. Runs tests on Node.js 20.x and 22.x
-  2. Builds the project
-  3. Publishes to npm with provenance
-
-**DO NOT run `npm publish` locally** - let CI handle it via `NPM_TOKEN` secret.
+- On every push and pull request to `main`/`master`, GitHub Actions:
+  1. Runs `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node.js 20.x and 22.x
+  2. Builds the Docker image (`docker build -t roadmap-mcp:ci .`)
+- Nothing is published to npm; users run the container (`docker compose up -d --build`).
 
 ### Development Commands
 
@@ -288,13 +296,15 @@ Before releasing a new version, ensure:
 # Development
 npm run dev:web        # Frontend dev server (port 7861, with HMR)
 npm run dev:server     # Backend server (port 7863)
-npm run dev:full       # Start both frontend and backend
-
-# Debug
-npm run inspector      # Launch MCP Inspector for debugging
+npm run dev:full       # Build, then start both dev servers
 
 # Build & Test
 npm run build          # Full build
 npm run typecheck      # TypeScript check
 npm run test:unit      # Unit tests
+npm run format         # Format the repository
+npm run format:check   # Verify formatting
+
+# Docker
+docker compose up -d --build   # Run the app on port 7860
 ```

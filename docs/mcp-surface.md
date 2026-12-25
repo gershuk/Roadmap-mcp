@@ -6,12 +6,18 @@ Related documents: [`architecture.md`](./architecture.md) for system structure a
 
 Implementation:
 
-- MCP server abstraction: `src/mcp/mcp-server.ts` (`McpServer`: handlers, capabilities, lifecycle) and `src/mcp/tools/tool-registry.ts` (`allTools`, schema conversion, tool execution)
+- MCP server abstraction: `src/mcp/mcp-server.ts` (`McpServer`: handlers, capabilities, lifecycle), `src/mcp/mcp-http.ts` (`/mcp` Streamable HTTP router) and `src/mcp/tools/tool-registry.ts` (`allTools`, schema conversion, tool execution)
 - tool definitions: `src/mcp/tools/*.ts`
 - resources: `src/mcp/resources/resource-registry.ts` (definitions in `src/mcp/defaults/resources/*.json`) and `src/mcp/resources/project-resources.ts` (payload builders)
 - prompts: `src/mcp/prompts/prompt-loader.ts` (prompt templates in `src/mcp/defaults/prompts/*.json`)
 
-## Tools (48)
+## Transport
+
+- Endpoint: `/mcp` on the application HTTP server (default `http://localhost:7860/mcp`).
+- Transport: MCP Streamable HTTP in stateless mode (`src/mcp/mcp-http.ts`): `POST /mcp`, `GET /mcp` and `DELETE /mcp`; every request creates its own `McpServer` and transport and closes them when the response ends.
+- The same port serves the web workspace at `/` and the REST API at `/api`.
+
+## Tools (46)
 
 Tools are the write and read API for agents. Full input and output conventions live in [`tool-interface-standard.md`](./tool-interface-standard.md).
 
@@ -23,13 +29,12 @@ Tools are the write and read API for agents. Full input and output conventions l
 | Graph            | 14    | `create_graph`, `list_graphs`, `get_graph`, `update_graph`, `delete_graph`, `add_task`, `update_graph_node`, `batch_update_graph_nodes`, `remove_task`, `add_graph_edge`, `update_graph_edge`, `remove_edge`, `layout_graph`, `analyze_graph` |
 | Project template | 5     | `list_templates`, `get_template`, `apply_template`, `save_project_as_template`, `delete_template`                                                                                                                                             |
 | Task template    | 6     | `list_task_templates`, `get_task_template`, `create_task_template`, `save_task_as_template`, `delete_task_template`, `create_task_from_template`                                                                                              |
-| Web workspace    | 2     | `open_web_interface`, `close_web_interface`                                                                                                                                                                                                   |
 | Backup           | 2     | `export_backup`, `import_backup`                                                                                                                                                                                                              |
 | Workspace        | 2     | `resolve_project`, `link_workspace`                                                                                                                                                                                                           |
 
 Notes:
 
-- Every data tool returns the `{ success, data }` / `{ success, error, code }` envelope documented in [`tool-interface-standard.md`](./tool-interface-standard.md); `open_web_interface` and `close_web_interface` return `{ message }` objects with an optional `url`.
+- Every data tool returns the `{ success, data }` / `{ success, error, code }` envelope documented in [`tool-interface-standard.md`](./tool-interface-standard.md);
 - Most read and mutation tools return compact summaries by default and full objects with `verbose: true`.
 - `create_task` and `update_task` take the markdown task file body as `description`; `get_task` returns it as `descriptionContent`.
 - `list_tasks` marks every task with `ready` and `blockedBy` (IDs of unfinished blockers from the project graphs) and supports `readyOnly: true`.
@@ -103,7 +108,6 @@ Prompts return a single user message with workflow instructions and an output fo
 | `refine-planning-view` | `projectId?`, `graphId?`          | Audit an existing view: edge reasons, edge directions, node set, node fields and layout                   |
 | `start-from-template`  | `templateName?`, `projectName?`   | Create a project from a project template, review and adapt the created tasks                              |
 | `split-task`           | `taskId` (required), `projectId?` | Split an oversized task into atomic tasks, connect them with described edges and narrow the original task |
-| `open-web-ui`          | `port?`                           | Open the local web workspace                                                                              |
 
 ## Typical client flow
 
@@ -112,4 +116,4 @@ Prompts return a single user message with workflow instructions and an output fo
 3. `prompts/get` — the user or agent starts a curated workflow.
 4. `tools/call` — the agent performs precise state changes.
 
-Everything is local: resources and prompt text are produced from the files in the Roadmap-mcp storage directory, and no network access is required.
+Everything is local: resources and prompt text are produced from the files in the Roadmap-mcp storage directory; the only network endpoint is the MCP Streamable HTTP endpoint at `/mcp`.

@@ -292,7 +292,6 @@ describe('MCP resources and prompts surface', () => {
     expect(names).toContain('auto-prioritize');
     expect(names).toContain('add-task-details');
     expect(names).toContain('quick-capture');
-    expect(names).toContain('open-web-ui');
     expect(names).toContain('build-planning-view');
     expect(names).toContain('refine-planning-view');
     expect(names).toContain('start-from-template');

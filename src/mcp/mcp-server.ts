@@ -1,7 +1,6 @@
 import { createRequire } from 'module';
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   CallToolRequestSchema,
@@ -20,8 +19,6 @@ import {
   type ReadResourceRequest,
 } from '@modelcontextprotocol/sdk/types.js';
 
-import { storage } from '../storage/index.js';
-
 import { getAllPrompts, getPromptByName } from './prompts/index.js';
 import { getAllResources, getAllResourceTemplates, handleResourceRequest } from './resources/index.js';
 import { allTools, executeTool, toToolDescriptor, type McpTool } from './tools/tool-registry.js';
@@ -33,17 +30,23 @@ export interface McpServerOptions {
   name?: string;
   version?: string;
   tools?: readonly McpTool[];
-  onStartup?: () => Promise<void>;
 }
 
 function resolveServerVersion(): string {
-  try {
-    const require = createRequire(import.meta.url);
-    const packageJson = require('../../package.json') as { version?: string };
-    return packageJson.version ?? '0.0.0';
-  } catch {
-    return '0.0.0';
+  const require = createRequire(import.meta.url);
+
+  for (const candidate of ['../../package.json', '../package.json']) {
+    try {
+      const packageJson = require(candidate) as { version?: string };
+      if (packageJson.version) {
+        return packageJson.version;
+      }
+    } catch {
+      // try the next location
+    }
   }
+
+  return '0.0.0';
 }
 
 /**
@@ -54,7 +57,6 @@ export class McpServer {
   private readonly version: string;
   private readonly tools: readonly McpTool[];
   private readonly toolsByName: Map<string, McpTool>;
-  private readonly onStartup: () => Promise<void>;
   private server: Server | null = null;
 
   constructor(options: McpServerOptions = {}) {
@@ -62,11 +64,6 @@ export class McpServer {
     this.version = options.version ?? resolveServerVersion();
     this.tools = options.tools ?? allTools;
     this.toolsByName = new Map(this.tools.map((tool) => [tool.name, tool]));
-    this.onStartup =
-      options.onStartup ??
-      (async () => {
-        await storage.migrateTaskDescriptions();
-      });
   }
 
   /**
@@ -169,28 +166,10 @@ export class McpServer {
   }
 
   /**
-   * Connect the server to a transport (stdio by default in start())
+   * Connect the server to a transport
    */
   async connect(transport: Transport): Promise<void> {
     await this.create().connect(transport);
-  }
-
-  /**
-   * Create the server, run the startup hook and connect the stdio transport
-   */
-  async start(): Promise<void> {
-    const server = this.create();
-
-    console.error('Roadmap-mcp Server starting...');
-
-    try {
-      await this.onStartup();
-      await server.connect(new StdioServerTransport());
-      console.error('Roadmap-mcp Server connected and ready');
-    } catch (error) {
-      console.error('Failed to start server:', error);
-      throw error;
-    }
   }
 
   /**

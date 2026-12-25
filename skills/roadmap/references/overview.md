@@ -27,7 +27,7 @@ The MCP exposes curated prompts that are useful when the client supports prompt 
 - `refine-planning-view` for auditing an existing planning view: edge reasons, directions, node set and layout
 - `start-from-template` for creating a project from a reusable template
 - `split-task` for turning an oversized task into atomic tasks with described dependency edges
-- `open-web-ui` for opening the browser workspace
+- the browser workspace at `http://localhost:7860/` (served by the same app as the MCP endpoint at `/mcp`) for visual review
 
 ## Read-only resources
 
@@ -69,7 +69,8 @@ The MCP includes tools for:
 - planning view creation and graph updates (nodes, described edges, layouts, analysis)
 - readiness-aware next-task selection
 - project templates and task templates
-- web interface open/close actions
 - backup export and import
+
+The web workspace is not an MCP tool: it is served by the app itself at `http://localhost:7860/`.
 
 This skill should not restate every tool signature. It should only route the agent to the right workflow and let the MCP definitions provide the detailed contract.

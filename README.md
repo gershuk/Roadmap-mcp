@@ -1,16 +1,16 @@
 # Roadmap-mcp
 
-Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It exposes a Model Context Protocol (MCP) server for roadmap operations and a local web workspace with Kanban and graph views over the same local JSON storage.
+Roadmap-mcp is a local-first roadmap workspace for humans and AI agents. It runs as one HTTP service that serves the web workspace (Kanban and graph views), the REST API and the MCP server over Streamable HTTP on a single port.
 
 It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [shiquda](https://github.com/shiquda), maintained by [Vladislav Gershuk (gershuk)](https://github.com/gershuk), and keeps the original MIT license.
 
 ## Goals
 
 - One roadmap state for the human and the agent: an agent edits it through MCP tools, the human reviews and edits it in the browser, and both see the same data.
-- Local-first by design: plain JSON and markdown files in the user directory, with no accounts, no hosted sync and no remote database.
+- Local-first by design: plain JSON and markdown files in a storage directory, with no accounts, no hosted sync and no remote database.
 - Dependency-aware planning: tasks are atomic units of work, and ordering lives in explicit planning graphs with described edges.
 - A precise public MCP surface: tools, resources and prompts with documented contracts.
-- No client lock-in: any MCP-compatible client works, and the web workspace works without any client.
+- One deployable unit: the whole server runs in a single Docker container.
 
 ## What It Does
 
@@ -21,19 +21,27 @@ It is a fork of [Roadmap Skill](https://github.com/shiquda/roadmap-skill) by [sh
 - Ships built-in and user templates for whole projects and for single task bodies.
 - Exports and imports full backups of all projects and task files.
 - Binds a workspace folder to one project through a `.roadmap-mcp.json` marker, with nested-folder resolution.
-- Serves a local web workspace with a Kanban board and a graph canvas that update live when the agent changes data.
+- Serves a web workspace with a Kanban board and a graph canvas that update live when the agent changes data.
 - Provides MCP resources for read models and MCP prompts for recurring workflows.
 - Ships an agent skill pack in the repository (`skills/`).
 
 ## Features
 
+### One port, three surfaces
+
+| Path   | Surface                                                  |
+| ------ | -------------------------------------------------------- |
+| `/`    | web workspace (Kanban, graph canvas, templates, backups) |
+| `/api` | REST API used by the web workspace                       |
+| `/mcp` | MCP server over Streamable HTTP for AI clients           |
+
 ### MCP server
 
 | Surface   | Content                                                                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tools     | 48 tools: projects (5), tasks (7), tags (5), graphs (14), project templates (5), task templates (6), web workspace (2), backups (2), workspace markers (2)                                                                         |
+| Tools     | 46 tools: projects (5), tasks (7), tags (5), graphs (14), project templates (5), task templates (6), backups (2), workspace markers (2)                                                                                            |
 | Resources | Static (`roadmap://projects`, `roadmap://project-templates`, `roadmap://task-templates`), per-project and per-graph resources, and 10 URI templates, including the task markdown file and task metadata with dependency references |
-| Prompts   | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`, `open-web-ui`                                                         |
+| Prompts   | `quick-capture`, `add-task-details`, `auto-prioritize`, `suggest-tasks`, `build-planning-view`, `refine-planning-view`, `start-from-template`, `split-task`                                                                        |
 
 Tool highlights:
 
@@ -61,52 +69,54 @@ Details: [`docs/web-workspace.md`](./docs/web-workspace.md).
 
 ### Agent skills
 
-`skills/roadmap/`, `skills/roadmap-task-flow/`, `skills/roadmap-planning-views/`, `skills/roadmap-templates/`, `skills/roadmap-web-visualization/`. They are distributed through the git repository and are not part of the npm package; install them with `npx skills add gershuk/Roadmap-mcp`.
+`skills/roadmap/`, `skills/roadmap-task-flow/`, `skills/roadmap-planning-views/`, `skills/roadmap-templates/`, `skills/roadmap-web-visualization/`. They are distributed through the git repository; install them with `npx skills add gershuk/Roadmap-mcp`.
 
-## Installation
-
-Requires Node.js >= 20.
+## Run with Docker
 
 ```bash
-# run without installing
-npx -y roadmap-mcp
-
-# or install globally (provides the roadmap-mcp and roadmap-mcp-web binaries)
-npm install -g roadmap-mcp
+# build and start in the background
+docker compose up -d --build
 ```
 
-Generic MCP client configuration:
+Then open:
+
+- web workspace — <http://localhost:7860/>
+- MCP endpoint — `http://localhost:7860/mcp`
+
+Data lives in the named volume `roadmap-data` (mounted at `/home/node/.roadmap-mcp`), so it survives container restarts.
+
+Generic MCP client configuration (Streamable HTTP):
 
 ```json
 {
   "mcpServers": {
     "roadmap": {
-      "command": "npx",
-      "args": ["-y", "roadmap-mcp"]
+      "type": "streamableHttp",
+      "url": "http://127.0.0.1:7860/mcp"
     }
   }
 }
 ```
 
-Per-client configurations (Claude Code, Claude Desktop, Copilot, Cursor, Cline / JetBrains, Roo Code, OpenCode, Trae, VS Code, Windsurf, Zed, Codex) and local-repository installation are described in [`docs/installation.md`](./docs/installation.md).
+Per-client configurations (Claude Code, Claude Desktop, Copilot, Cursor, Cline / JetBrains, Roo Code, OpenCode, Trae, VS Code, Windsurf, Zed, Codex) and the `docker run` equivalent are described in [`docs/installation.md`](./docs/installation.md).
 
-Local web workspace: `roadmap-mcp-web 7860` or the MCP tool `open_web_interface`, then open <http://localhost:7860>. The default port is 7860; `0` picks a free port.
+The port and bind host are configured with the `PORT` and `HOST` environment variables (defaults: `7860` and `127.0.0.1`; inside the container `HOST=0.0.0.0`).
 
 ## Documentation
 
-- [`docs/architecture.md`](./docs/architecture.md) — architecture, layers, data model, storage layout, packaging
+- [`docs/architecture.md`](./docs/architecture.md) — architecture, layers, data model, storage layout, deployment
 - [`docs/mcp-surface.md`](./docs/mcp-surface.md) — complete MCP surface: tools, resources, resource templates, prompts
 - [`docs/tool-interface-standard.md`](./docs/tool-interface-standard.md) — tool invocation rules and result contracts
-- [`docs/web-workspace.md`](./docs/web-workspace.md) — web server HTTP API and web UI features
-- [`docs/installation.md`](./docs/installation.md) — installation and per-client configuration
+- [`docs/web-workspace.md`](./docs/web-workspace.md) — HTTP API, MCP endpoint and web UI features
+- [`docs/installation.md`](./docs/installation.md) — Docker setup and per-client configuration
 - [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
-- [`AGENTS.md`](./AGENTS.md) — development conventions, commands, release workflow
+- [`AGENTS.md`](./AGENTS.md) — development conventions, commands, workflow
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history
 - [`llms.txt`](./llms.txt) and [`llms-full.txt`](./llms-full.txt) — AI-readable project index
 
 ## Data Storage
 
-All data is stored as local files in the user directory: project JSON files and task markdown files under `~/.roadmap-mcp/projects/`, user project templates under `~/.roadmap-mcp/templates/` and user task templates under `~/.roadmap-mcp/task-templates/`. A folder is linked to a project by a `.roadmap-mcp.json` marker in that folder or in one of its parents.
+All data is stored as local files in the storage directory: project JSON files and task markdown files under `~/.roadmap-mcp/projects/`, user project templates under `~/.roadmap-mcp/templates/` and user task templates under `~/.roadmap-mcp/task-templates/`. A folder is linked to a project by a `.roadmap-mcp.json` marker in that folder or in one of its parents.
 
 ## License
 

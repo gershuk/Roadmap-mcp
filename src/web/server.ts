@@ -1,8 +1,8 @@
-import express from 'express';
+import express, { type Express } from 'express';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'node:module';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
 import { GraphService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
@@ -115,7 +115,15 @@ function resolveAppMetadata(): { version: string; repositoryUrl: string } {
 
 const appMetadata = resolveAppMetadata();
 
-export function createServer(port: number = 7860): Promise<Server> {
+/**
+ * Options of the HTTP server: bind host and an extra route setup applied before the static web app
+ */
+export interface WebServerSetupOptions {
+  host?: string;
+  configure?: (app: Express) => void;
+}
+
+export function createServer(port: number = 7860, options: WebServerSetupOptions = {}): Promise<Server> {
   return new Promise((resolve, reject) => {
     const app = express();
     const changeFeed = new ProjectChangeFeed(() => storage.getStorageDir());
@@ -669,18 +677,39 @@ export function createServer(port: number = 7860): Promise<Server> {
       }
     });
 
-    const distPath = resolveAppPath();
-    app.use(express.static(distPath));
+    options.configure?.(app);
+
+    let distPath: string | null = null;
+    const resolveDistPath = (): string => {
+      distPath ??= resolveAppPath();
+      return distPath;
+    };
+
+    app.use((req, res, next) => {
+      if (req.path.startsWith('/api') || req.path === '/mcp' || req.path.startsWith('/mcp/')) {
+        next();
+        return;
+      }
+
+      express.static(resolveDistPath())(req, res, next);
+    });
 
     app.get('*', (req, res) => {
       if (req.path.startsWith('/api')) {
         res.status(404).json({ error: 'API not found' });
         return;
       }
-      res.sendFile(path.join(distPath, 'index.html'));
+
+      if (req.path === '/mcp' || req.path.startsWith('/mcp/')) {
+        res.status(404).json({ error: 'MCP endpoint not found' });
+        return;
+      }
+
+      res.sendFile(path.join(resolveDistPath(), 'index.html'));
     });
 
-    const server = app.listen(port, '127.0.0.1');
+    const host = options.host ?? '127.0.0.1';
+    const server = app.listen(port, host);
     const closeServer = server.close.bind(server);
 
     server.close = (callback?: (err?: Error) => void): Server => {
@@ -699,7 +728,7 @@ export function createServer(port: number = 7860): Promise<Server> {
       });
       const address = server.address();
       const boundPort = address && typeof address === 'object' ? address.port : port;
-      console.error(`Web interface server running at http://localhost:${boundPort}`);
+      console.error(`[roadmap-mcp] HTTP server listening on http://${host}:${boundPort}`);
       resolve(server);
     });
 
@@ -711,32 +740,5 @@ export function createServer(port: number = 7860): Promise<Server> {
 
       reject(error);
     });
-  });
-}
-
-function isDirectRun(): boolean {
-  const entry = process.argv[1];
-
-  if (!entry) {
-    return false;
-  }
-
-  if (entry.endsWith('server.js')) {
-    return true;
-  }
-
-  try {
-    return realpathSync(entry).endsWith('server.js');
-  } catch {
-    return false;
-  }
-}
-
-// Start server if run directly
-if (isDirectRun()) {
-  const port = parseInt(process.argv[2] || '7860', 10);
-  createServer(port).catch((err) => {
-    console.error('Failed to start server:', err);
-    process.exit(1);
   });
 }
