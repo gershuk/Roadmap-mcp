@@ -224,6 +224,7 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 - The package is private: it is not published to npm.
 - `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist` (including `dist/assets/`) and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
+- Branch model (git flow): `main` is production, `develop` is the integration branch, and work happens in `feature/`, `bugfix/`, `release/` and `hotfix/` branches; CI runs on pushes and pull requests targeting `main` and `develop`.
 - CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, a Playwright E2E job (`npm run test:e2e` on Node 22.x with Chromium), followed by a `docker build` job.
 
 ## Testing

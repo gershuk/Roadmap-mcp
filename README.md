@@ -110,8 +110,12 @@ The port and bind host are configured with the `PORT` and `HOST` environment var
 - [`docs/web-workspace.md`](./docs/web-workspace.md) — HTTP API, MCP endpoint and web UI features
 - [`docs/installation.md`](./docs/installation.md) — Docker setup and per-client configuration
 - [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
-- [`AGENTS.md`](./AGENTS.md) — development conventions, commands, workflow
+- [`AGENTS.md`](./AGENTS.md) — development conventions, git flow workflow, commands
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history
+
+## Development
+
+The repository follows the git flow branch model: `main` is production, `develop` is the integration branch, and work is done in `feature/`, `bugfix/`, `release/` and `hotfix/` branches created with the `git flow` utility. Commit messages follow Conventional Commits in English. See [`AGENTS.md`](./AGENTS.md) for the workflow, checks and release process, and [`docs/installation.md`](./docs/installation.md#development) for local commands.
 
 ## Data Storage
 

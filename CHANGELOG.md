@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Git flow**: Initialized git flow in the repository (`main` as production branch, `develop` as integration branch, standard `feature/`, `bugfix/`, `release/`, `hotfix/` and `support/` prefixes) and documented the branch workflow in `AGENTS.md`, `README.md`, `docs/installation.md` and `docs/architecture.md`; CI now also runs on pushes and pull requests targeting `develop`
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

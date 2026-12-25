@@ -233,6 +233,8 @@ npm run test:e2e:ui    # frontend E2E tests in Playwright UI mode
 ```
 
 The Vite dev server proxies `/api` to `http://localhost:7863`, so the frontend runs on 7861 against the dev backend on 7863 while the regular default stays 7860.
+
+Branching follows git flow: start features and bugfixes from `develop` with `git flow feature start <name>` / `git flow bugfix start <name>`, prepare releases with `git flow release start <version>` and hotfixes from `main` with `git flow hotfix start <version>`. Do not commit directly to `main` or `develop`; see `AGENTS.md` for the complete workflow and release checklist.
 Playwright tests use `playwright.config.ts`; `tests/e2e/server.mjs` serves the built app on port 7870 with a temporary `HOME` storage. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to override the Chromium path.
 
 ## Troubleshooting

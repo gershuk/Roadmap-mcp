@@ -39,6 +39,30 @@ docs: update README with installation instructions
 refactor(storage): simplify task update logic
 ```
 
+## Git Workflow (git flow)
+
+This repository uses [git flow](https://github.com/nvie/gitflow) (AVH Edition). Every change must follow the branch model:
+
+- `main` — production branch; only release and hotfix merges land here, and every release is tagged on `main`
+- `develop` — integration branch for the next release; the default working branch
+- `feature/<name>` — new features; started from and finished into `develop`
+- `bugfix/<name>` — non-urgent fixes; started from and finished into `develop`
+- `release/<version>` — release preparation; started from `develop` and finished into `main` and `develop`
+- `hotfix/<version>` — urgent production fixes; started from `main` and finished into `main` and `develop`
+
+Never commit directly to `main` or `develop`. Create a git flow branch, make commits there and finish the branch (or open a PR into `develop`) when done. Commit messages still follow Conventional Commits in English.
+
+```bash
+git flow feature start <name>      # start feature work from develop
+git flow feature finish <name>     # merge back into develop and delete the branch
+git flow bugfix start <name>
+git flow bugfix finish <name>
+git flow release start 0.5.1
+git flow release finish 0.5.1
+git flow hotfix start 0.5.1
+git flow hotfix finish 0.5.1
+```
+
 ## Build & Test Commands
 
 ```bash
@@ -230,12 +254,13 @@ npm run format:check   # verify formatting without writing
 
 Before committing, ensure:
 
-1. `npm run typecheck` passes
-2. `npm run test:unit` passes
-3. `npm run test:e2e` passes for frontend changes (requires Chromium; see Build & Test Commands)
-4. `npm run format:check` passes
-5. Code follows existing patterns in the codebase
-6. Commit message follows Conventional Commits format (in English)
+1. Changes are on a git flow branch (`feature/...`, `bugfix/...`, `release/...`, `hotfix/...`), not directly on `main`/`develop`
+2. `npm run typecheck` passes
+3. `npm run test:unit` passes
+4. `npm run test:e2e` passes for frontend changes (requires Chromium; see Build & Test Commands)
+5. `npm run format:check` passes
+6. Code follows existing patterns in the codebase
+7. Commit message follows Conventional Commits format (in English)
 
 ## Release Workflow
 
@@ -254,13 +279,20 @@ Follow [Semantic Versioning](https://semver.org/):
 
 Before releasing a new version, ensure:
 
-1. **Update CHANGELOG**
+1. **Start a release branch** from `develop`:
+
+   ```bash
+   git flow release start 0.5.1
+   ```
+
+2. **Update CHANGELOG and version**
    - View changes since last tag: `git log v0.5.0..HEAD --oneline`
    - Add new version section at the TOP of CHANGELOG.md
    - Categorize changes: Added / Changed / Fixed / Removed
    - Format: `## [0.5.1] - 2026-02-26`
+   - Bump the version: `npm version patch --no-git-tag-version` (or `minor` / `major`)
 
-2. **Run checks**
+3. **Run checks**
 
    ```bash
    npm run format:check
@@ -269,40 +301,48 @@ Before releasing a new version, ensure:
    npm run test:e2e
    ```
 
-3. **Build verification**
+4. **Build verification**
 
    ```bash
    npm run build
    docker build -t roadmap-mcp:ci .
    ```
 
-4. **Commit CHANGELOG update**
+5. **Commit the release preparation** on the release branch:
    ```bash
-   git add CHANGELOG.md
-   git commit -m "docs: update changelog for v0.5.1"
+   git add CHANGELOG.md package.json package-lock.json
+   git commit -m "chore(release): 0.5.1"
    ```
 
 ### How to Release
 
-1. **Bump the version** in `package.json`:
+1. **Finish the release branch**:
 
    ```bash
-   npm version patch --no-git-tag-version   # or minor / major
+   git flow release finish -m "Release 0.5.1" 0.5.1
    ```
 
-2. **Commit and tag**:
+   git flow merges the release into `main`, creates the `v0.5.1` tag on `main`, merges back into `develop` and deletes the release branch.
+
+2. **Push production, develop and tags**:
 
    ```bash
-   git push
-   git tag v0.5.1
-   git push origin v0.5.1
+   git push origin main
+   git push origin develop
+   git push origin --tags
    ```
 
-3. **CI verifies the release**: GitHub Actions runs formatting, type checking, unit tests and the build on Node.js 20.x and 22.x, then builds the Docker image.
+3. **CI verifies the release**: GitHub Actions runs formatting, type checking, unit tests, E2E tests and the build on Node.js 20.x and 22.x, then builds the Docker image.
+
+### How to Hotfix
+
+1. Start from `main`: `git flow hotfix start 0.5.1`
+2. Fix the issue, run checks and commit on the hotfix branch
+3. Finish with `git flow hotfix finish -m "Hotfix 0.5.1" 0.5.1` (merges into `main` and `develop`, creates the tag) and push `main`, `develop` and tags
 
 ### CI/CD Flow
 
-- On every push and pull request to `main`/`master`, GitHub Actions:
+- On every push and pull request to `main`/`master`/`develop`, GitHub Actions:
   1. Runs `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node.js 20.x and 22.x, plus a frontend E2E job with Playwright Chromium (`npm run test:e2e`) on Node.js 22.x
   2. Builds the Docker image (`docker build -t roadmap-mcp:ci .`) after the unit and E2E jobs pass
 - Nothing is published to npm; users run the container (`docker compose up -d --build`).
@@ -325,4 +365,8 @@ npm run format:check   # Verify formatting
 
 # Docker
 docker compose up -d --build   # Run the app on port 7860
+
+# Git flow
+git flow feature start <name>    # Start work from develop
+git flow feature finish <name>   # Merge back into develop
 ```
