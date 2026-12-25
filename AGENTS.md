@@ -232,9 +232,10 @@ Before committing, ensure:
 
 1. `npm run typecheck` passes
 2. `npm run test:unit` passes
-3. `npm run format:check` passes
-4. Code follows existing patterns in the codebase
-5. Commit message follows Conventional Commits format (in English)
+3. `npm run test:e2e` passes for frontend changes (requires Chromium; see Build & Test Commands)
+4. `npm run format:check` passes
+5. Code follows existing patterns in the codebase
+6. Commit message follows Conventional Commits format (in English)
 
 ## Release Workflow
 
@@ -265,6 +266,7 @@ Before releasing a new version, ensure:
    npm run format:check
    npm run typecheck
    npm run test:unit
+   npm run test:e2e
    ```
 
 3. **Build verification**

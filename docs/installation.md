@@ -226,10 +226,14 @@ npm run dev:web        # Vite dev server for the web app (port 7861)
 npm run dev:server     # server for development (port 7863)
 npm run dev:full       # build, then start both dev servers
 npm run typecheck      # TypeScript check
-npm run test:unit      # unit tests
+npm run test:unit      # unit tests (Vitest)
+npx playwright install chromium  # install the Playwright browser once (or use system Chromium)
+npm run test:e2e       # frontend E2E tests (builds and starts an isolated server on port 7870)
+npm run test:e2e:ui    # frontend E2E tests in Playwright UI mode
 ```
 
 The Vite dev server proxies `/api` to `http://localhost:7863`, so the frontend runs on 7861 against the dev backend on 7863 while the regular default stays 7860.
+Playwright tests use `playwright.config.ts`; `tests/e2e/server.mjs` serves the built app on port 7870 with a temporary `HOME` storage. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to override the Chromium path.
 
 ## Troubleshooting
 
