@@ -5,9 +5,9 @@ import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
 import { writeJsonFile } from '../../src/utils/file-helpers.js';
-import { createProjectTool } from '../../src/tools/project-tools.js';
-import { createTaskTool } from '../../src/tools/task-tools.js';
-import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, updateGraphNodeTool } from '../../src/tools/graph-tools.js';
+import { createProjectTool } from '../../src/mcp/tools/project-tools.js';
+import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, updateGraphNodeTool } from '../../src/mcp/tools/graph-tools.js';
 
 describe('graph project isolation', () => {
   let tempDir: string;

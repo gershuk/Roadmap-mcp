@@ -16,8 +16,8 @@ import {
   removeTaskTool,
   updateGraphEdgeTool,
   updateGraphNodeTool,
-} from '../../src/tools/graph-tools.js';
-import { createTaskTool } from '../../src/tools/task-tools.js';
+} from '../../src/mcp/tools/graph-tools.js';
+import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
 import { writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
 
 class TestableStorage {

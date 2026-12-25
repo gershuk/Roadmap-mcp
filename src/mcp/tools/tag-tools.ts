@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { TagService } from '../services/index.js';
-import { storage } from '../storage/index.js';
+import { TagService } from '../../services/index.js';
+import { storage } from '../../storage/index.js';
 
 const tagService = new TagService(storage);
 

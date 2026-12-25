@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAllPrompts, getPromptByName } from '../../src/prompts/index.js';
+import { getAllPrompts, getPromptByName } from '../../src/mcp/prompts/index.js';
 
 function textOf(name: string, args?: Record<string, string>): string {
   const result = getPromptByName(name, args);

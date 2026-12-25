@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { storage } from '../storage/index.js';
-import type { Project, ProjectSummary, Task, TaskSummary, CreateProjectInput, UpdateProjectInput } from '../models/index.js';
+import { storage } from '../../storage/index.js';
+import type { Project, ProjectSummary, Task, TaskSummary, CreateProjectInput, UpdateProjectInput } from '../../models/index.js';
 
 const ProjectTypeEnum = z.enum(['roadmap', 'skill-tree', 'kanban']);
 const ProjectStatusEnum = z.enum(['active', 'completed', 'archived']);

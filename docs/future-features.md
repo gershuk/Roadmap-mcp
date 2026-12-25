@@ -23,7 +23,7 @@ The entity existed in the data model and in read-only resources, but there was n
 
 1. **Storage**: milestone collection in the project JSON (restore the `milestones` array field), read/write helpers in `src/storage/index.ts`.
 2. **Service**: milestone CRUD in `src/services/` with validation: non-empty title, `YYYY-MM-DD` target date, completing sets `completedAt`.
-3. **Tools**: `list_milestones`, `create_milestone`, `update_milestone`, `delete_milestone` registered in `src/server.ts`.
+3. **Tools**: `list_milestones`, `create_milestone`, `update_milestone`, `delete_milestone` registered in `src/mcp/tool-registry.ts`.
 4. **Resources**: `milestones` and milestone progress back in `roadmap://project/{projectId}` and `roadmap://project/{projectId}/progress`, plus an optional `roadmap://project/{projectId}/milestones` resource template.
 5. **Web workspace**: milestone count on project cards and a milestone timeline or progress indicator; completing a milestone from the UI.
 6. **Prompts and skills**: milestone awareness in `auto-prioritize` and `suggest-tasks`, a milestone timeline in the task-flow and planning-view skills.

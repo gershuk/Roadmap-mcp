@@ -4,9 +4,9 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { createProjectTool, deleteProjectTool, getProjectTool } from '../../src/tools/project-tools.js';
-import { createTaskTool, getTaskTool } from '../../src/tools/task-tools.js';
-import { exportBackupTool, importBackupTool } from '../../src/tools/backup-tools.js';
+import { createProjectTool, deleteProjectTool, getProjectTool } from '../../src/mcp/tools/project-tools.js';
+import { createTaskTool, getTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { exportBackupTool, importBackupTool } from '../../src/mcp/tools/backup-tools.js';
 
 describe('backup tools', () => {
   let tempDir: string;

@@ -4,12 +4,12 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { createProjectTool } from '../../src/tools/project-tools.js';
-import { createTagTool } from '../../src/tools/tag-tools.js';
-import { createTaskTool, updateTaskTool } from '../../src/tools/task-tools.js';
-import { addGraphEdgeTool, addTaskTool, createGraphTool } from '../../src/tools/graph-tools.js';
-import { getAllPrompts, getPromptByName } from '../../src/prompts/index.js';
-import { getAllResourceTemplates, getAllResources, handleResourceRequest } from '../../src/resources/index.js';
+import { createProjectTool } from '../../src/mcp/tools/project-tools.js';
+import { createTagTool } from '../../src/mcp/tools/tag-tools.js';
+import { createTaskTool, updateTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool } from '../../src/mcp/tools/graph-tools.js';
+import { getAllPrompts, getPromptByName } from '../../src/mcp/prompts/index.js';
+import { getAllResourceTemplates, getAllResources, handleResourceRequest } from '../../src/mcp/resources/index.js';
 
 describe('MCP resources and prompts surface', () => {
   let tempDir: string;

@@ -4,11 +4,11 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { createProjectTool } from '../../src/tools/project-tools.js';
-import { createTaskTool } from '../../src/tools/task-tools.js';
-import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, layoutGraphTool } from '../../src/tools/graph-tools.js';
-import { createTaskTemplateTool, deleteTaskTemplateTool } from '../../src/tools/task-template-tools.js';
-import { deleteTemplateTool, saveProjectAsTemplateTool } from '../../src/tools/template-tools.js';
+import { createProjectTool } from '../../src/mcp/tools/project-tools.js';
+import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, layoutGraphTool } from '../../src/mcp/tools/graph-tools.js';
+import { createTaskTemplateTool, deleteTaskTemplateTool } from '../../src/mcp/tools/task-template-tools.js';
+import { deleteTemplateTool, saveProjectAsTemplateTool } from '../../src/mcp/tools/template-tools.js';
 
 describe('graph layout tool and read-only built-in templates', () => {
   let tempDir: string;

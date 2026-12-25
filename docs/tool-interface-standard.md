@@ -4,11 +4,11 @@ This document describes the public MCP tool contract exposed by Roadmap-mcp.
 
 Scope:
 
-- public tools registered in `src/server.ts` (48 tools)
+- public tools registered in `src/mcp/tool-registry.ts` (48 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
-Roadmap-mcp also exposes MCP resources and prompts through `src/server.ts`. Those surfaces are documented in [`mcp-surface.md`](./mcp-surface.md); this document focuses on the public tool surface only.
+Roadmap-mcp also exposes MCP resources and prompts through the MCP server (`src/mcp/mcp-server.ts`). Those surfaces are documented in [`mcp-surface.md`](./mcp-surface.md); this document focuses on the public tool surface only.
 
 ## Invocation Model
 
@@ -16,8 +16,8 @@ The MCP server exposes tools through the standard `list_tools` and `call_tool` r
 
 Relevant implementation:
 
-- tool registration: `src/server.ts`
-- tool definitions: `src/tools/`
+- tool registry: `src/mcp/tool-registry.ts`
+- tool definitions: `src/mcp/tools/`
 
 At runtime:
 
@@ -159,7 +159,7 @@ The public MCP surface currently exposes 48 tools.
 
 ### Project Tools
 
-Defined in `src/tools/project-tools.ts`.
+Defined in `src/mcp/tools/project-tools.ts`.
 
 | Tool             | Key Input                                                       | Default Output                |
 | ---------------- | --------------------------------------------------------------- | ----------------------------- |
@@ -171,7 +171,7 @@ Defined in `src/tools/project-tools.ts`.
 
 ### Task Tools
 
-Defined in `src/tools/task-tools.ts`.
+Defined in `src/mcp/tools/task-tools.ts`.
 
 | Tool                 | Key Input                                                  | Default Output                                                    |
 | -------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -194,7 +194,7 @@ Notes:
 
 ### Tag Tools
 
-Defined in `src/tools/tag-tools.ts`.
+Defined in `src/mcp/tools/tag-tools.ts`.
 
 | Tool               | Key Input                                    | Default Output                   |
 | ------------------ | -------------------------------------------- | -------------------------------- |
@@ -211,7 +211,7 @@ Notes:
 
 ### Graph Tools
 
-Defined in `src/tools/graph-tools.ts`.
+Defined in `src/mcp/tools/graph-tools.ts`.
 
 | Tool                       | Key Input                                                                     | Default Output                                               |
 | -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -240,7 +240,7 @@ Important behavior:
 
 ### Project Template Tools
 
-Defined in `src/tools/template-tools.ts`.
+Defined in `src/mcp/tools/template-tools.ts`.
 
 | Tool                       | Key Input                                                                                 | Default Output                                         |
 | -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -257,7 +257,7 @@ Notes:
 
 ### Task Template Tools
 
-Defined in `src/tools/task-template-tools.ts`.
+Defined in `src/mcp/tools/task-template-tools.ts`.
 
 | Tool                        | Key Input                                                     | Default Output                                        |
 | --------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- |
@@ -275,7 +275,7 @@ Notes:
 
 ### Backup Tools
 
-Defined in `src/tools/backup-tools.ts`.
+Defined in `src/mcp/tools/backup-tools.ts`.
 
 | Tool            | Key Input                      | Default Output                                                      |
 | --------------- | ------------------------------ | ------------------------------------------------------------------- |
@@ -289,7 +289,7 @@ Notes:
 
 ### Workspace Tools
 
-Defined in `src/tools/workspace-tools.ts`.
+Defined in `src/mcp/tools/workspace-tools.ts`.
 
 | Tool              | Key Input                                           | Default Output                                              |
 | ----------------- | --------------------------------------------------- | ----------------------------------------------------------- |
@@ -306,7 +306,7 @@ Notes:
 
 ### Web Workspace Tools
 
-Defined in `src/tools/web-tools.ts`.
+Defined in `src/mcp/tools/web-tools.ts`.
 
 | Tool                  | Key Input | Default Output     |
 | --------------------- | --------- | ------------------ |
@@ -325,8 +325,8 @@ Use these tools when a human or agent wants to inspect the local workspace visua
 
 ## Canonical References
 
-- public registration: `src/server.ts`
-- tool exports: `src/tools/index.ts`
+- public registration: `src/mcp/tool-registry.ts` (`allTools`)
+- tool exports: `src/mcp/tools/index.ts`
 - MCP resources, resource templates and prompts: `docs/mcp-surface.md`
 - data model: `src/models/` (re-exported from `src/models/index.ts`)
 - architecture overview: `docs/architecture.md`

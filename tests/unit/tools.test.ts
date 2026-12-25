@@ -11,7 +11,7 @@ import {
   getProjectTool,
   updateProjectTool,
   deleteProjectTool,
-} from '../../src/tools/project-tools.js';
+} from '../../src/mcp/tools/project-tools.js';
 import {
   createTaskTool,
   listTasksTool,
@@ -19,8 +19,8 @@ import {
   updateTaskTool,
   deleteTaskTool,
   batchUpdateTasksTool,
-} from '../../src/tools/task-tools.js';
-import { createTagTool, listTagsTool, updateTagTool, deleteTagTool, getTasksByTagTool } from '../../src/tools/tag-tools.js';
+} from '../../src/mcp/tools/task-tools.js';
+import { createTagTool, listTagsTool, updateTagTool, deleteTagTool, getTasksByTagTool } from '../../src/mcp/tools/tag-tools.js';
 import {
   addGraphEdgeTool,
   addTaskTool,
@@ -31,7 +31,7 @@ import {
   removeEdgeTool,
   removeTaskTool,
   updateGraphEdgeTool,
-} from '../../src/tools/graph-tools.js';
+} from '../../src/mcp/tools/graph-tools.js';
 
 class TestableStorage {
   private storageDir: string;

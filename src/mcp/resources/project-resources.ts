@@ -1,6 +1,6 @@
 import type { Resource, ResourceTemplate, TextResourceContents } from '@modelcontextprotocol/sdk/types.js';
-import { ProjectTemplateService, TaskTemplateService } from '../services/index.js';
-import { storage } from '../storage/index.js';
+import { ProjectTemplateService, TaskTemplateService } from '../../services/index.js';
+import { storage } from '../../storage/index.js';
 import {
   buildListedResource,
   getListSpecs,

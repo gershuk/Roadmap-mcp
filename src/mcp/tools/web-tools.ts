@@ -1,4 +1,4 @@
-import { createServer } from '../web/server.js';
+import { createServer } from '../../web/server.js';
 import open from 'open';
 import type { Server } from 'http';
 

@@ -5,7 +5,7 @@ vi.mock('open', () => ({
   default: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { closeWebInterfaceTool, openWebInterfaceTool } from '../../src/tools/web-tools.js';
+import { closeWebInterfaceTool, openWebInterfaceTool } from '../../src/mcp/tools/web-tools.js';
 
 function portFromUrl(url: string): number {
   return Number(new URL(url).port);

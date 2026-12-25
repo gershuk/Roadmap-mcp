@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { TaskService, TaskTemplateService } from '../services/index.js';
-import { storage } from '../storage/index.js';
-import { normalizeTaskTemplateName } from '../storage/task-templates.js';
-import type { Task, TaskSummary } from '../models/index.js';
+import { TaskService, TaskTemplateService } from '../../services/index.js';
+import { storage } from '../../storage/index.js';
+import { normalizeTaskTemplateName } from '../../storage/task-templates.js';
+import type { Task, TaskSummary } from '../../models/index.js';
 
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
 

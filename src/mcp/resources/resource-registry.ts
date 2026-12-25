@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { Resource, ResourceTemplate } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpSurfaceDirs } from '../utils/path-helpers.js';
+import { resolveBuiltinMcpSurfaceDirs } from '../../utils/path-helpers.js';
 
 /**
  * Resource definitions live in JSON files in the built-in MCP surface directory (mcp/surface/resources)

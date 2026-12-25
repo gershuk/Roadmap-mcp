@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ProjectTemplateService } from '../services/project-template-service.js';
+import { ProjectTemplateService } from '../../services/project-template-service.js';
 
 export const listTemplatesTool = {
   name: 'list_templates',

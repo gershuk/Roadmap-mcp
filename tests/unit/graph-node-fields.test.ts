@@ -4,7 +4,14 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { addTaskTool, createGraphTool, createTaskTool, createTagTool, updateGraphNodeTool, updateTaskTool } from '../../src/tools/index.js';
+import {
+  addTaskTool,
+  createGraphTool,
+  createTaskTool,
+  createTagTool,
+  updateGraphNodeTool,
+  updateTaskTool,
+} from '../../src/mcp/tools/index.js';
 
 describe('graph node fields through MCP tools', () => {
   let tempDir: string;

@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import { z } from 'zod';
 
-import { storage } from '../storage/index.js';
+import { storage } from '../../storage/index.js';
 
 export const PROJECT_MARKER_FILE = '.roadmap-mcp.json';
 

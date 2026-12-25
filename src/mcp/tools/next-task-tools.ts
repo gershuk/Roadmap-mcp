@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { storage } from '../storage/index.js';
-import type { ProjectData, Task } from '../models/index.js';
+import { storage } from '../../storage/index.js';
+import type { ProjectData, Task } from '../../models/index.js';
 
 const PRIORITY_ORDER: Record<Task['priority'], number> = {
   critical: 0,

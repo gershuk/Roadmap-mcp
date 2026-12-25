@@ -40,7 +40,7 @@ Roadmap-mcp is not:
 - one shared state: the MCP server and the web server read and write the same storage directory
 - tasks are files: each task description is a markdown file with a fixed section template
 - dependencies live in planning graphs: an edge inside one graph of one project, never a task field, never across projects
-- documented public surface: MCP tools, resources and prompts registered in `src/server.ts`, plus the local web workspace
+- documented public surface: MCP tools, resources and prompts registered in `src/mcp/mcp-server.ts`, plus the local web workspace
 
 ## Main Docs
 
@@ -92,7 +92,7 @@ Per-client configuration examples live in `docs/installation.md`.
 
 Three public surfaces:
 
-- MCP server (`src/server.ts`)
+- MCP server (`src/mcp/mcp-server.ts`)
 - local web workspace (`src/web/`)
 - skill pack in the repository (`skills/`)
 
@@ -113,16 +113,16 @@ Important boundary:
 
 ### MCP Server
 
-- entry point: `src/server.ts`; process entry: `src/index.ts`
-- tool exports: `src/tools/index.ts`
-- resources: `src/resources/` (definitions in `mcp/surface/resources/*.json`, payload builders in `src/resources/project-resources.ts`)
-- prompts: `src/prompts/prompt-loader.ts` (JSON prompt templates in `mcp/surface/prompts/*.json`, discovered at runtime)
+- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `start()`, `stop()`) and `src/mcp/tool-registry.ts` (`allTools`); process entry: `src/index.ts`
+- tool definitions and exports: `src/mcp/tools/`
+- resources: `src/mcp/resources/` (definitions in `mcp/surface/resources/*.json`, payload builders in `src/mcp/resources/project-resources.ts`)
+- prompts: `src/mcp/prompts/prompt-loader.ts` (JSON prompt templates in `mcp/surface/prompts/*.json`, discovered at runtime)
 
 The server registers the `tools`, `resources` and `prompts` capabilities, normalizes tool input schemas into JSON schema, serializes tool results as pretty-printed JSON text, and reports thrown errors as `isError: true`. On startup it migrates legacy inline task descriptions into markdown task files.
 
 ### Tool Layer
 
-Public tool implementations live under `src/tools/`:
+Public tool implementations live under `src/mcp/tools/`:
 
 | Module | Tools |
 | --- | --- |
@@ -240,7 +240,7 @@ Plain text without `##` headings is wrapped into a file with a `Goal` section. T
 
 ## Public MCP Tool Surface
 
-The public tool surface is the set of tools registered in `src/server.ts`.
+The public tool surface is the set of tools in `allTools` in `src/mcp/tool-registry.ts`.
 
 ### Project Tools
 
@@ -405,7 +405,7 @@ When invoking the MCP surface:
 - discover entities with list tools first
 - reuse returned IDs instead of inventing them
 - prefer compact responses until raw detail is necessary
-- treat only the tools, resources and prompts registered in `src/server.ts` as the public MCP surface
+- treat only the tools, resources and prompts registered in `src/mcp/mcp-server.ts` as the public MCP surface
 
 ## License
 

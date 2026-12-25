@@ -11,9 +11,9 @@ import {
   normalizeTaskTemplateName,
   saveUserTaskTemplate,
 } from '../../src/storage/task-templates.js';
-import { applyTemplateTool, deleteTemplateTool, listTemplatesTool, saveProjectAsTemplateTool } from '../../src/tools/template-tools.js';
-import { createTaskTool } from '../../src/tools/task-tools.js';
-import { saveTaskAsTemplateTool } from '../../src/tools/task-template-tools.js';
+import { applyTemplateTool, deleteTemplateTool, listTemplatesTool, saveProjectAsTemplateTool } from '../../src/mcp/tools/template-tools.js';
+import { createTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { saveTaskAsTemplateTool } from '../../src/mcp/tools/task-template-tools.js';
 
 describe('task templates', () => {
   let tempDir: string;

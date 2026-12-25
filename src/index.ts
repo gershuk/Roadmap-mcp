@@ -1,4 +1,4 @@
-import { startServer } from './server.js';
+import { McpServer } from './mcp/mcp-server.js';
 
 async function main() {
   process.on('SIGINT', () => {
@@ -22,7 +22,7 @@ async function main() {
   });
 
   try {
-    await startServer();
+    await new McpServer().start();
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);

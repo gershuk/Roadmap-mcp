@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAllResourceTemplates } from '../../src/resources/index.js';
+import { getAllResourceTemplates } from '../../src/mcp/resources/index.js';
 import {
   buildListedResource,
   getListSpecs,
@@ -8,7 +8,7 @@ import {
   getResourceTemplates,
   getStaticResources,
   resolveResourceRequest,
-} from '../../src/resources/resource-registry.js';
+} from '../../src/mcp/resources/resource-registry.js';
 
 describe('Resource definitions', () => {
   it('loads the static resources and resource templates from the resource files', () => {

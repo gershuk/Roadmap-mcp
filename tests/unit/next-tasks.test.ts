@@ -4,10 +4,10 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import { createProjectTool } from '../../src/tools/project-tools.js';
-import { createTaskTool, listTasksTool, updateTaskTool } from '../../src/tools/task-tools.js';
-import { getNextTasksTool } from '../../src/tools/next-task-tools.js';
-import { addGraphEdgeTool, addTaskTool, createGraphTool } from '../../src/tools/graph-tools.js';
+import { createProjectTool } from '../../src/mcp/tools/project-tools.js';
+import { createTaskTool, listTasksTool, updateTaskTool } from '../../src/mcp/tools/task-tools.js';
+import { getNextTasksTool } from '../../src/mcp/tools/next-task-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool } from '../../src/mcp/tools/graph-tools.js';
 
 describe('task readiness and next task recommendations', () => {
   let tempDir: string;

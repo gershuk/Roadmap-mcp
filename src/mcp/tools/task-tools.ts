@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { TaskService } from '../services/index.js';
-import { storage } from '../storage/index.js';
-import type { ProjectData, Task, TaskSummary } from '../models/index.js';
+import { TaskService } from '../../services/index.js';
+import { storage } from '../../storage/index.js';
+import type { ProjectData, Task, TaskSummary } from '../../models/index.js';
 
 const TaskStatusEnum = z.enum(['todo', 'in-progress', 'review', 'done']);
 const TaskPriorityEnum = z.enum(['low', 'medium', 'high', 'critical']);
