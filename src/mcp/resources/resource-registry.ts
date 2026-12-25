@@ -4,10 +4,10 @@ import * as path from 'path';
 import type { Resource, ResourceTemplate } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { resolveBuiltinMcpSurfaceDirs } from '../../utils/path-helpers.js';
+import { resolveBuiltinMcpDefaultDirs } from '../../utils/path-helpers.js';
 
 /**
- * Resource definitions live in JSON files in the built-in MCP surface directory (src/mcp/surface/resources)
+ * Resource definitions live in JSON files in the built-in MCP defaults directory (src/mcp/defaults/resources)
  * and are discovered at runtime, so a new resource definition is a new file without code changes.
  * Only the resource payload builders stay in code.
  */
@@ -82,7 +82,7 @@ const resourceFileSchema = z
 let cache: ResourceRegistry | null = null;
 
 function resolveResourceDirs(): string[] {
-  return resolveBuiltinMcpSurfaceDirs().map((directory) => path.join(directory, RESOURCES_SUBDIR));
+  return resolveBuiltinMcpDefaultDirs().map((directory) => path.join(directory, RESOURCES_SUBDIR));
 }
 
 function escapeRegExp(value: string): string {
@@ -151,7 +151,7 @@ function loadRegistry(): ResourceRegistry {
     for (const fileName of fileNames) {
       const definition = parseResourceFile(path.join(directory, fileName));
 
-      // The first MCP surface directory wins, so the package definitions take precedence
+      // The first defaults directory wins, so the package definitions take precedence
       if (!loaded.has(definition.id)) {
         loaded.set(definition.id, definition);
       }

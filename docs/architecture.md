@@ -26,9 +26,9 @@ Roadmap-mcp/
 │   │   ├── mcp-server.ts              # McpServer: protocol handlers, lifecycle, transports
 │   │   ├── tools/                     # public MCP tool definitions (9 categories, 48 tools)
 │   │   │   └── tool-registry.ts       # allTools (48), input schema conversion, tool execution
-│   │   ├── resources/                 # resource registry and payload builders (definitions live in src/mcp/surface/resources)
-│   │   ├── prompts/                   # MCP prompt loader (prompt JSON templates live in src/mcp/surface/prompts)
-│   │   └── surface/                   # built-in MCP surface definitions: prompts/ and resources/
+│   │   ├── resources/                 # resource registry and payload builders (definitions live in src/mcp/defaults/resources)
+│   │   ├── prompts/                   # MCP prompt loader (prompt JSON templates live in src/mcp/defaults/prompts)
+│   │   └── defaults/                  # built-in MCP prompt and resource definitions: prompts/ and resources/
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
 │   ├── services/                      # domain logic: tasks, tags, graphs, templates, layout
 │   ├── storage/                       # project JSON storage, task markdown files, task templates
@@ -53,8 +53,8 @@ Roadmap-mcp/
 - `src/mcp/tools/tool-registry.ts` holds `allTools` (48 entries), converts input schemas and executes a tool for `tools/call`.
 - Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `toToolDescriptor()` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
 - `tools/call` looks the tool up by name (unknown name throws `Unknown tool: <name>`) and serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
-- `resources/list` is computed per request from the resource definitions in `src/mcp/surface/resources/`: the static resources plus concrete entries for every existing project, graph, project template and task template (rendered from the `list` block of each definition). `resources/templates/list` returns the URI templates declared by those definitions, and `resources/read` matches the URI against them to pick the payload builder in `src/mcp/resources/project-resources.ts`.
-- `prompts/list` and `prompts/get` return the curated workflows loaded from the JSON files in `src/mcp/surface/prompts/` by `src/mcp/prompts/prompt-loader.ts`: the loader discovers the files at runtime, validates them with zod and renders `{{arg}}` placeholders (missing or blank arguments become `[not provided]`).
+- `resources/list` is computed per request from the resource definitions in `src/mcp/defaults/resources/`: the static resources plus concrete entries for every existing project, graph, project template and task template (rendered from the `list` block of each definition). `resources/templates/list` returns the URI templates declared by those definitions, and `resources/read` matches the URI against them to pick the payload builder in `src/mcp/resources/project-resources.ts`.
+- `prompts/list` and `prompts/get` return the curated workflows loaded from the JSON files in `src/mcp/defaults/prompts/` by `src/mcp/prompts/prompt-loader.ts`: the loader discovers the files at runtime, validates them with zod and renders `{{arg}}` placeholders (missing or blank arguments become `[not provided]`).
 - `start()` runs the startup hook (`storage.migrateTaskDescriptions()` by default) before connecting the transport, so legacy inline descriptions become markdown task files. Logs go to stderr to keep the stdio transport clean.
 
 ### Tool layer
@@ -111,8 +111,8 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 
 - Built-in project templates: `templates/project/ai-project.json`, `templates/project/mobile-app.json`, `templates/project/web-app.json`.
 - Built-in task templates: `templates/task/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
-- Built-in prompts: `src/mcp/surface/prompts/<name>.json`, one file per prompt with `name`, `order` (sort position in `prompts/list`), `description`, `resultDescription`, `arguments` and the `template` text.
-- Built-in resource definitions: `src/mcp/surface/resources/<id>.json`, one file per resource with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`: `project`, `graph`, `project-template` or `task-template`; `name` and `description` templates with `{{placeholder}}` values; optional `defaults`).
+- Built-in prompts: `src/mcp/defaults/prompts/<name>.json`, one file per prompt with `name`, `order` (sort position in `prompts/list`), `description`, `resultDescription`, `arguments` and the `template` text.
+- Built-in resource definitions: `src/mcp/defaults/resources/<id>.json`, one file per resource with `id`, `kind` (`static` or `template`), `order`, `uri` or `uriTemplate`, `name`, `mimeType`, `description` and an optional `list` block (`scope`: `project`, `graph`, `project-template` or `task-template`; `name` and `description` templates with `{{placeholder}}` values; optional `defaults`).
 - User templates live in the storage tree and never override built-in names.
 
 ### Skills
@@ -239,7 +239,7 @@ Internal implementation:
 - `npm run build` runs `tsup` (two bundles) and then `vite build`.
 - `tsup` bundles `src/index.ts` into `dist/index.js` and `src/web/server.ts` into `dist/web/server.js` (ESM, `es2022` target, sourcemaps, `#!/usr/bin/env node` banner, `express` kept external in the web bundle).
 - `vite build` builds the React app from `src/web/app` into `dist/web/app`.
-- Published package contents (npm `files`): `dist/`, `templates/`, `src/mcp/surface/`, `README.md`, `LICENSE`, `CHANGELOG.md`; binaries `roadmap-mcp` and `roadmap-mcp-web`.
+- Published package contents (npm `files`): `dist/`, `templates/`, `src/mcp/defaults/`, `README.md`, `LICENSE`, `CHANGELOG.md`; binaries `roadmap-mcp` and `roadmap-mcp-web`.
 - `skills/` are distributed through git only.
 - CI (`.github/workflows/ci.yml`): typecheck, unit tests and build on Node 20.x and 22.x for pushes and pull requests; on a `v*` tag the publish job builds the project and publishes to npm with provenance.
 
@@ -250,8 +250,8 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 ## Extending
 
 - **New tool:** add a module in `src/mcp/tools/`, export it from `src/mcp/tools/index.ts`, add it to `allTools` in `src/mcp/tools/tool-registry.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
-- **New resource:** add a JSON file to `src/mcp/surface/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/mcp/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
-- **New prompt:** add a JSON file to `src/mcp/surface/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
+- **New resource:** add a JSON file to `src/mcp/defaults/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/mcp/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
+- **New prompt:** add a JSON file to `src/mcp/defaults/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 - **New built-in template:** add a JSON file under `templates/project/` or `templates/task/`; built-in names stay reserved.
 
