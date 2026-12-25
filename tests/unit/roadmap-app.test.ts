@@ -1,17 +1,24 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RoadmapApp } from '../../src/app.js';
 import { storage } from '../../src/storage/index.js';
 
 describe('RoadmapApp', () => {
+  const tempDirs: string[] = [];
+
+  afterAll(() => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  });
+
   beforeEach(() => {
     const tempDir = mkdtempSync(join(tmpdir(), 'roadmap-mcp-app-test-'));
+    tempDirs.push(tempDir);
     Object.defineProperty(storage, 'storageDir', { value: join(tempDir, 'projects'), writable: true, configurable: true });
   });
 

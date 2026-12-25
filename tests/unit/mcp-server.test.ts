@@ -1,10 +1,10 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { McpServer } from '../../src/mcp/mcp-server.js';
 import { storage } from '../../src/storage/index.js';
@@ -18,8 +18,15 @@ async function connectClient(server: McpServer): Promise<Client> {
 }
 
 describe('McpServer', () => {
+  const tempDirs: string[] = [];
+
+  afterAll(() => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  });
+
   beforeEach(() => {
     const tempDir = mkdtempSync(join(tmpdir(), 'roadmap-mcp-server-test-'));
+    tempDirs.push(tempDir);
     Object.defineProperty(storage, 'storageDir', { value: join(tempDir, 'projects'), writable: true, configurable: true });
   });
 
