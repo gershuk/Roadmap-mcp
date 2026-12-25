@@ -4,19 +4,19 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import * as path from 'path';
 
-import type { DependencyView, ProjectData } from '../../src/models/index.js';
+import type { Graph, ProjectData } from '../../src/models/index.js';
 import {
-  addDependencyViewEdgeTool,
+  addGraphEdgeTool,
   addTaskTool,
-  batchUpdateDependencyViewNodesTool,
-  createDependencyViewTool,
-  getDependencyViewTool,
-  listDependencyViewsTool,
+  batchUpdateGraphNodesTool,
+  createGraphTool,
+  getGraphTool,
+  listGraphsTool,
   removeEdgeTool,
   removeTaskTool,
-  updateDependencyViewEdgeTool,
-  updateDependencyViewNodeTool,
-} from '../../src/tools/dependency-view-tools.js';
+  updateGraphEdgeTool,
+  updateGraphNodeTool,
+} from '../../src/tools/graph-tools.js';
 import { createTaskTool } from '../../src/tools/task-tools.js';
 import { writeJsonFile, ensureDir } from '../../src/utils/file-helpers.js';
 
@@ -49,12 +49,12 @@ function expectSuccess(result: { success: boolean; data?: unknown; error?: strin
   return result.data;
 }
 
-describe('dependency view tool read model', () => {
+describe('graph tool read model', () => {
   let tempDir: string;
   let testStorage: TestableStorage;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-dependency-view-read-model-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-graph-read-model-'));
     testStorage = new TestableStorage(tempDir);
 
     const { storage } = await import('../../src/storage/index.js');
@@ -87,7 +87,7 @@ describe('dependency view tool read model', () => {
       },
       tasks: [],
       tags: [],
-      dependencyViews: [],
+      graphs: [],
     };
 
     await testStorage.createProjectData(projectData);
@@ -111,19 +111,19 @@ describe('dependency view tool read model', () => {
     const taskA = await createTask(project.project.id, 'Design API');
     const taskB = await createTask(project.project.id, 'Ship UI');
 
-    const view = expectSuccess(
-      await createDependencyViewTool.execute({
+    const graph = expectSuccess(
+      await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Delivery Plan',
         description: 'Tracks delivery order',
         verbose: true,
       })
-    ) as DependencyView;
+    ) as Graph;
 
     expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskA.id,
         x: 120,
         y: 240,
@@ -134,25 +134,25 @@ describe('dependency view tool read model', () => {
     expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskB.id,
       })
     );
 
     expectSuccess(
-      await addDependencyViewEdgeTool.execute({
+      await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
         verbose: true,
       })
     );
 
-    const agentView = expectSuccess(
-      await getDependencyViewTool.execute({
+    const agentGraph = expectSuccess(
+      await getGraphTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
       })
     ) as {
       id: string;
@@ -181,8 +181,8 @@ describe('dependency view tool read model', () => {
       }>;
     };
 
-    expect(agentView).toMatchObject({
-      id: view.id,
+    expect(agentGraph).toMatchObject({
+      id: graph.id,
       projectId: project.project.id,
       name: 'Delivery Plan',
       description: 'Tracks delivery order',
@@ -190,7 +190,7 @@ describe('dependency view tool read model', () => {
       nodeCount: 2,
       edgeCount: 1,
     });
-    expect(agentView.nodes).toEqual([
+    expect(agentGraph.nodes).toEqual([
       {
         taskId: taskA.id,
         task: {
@@ -216,37 +216,37 @@ describe('dependency view tool read model', () => {
         },
       },
     ]);
-    expect(agentView.nodes[0]).not.toHaveProperty('x');
-    expect(agentView.nodes[0]).not.toHaveProperty('y');
-    expect(agentView.nodes[0]).not.toHaveProperty('collapsed');
-    expect(agentView.nodes[0]).not.toHaveProperty('note');
-    expect(agentView.edges).toEqual([
+    expect(agentGraph.nodes[0]).not.toHaveProperty('x');
+    expect(agentGraph.nodes[0]).not.toHaveProperty('y');
+    expect(agentGraph.nodes[0]).not.toHaveProperty('collapsed');
+    expect(agentGraph.nodes[0]).not.toHaveProperty('note');
+    expect(agentGraph.edges).toEqual([
       {
         id: expect.any(String),
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
       },
     ]);
-    expect(agentView.edges[0]).not.toHaveProperty('kind');
+    expect(agentGraph.edges[0]).not.toHaveProperty('kind');
   });
 
   it('keeps raw node and edge fields when verbose is true', async () => {
     const project = await createTestProject();
     const task = await createTask(project.project.id, 'Design API');
 
-    const view = expectSuccess(
-      await createDependencyViewTool.execute({
+    const graph = expectSuccess(
+      await createGraphTool.execute({
         projectId: project.project.id,
-        name: 'Raw View',
+        name: 'Raw Graph',
         description: '',
         verbose: true,
       })
-    ) as DependencyView;
+    ) as Graph;
 
     expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: task.id,
         x: 120,
         y: 240,
@@ -256,12 +256,12 @@ describe('dependency view tool read model', () => {
     );
 
     const rawView = expectSuccess(
-      await getDependencyViewTool.execute({
+      await getGraphTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         verbose: true,
       })
-    ) as DependencyView;
+    ) as Graph;
 
     expect(rawView.nodes[0]).toMatchObject({
       taskId: task.id,
@@ -272,33 +272,33 @@ describe('dependency view tool read model', () => {
     });
   });
 
-  it('keeps list_dependency_views summary by default and hydrates only when requested', async () => {
+  it('keeps list_graphs summary by default and hydrates only when requested', async () => {
     const project = await createTestProject();
     const task = await createTask(project.project.id, 'Ship UI');
 
-    const view = expectSuccess(
-      await createDependencyViewTool.execute({
+    const graph = expectSuccess(
+      await createGraphTool.execute({
         projectId: project.project.id,
-        name: 'List View',
+        name: 'List Graph',
         description: 'Used for list hydration',
         verbose: true,
       })
-    ) as DependencyView;
+    ) as Graph;
 
     expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: task.id,
         x: 88,
         y: 144,
         collapsed: true,
-        note: 'Not part of hydrated list view',
+        note: 'Not part of hydrated list graph',
       })
     );
 
     const summaryList = expectSuccess(
-      await listDependencyViewsTool.execute({
+      await listGraphsTool.execute({
         projectId: project.project.id,
       })
     ) as Array<{
@@ -309,9 +309,9 @@ describe('dependency view tool read model', () => {
 
     expect(summaryList).toEqual([
       {
-        id: view.id,
+        id: graph.id,
         projectId: project.project.id,
-        name: 'List View',
+        name: 'List Graph',
         description: 'Used for list hydration',
         dimension: null,
         revision: 2,
@@ -321,7 +321,7 @@ describe('dependency view tool read model', () => {
     ]);
 
     const hydratedList = expectSuccess(
-      await listDependencyViewsTool.execute({
+      await listGraphsTool.execute({
         projectId: project.project.id,
         includeTasks: true,
       })
@@ -356,18 +356,18 @@ describe('dependency view tool read model', () => {
     expect(hydratedList[0].edges).toEqual([]);
 
     const rawList = expectSuccess(
-      await listDependencyViewsTool.execute({
+      await listGraphsTool.execute({
         projectId: project.project.id,
         verbose: true,
       })
-    ) as DependencyView[];
+    ) as Graph[];
 
     expect(rawList[0].nodes[0]).toMatchObject({
       taskId: task.id,
       x: 88,
       y: 144,
       collapsed: true,
-      note: 'Not part of hydrated list view',
+      note: 'Not part of hydrated list graph',
     });
   });
 
@@ -376,19 +376,19 @@ describe('dependency view tool read model', () => {
     const taskA = await createTask(project.project.id, 'Task A');
     const taskB = await createTask(project.project.id, 'Task B');
 
-    const view = expectSuccess(
-      await createDependencyViewTool.execute({
+    const graph = expectSuccess(
+      await createGraphTool.execute({
         projectId: project.project.id,
-        name: 'Mutation View',
+        name: 'Mutation Graph',
         description: '',
         verbose: true,
       })
-    ) as DependencyView;
+    ) as Graph;
 
     const addNodeResult = expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskA.id,
       })
     ) as {
@@ -399,9 +399,9 @@ describe('dependency view tool read model', () => {
     expect(addNodeResult.changes.addedNodeIds).toEqual([taskA.id]);
 
     const batchNodeResult = expectSuccess(
-      await batchUpdateDependencyViewNodesTool.execute({
+      await batchUpdateGraphNodesTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         nodes: [{ taskId: taskA.id, x: 32, y: 64 }],
       })
     ) as {
@@ -412,15 +412,15 @@ describe('dependency view tool read model', () => {
     expectSuccess(
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskB.id,
       })
     );
 
     const addEdgeResult = expectSuccess(
-      await addDependencyViewEdgeTool.execute({
+      await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
       })
@@ -431,9 +431,9 @@ describe('dependency view tool read model', () => {
     const edgeId = addEdgeResult.changes.addedEdgeIds[0];
 
     const updateNodeResult = expectSuccess(
-      await updateDependencyViewNodeTool.execute({
+      await updateGraphNodeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskA.id,
         note: 'Updated note',
       })
@@ -443,9 +443,9 @@ describe('dependency view tool read model', () => {
     expect(updateNodeResult.changes.updatedNodeIds).toEqual([taskA.id]);
 
     const updateEdgeResult = expectSuccess(
-      await updateDependencyViewEdgeTool.execute({
+      await updateGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         edgeId,
         fromTaskId: taskB.id,
         toTaskId: taskA.id,
@@ -458,7 +458,7 @@ describe('dependency view tool read model', () => {
     const removeEdgeResult = expectSuccess(
       await removeEdgeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         edgeId,
       })
     ) as {
@@ -469,9 +469,9 @@ describe('dependency view tool read model', () => {
     expect(removeEdgeResult).not.toHaveProperty('edges');
 
     const addSecondEdgeResult = expectSuccess(
-      await addDependencyViewEdgeTool.execute({
+      await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
       })
@@ -482,7 +482,7 @@ describe('dependency view tool read model', () => {
     const removeNodeResult = expectSuccess(
       await removeTaskTool.execute({
         projectId: project.project.id,
-        viewId: view.id,
+        graphId: graph.id,
         taskId: taskA.id,
       })
     ) as {

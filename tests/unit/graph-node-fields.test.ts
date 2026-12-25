@@ -4,14 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { storage } from '../../src/storage/index.js';
-import {
-  addTaskTool,
-  createDependencyViewTool,
-  createTaskTool,
-  createTagTool,
-  updateDependencyViewNodeTool,
-  updateTaskTool,
-} from '../../src/tools/index.js';
+import { addTaskTool, createGraphTool, createTaskTool, createTagTool, updateGraphNodeTool, updateTaskTool } from '../../src/tools/index.js';
 
 describe('graph node fields through MCP tools', () => {
   let tempDir: string;
@@ -57,17 +50,17 @@ describe('graph node fields through MCP tools', () => {
     if (!tagResult.success) return;
     const tagId = (tagResult.data as { id: string }).id;
 
-    const viewResult = await createDependencyViewTool.execute({ projectId, name: 'Main graph' });
-    expect(viewResult.success).toBe(true);
-    if (!viewResult.success) return;
-    const viewId = (viewResult.data as { id: string }).id;
+    const graphResult = await createGraphTool.execute({ projectId, name: 'Main graph' });
+    expect(graphResult.success).toBe(true);
+    if (!graphResult.success) return;
+    const graphId = (graphResult.data as { id: string }).id;
 
-    const addResult = await addTaskTool.execute({ projectId, viewId, taskId });
+    const addResult = await addTaskTool.execute({ projectId, graphId, taskId });
     expect(addResult.success).toBe(true);
 
-    const nodeResult = await updateDependencyViewNodeTool.execute({
+    const nodeResult = await updateGraphNodeTool.execute({
       projectId,
-      viewId,
+      graphId,
       taskId,
       priority: 'high',
       tags: [tagId],

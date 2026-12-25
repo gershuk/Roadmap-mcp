@@ -4,7 +4,7 @@ import { useProjectEvents } from './utils/realtime.js';
 import TagBadge from './components/TagBadge.js';
 import TagFilter from './components/TagFilter.js';
 import TagSelector from './components/TagSelector.js';
-import DependencyViewsPanel from './components/DependencyViewsPanel.js';
+import GraphsPanel from './components/GraphsPanel.js';
 import SelectMenu, { type SelectMenuItem } from './components/SelectMenu.js';
 import TagManagerModal from './components/modals/TagManagerModal.js';
 
@@ -20,7 +20,7 @@ interface Project {
 interface ProjectSummary {
   project: Project;
   taskCount: number;
-  dependencyViewCount?: number;
+  graphCount?: number;
 }
 
 interface GraphSummary {
@@ -90,7 +90,7 @@ type CardMode = 'compact' | 'detailed';
 type StatusFilter = 'all' | 'active' | 'completed';
 type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done';
 type TaskPriority = 'critical' | 'high' | 'medium' | 'low';
-type WorkspaceMode = 'kanban' | 'dependency';
+type WorkspaceMode = 'kanban' | 'graph';
 
 interface CreateTaskInput {
   projectId: string;
@@ -167,7 +167,7 @@ const App: React.FC = () => {
   const [cardMode, setCardMode] = useState<CardMode>('compact');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('kanban');
-  const [graphViews, setGraphViews] = useState<GraphSummary[]>([]);
+  const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [graphPickerTaskId, setGraphPickerTaskId] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -231,7 +231,7 @@ const App: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const tasksRequestIdRef = useRef(0);
   const tagsRequestIdRef = useRef(0);
-  const graphViewsRequestIdRef = useRef(0);
+  const graphsRequestIdRef = useRef(0);
 
   const resetNewTaskForm = () => {
     setNewTaskForm({
@@ -277,7 +277,7 @@ const App: React.FC = () => {
     setEditingTask(null);
   }, [selectedProject]);
 
-  // Persist view preferences when they change (debounced)
+  // Persist graph preferences when they change (debounced)
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setItem(STORAGE_KEYS.VIEW_PREFERENCES, { cardMode, workspaceMode });
@@ -308,15 +308,15 @@ const App: React.FC = () => {
   const wasDesktopRef = useRef(isDesktop);
 
   const isGraphListCollapsedEffective = isGraphListCollapsed;
-  const showGraphsToggle = workspaceMode === 'dependency' && Boolean(selectedProject) && isGraphListCollapsedEffective;
+  const showGraphsToggle = workspaceMode === 'graph' && Boolean(selectedProject) && isGraphListCollapsedEffective;
   const overlayToggleCount = (isSidebarCollapsed ? 1 : 0) + (showGraphsToggle ? 1 : 0);
 
-  // When the workspace switches from desktop to a narrow layout, bring the graph canvas into view
+  // When the workspace switches from desktop to a narrow layout, bring the graph canvas into graph
   useEffect(() => {
     const wasDesktop = wasDesktopRef.current;
     wasDesktopRef.current = isDesktop;
 
-    if (!wasDesktop || isDesktop || workspaceMode !== 'dependency' || !selectedProject) {
+    if (!wasDesktop || isDesktop || workspaceMode !== 'graph' || !selectedProject) {
       return;
     }
 
@@ -344,7 +344,7 @@ const App: React.FC = () => {
     if (selectedProject) {
       params.append('projectId', selectedProject);
     }
-    if (workspaceMode === 'dependency' || statusFilter === 'all' || statusFilter === 'completed') {
+    if (workspaceMode === 'graph' || statusFilter === 'all' || statusFilter === 'completed') {
       params.append('includeCompleted', 'true');
     }
     const queryString = params.toString();
@@ -443,35 +443,35 @@ const App: React.FC = () => {
     }));
   }, [selectedProject, tags, tasks]);
 
-  const loadGraphViews = useCallback(async () => {
+  const loadGraphs = useCallback(async () => {
     if (!selectedProject) {
-      graphViewsRequestIdRef.current += 1;
-      setGraphViews([]);
+      graphsRequestIdRef.current += 1;
+      setGraphs([]);
       setGraphPickerTaskId(null);
       return;
     }
 
-    graphViewsRequestIdRef.current += 1;
-    const requestId = graphViewsRequestIdRef.current;
+    graphsRequestIdRef.current += 1;
+    const requestId = graphsRequestIdRef.current;
 
     try {
-      const res = await fetch(`/api/projects/${selectedProject}/dependency-views`);
+      const res = await fetch(`/api/projects/${selectedProject}/graphs`);
       const payload = (await res.json()) as { success: boolean; data: GraphSummary[] };
-      if (requestId !== graphViewsRequestIdRef.current) {
+      if (requestId !== graphsRequestIdRef.current) {
         return;
       }
 
       if (payload.success) {
-        setGraphViews(payload.data);
+        setGraphs(payload.data);
       }
     } catch (error) {
-      console.error('Failed to load dependency views', error);
+      console.error('Failed to load graphs', error);
     }
   }, [selectedProject]);
 
   useEffect(() => {
-    void loadGraphViews();
-  }, [loadGraphViews]);
+    void loadGraphs();
+  }, [loadGraphs]);
 
   const [graphRefreshTick, setGraphRefreshTick] = useState(0);
 
@@ -479,9 +479,9 @@ const App: React.FC = () => {
     void loadProjects();
     void loadTasks();
     void loadTags();
-    void loadGraphViews();
+    void loadGraphs();
     setGraphRefreshTick((tick) => tick + 1);
-  }, [loadProjects, loadTasks, loadTags, loadGraphViews]);
+  }, [loadProjects, loadTasks, loadTags, loadGraphs]);
 
   const realtimeStatus = useProjectEvents(selectedProject, refreshProjectData);
 
@@ -533,7 +533,7 @@ const App: React.FC = () => {
 
   const handleAddTaskToGraph = async (taskId: string, projectId: string, graphId: string): Promise<void> => {
     try {
-      const response = await fetch(`/api/projects/${projectId}/dependency-views/${graphId}/nodes`, {
+      const response = await fetch(`/api/projects/${projectId}/graphs/${graphId}/nodes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId }),
@@ -545,10 +545,10 @@ const App: React.FC = () => {
 
       setGraphPickerTaskId(null);
       if (selectedProject === projectId) {
-        const viewsResponse = await fetch(`/api/projects/${projectId}/dependency-views`);
-        const viewsPayload = await viewsResponse.json();
-        if (viewsPayload.success) {
-          setGraphViews(viewsPayload.data as GraphSummary[]);
+        const graphsResponse = await fetch(`/api/projects/${projectId}/graphs`);
+        const graphsPayload = await graphsResponse.json();
+        if (graphsPayload.success) {
+          setGraphs(graphsPayload.data as GraphSummary[]);
         }
       }
     } catch (error) {
@@ -1317,7 +1317,7 @@ const App: React.FC = () => {
           <div
             className={`relative flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all ${cardMode === 'compact' ? 'scale-90' : ''}`}
           >
-            {selectedProject === project.id && graphViews.length > 0 && (
+            {selectedProject === project.id && graphs.length > 0 && (
               <>
                 <button
                   onClick={(e) => {
@@ -1333,7 +1333,7 @@ const App: React.FC = () => {
                   <div className="absolute right-0 top-9 z-20 w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                     <div className="px-2 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Add To Graph</div>
                     <div className="mt-1 space-y-1">
-                      {graphViews.map((graph) => (
+                      {graphs.map((graph) => (
                         <button
                           key={graph.id}
                           onClick={(e) => {
@@ -1495,10 +1495,10 @@ const App: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setWorkspaceMode('dependency')}
+              onClick={() => setWorkspaceMode('graph')}
               disabled={!selectedProject}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                workspaceMode === 'dependency' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                workspaceMode === 'graph' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               } disabled:cursor-not-allowed disabled:opacity-40`}
             >
               Graph
@@ -1817,12 +1817,12 @@ const App: React.FC = () => {
               </div>
             </div>
           ) : (
-            <DependencyViewsPanel
+            <GraphsPanel
               projectId={selectedProject}
               projectName={projects.find((project) => project.project.id === selectedProject)?.project.name}
               refreshTick={graphRefreshTick}
               visibleTaskIds={visibleTaskIds}
-              onGraphsChange={setGraphViews}
+              onGraphsChange={setGraphs}
               onTaskStatusChange={updateTaskStatus}
               onDeleteTask={deleteTaskById}
               onTaskUpdate={updateTaskFields}

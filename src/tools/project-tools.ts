@@ -8,7 +8,7 @@ const ProjectStatusEnum = z.enum(['active', 'completed', 'archived']);
 function toProjectSummary(
   project: Project,
   taskCount: number,
-  dependencyViewCount: number,
+  graphCount: number,
   tags?: Array<{ id: string; name: string; color: string }>
 ): ProjectSummary {
   return {
@@ -18,7 +18,7 @@ function toProjectSummary(
     status: project.status,
     targetDate: project.targetDate,
     taskCount,
-    dependencyViewCount,
+    graphCount,
     ...(tags ? { tags } : {}),
   };
 }
@@ -102,7 +102,7 @@ export const listProjectsTool = {
             color: tag.color,
           }));
 
-          return toProjectSummary(projectSummary.project, projectSummary.taskCount, projectData?.dependencyViews?.length ?? 0, tags);
+          return toProjectSummary(projectSummary.project, projectSummary.taskCount, projectData?.graphs?.length ?? 0, tags);
         })
       );
 
@@ -122,7 +122,7 @@ export const listProjectsTool = {
 export const getProjectTool = {
   name: 'get_project',
   description:
-    'Get a project by ID with all its data (tasks, tags, dependency views). Tasks are returned as summaries by default; set verbose=true for full task data.',
+    'Get a project by ID with all its data (tasks, tags, graphs). Tasks are returned as summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     verbose: z.boolean().optional(),
@@ -201,7 +201,7 @@ export const updateProjectTool = {
       }
       return {
         success: true,
-        data: verbose ? projectData : toProjectSummary(projectData.project, projectData.tasks.length, projectData.dependencyViews.length),
+        data: verbose ? projectData : toProjectSummary(projectData.project, projectData.tasks.length, projectData.graphs.length),
       };
     } catch (error) {
       return {

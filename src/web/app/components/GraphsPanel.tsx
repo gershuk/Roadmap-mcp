@@ -67,7 +67,7 @@ interface ViewEdge {
   createdAt: string;
 }
 
-interface DependencyView {
+interface Graph {
   id: string;
   projectId: string;
   name: string;
@@ -80,8 +80,8 @@ interface DependencyView {
   edges: ViewEdge[];
 }
 
-interface DependencyViewMutationResponse {
-  view: DependencyView;
+interface GraphMutationResponse {
+  graph: Graph;
 }
 
 interface TaskItem {
@@ -123,7 +123,7 @@ interface LayoutedEdgeData extends Record<string, unknown> {
 
 type DisplayMode = 'compact' | 'detailed';
 
-interface DependencyViewsPanelProps {
+interface GraphsPanelProps {
   projectId: string | null;
   projectName?: string;
   refreshTick: number;
@@ -212,16 +212,16 @@ function applyTemplateHeading(description: string, title: string): string {
   return lines.join('\n');
 }
 
-function normalizeDependencyView(payload: DependencyView | DependencyViewMutationResponse | null | undefined): DependencyView | null {
-  const view = payload && 'view' in payload ? payload.view : payload;
-  if (!view) {
+function normalizeGraph(payload: Graph | GraphMutationResponse | null | undefined): Graph | null {
+  const graph = payload && 'graph' in payload ? payload.graph : payload;
+  if (!graph) {
     return null;
   }
 
   return {
-    ...view,
-    nodes: Array.isArray(view.nodes) ? view.nodes : [],
-    edges: Array.isArray(view.edges) ? view.edges : [],
+    ...graph,
+    nodes: Array.isArray(graph.nodes) ? graph.nodes : [],
+    edges: Array.isArray(graph.edges) ? graph.edges : [],
   };
 }
 
@@ -388,7 +388,7 @@ function hasStoredPosition(node: ViewNode): boolean {
 
 async function computeAutoLayoutPositions(
   nodeIds: string[],
-  viewEdges: ViewEdge[],
+  graphEdges: ViewEdge[],
   config: LayoutConfig,
   direction: LayoutDirection
 ): Promise<Record<string, { x: number; y: number }>> {
@@ -402,7 +402,7 @@ async function computeAutoLayoutPositions(
     width: config.nodeWidth,
     height: config.nodeHeight,
   }));
-  const elkEdges: ElkExtendedEdge[] = viewEdges
+  const elkEdges: ElkExtendedEdge[] = graphEdges
     .filter((edge) => visibleIds.has(edge.fromTaskId) && visibleIds.has(edge.toTaskId))
     .map((edge) => ({
       id: edge.id,
@@ -411,7 +411,7 @@ async function computeAutoLayoutPositions(
     }));
 
   const layoutedGraph = await elk.layout({
-    id: 'dependency-view-root',
+    id: 'graph-root',
     layoutOptions: buildElkLayoutOptions(config, direction),
     children: elkNodes,
     edges: elkEdges,
@@ -971,7 +971,7 @@ function CanvasNodeMeasureSync({
 
 // ─── Main Component
 
-export default function DependencyViewsPanel({
+export default function GraphsPanel({
   projectId,
   projectName,
   refreshTick,
@@ -988,10 +988,10 @@ export default function DependencyViewsPanel({
   onGraphListCollapsedChange,
   leadingOverlayCount = 0,
   canvasOverlay,
-}: DependencyViewsPanelProps) {
+}: GraphsPanelProps) {
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<DependencyView | null>(null);
+  const [currentGraph, setCurrentGraph] = useState<Graph | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Modal state
@@ -1046,7 +1046,7 @@ export default function DependencyViewsPanel({
     description: string;
   } | null>(null);
   const [isUpdatingEdge, setIsUpdatingEdge] = useState(false);
-  const [viewReloadTick, setViewReloadTick] = useState(0);
+  const [graphReloadTick, setGraphReloadTick] = useState(0);
   const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isCanvasFullscreen, setIsCanvasFullscreen] = useState(false);
@@ -1069,7 +1069,7 @@ export default function DependencyViewsPanel({
   const graphListRequestIdRef = useRef(0);
   const graphViewRequestIdRef = useRef(0);
   const selectedGraphProjectRef = useRef<string | null>(null);
-  const loadedViewKeyRef = useRef<string | null>(null);
+  const loadedGraphKeyRef = useRef<string | null>(null);
   const reactFlowWrapperRef = useRef<HTMLDivElement | null>(null);
   const reactFlowInstanceRef = useRef<ReactFlowInstance<TaskFlowNode, Edge> | null>(null);
   const isCanvasLockedRef = useRef(isCanvasLocked);
@@ -1089,10 +1089,10 @@ export default function DependencyViewsPanel({
   const nodeIdsKey = useMemo(() => nodes.map((node) => node.id).join('|'), [nodes]);
 
   const existingTaskCandidates = useMemo(() => {
-    const nodeIds = new Set((currentView?.nodes ?? []).map((node) => node.taskId));
+    const nodeIds = new Set((currentGraph?.nodes ?? []).map((node) => node.taskId));
     const query = existingTaskQuery.trim().toLowerCase();
     return tasks.filter((task) => !nodeIds.has(task.id)).filter((task) => (query ? task.title.toLowerCase().includes(query) : true));
-  }, [currentView, tasks, existingTaskQuery]);
+  }, [currentGraph, tasks, existingTaskQuery]);
 
   // Load graphs when projectId changes
   useEffect(() => {
@@ -1102,7 +1102,7 @@ export default function DependencyViewsPanel({
       selectedGraphProjectRef.current = null;
       setGraphs([]);
       setSelectedGraphId(null);
-      setCurrentView(null);
+      setCurrentGraph(null);
       setIsLoading(false);
       return;
     }
@@ -1111,7 +1111,7 @@ export default function DependencyViewsPanel({
     const requestId = graphListRequestIdRef.current;
 
     void (async () => {
-      const res = await fetch(`/api/projects/${projectId}/dependency-views`);
+      const res = await fetch(`/api/projects/${projectId}/graphs`);
       const payload = (await res.json()) as { success: boolean; data: Array<GraphSummary & { nodes: ViewNode[] }> };
       if (requestId !== graphListRequestIdRef.current || projectIdRef.current !== projectId) {
         return;
@@ -1121,7 +1121,7 @@ export default function DependencyViewsPanel({
         selectedGraphProjectRef.current = projectId;
         setGraphs([]);
         setSelectedGraphId(null);
-        setCurrentView(null);
+        setCurrentGraph(null);
         return;
       }
 
@@ -1217,7 +1217,7 @@ export default function DependencyViewsPanel({
     };
   }, [projectId]);
 
-  // On narrow screens the canvas sits below the panels, so bring it into view when a graph is picked
+  // On narrow screens the canvas sits below the panels, so bring it into graph when a graph is picked
   useEffect(() => {
     if (!selectedGraphId) {
       return;
@@ -1233,33 +1233,33 @@ export default function DependencyViewsPanel({
   }, [selectedGraphId]);
 
   const syncGraphSummary = useCallback(
-    (view: DependencyView | null) => {
-      if (!view) {
+    (graph: Graph | null) => {
+      if (!graph) {
         return;
       }
 
       setGraphs((currentGraphs) => {
         let hasChanges = false;
-        const nextGraphs = currentGraphs.map((graph) => {
-          if (graph.id !== view.id) {
-            return graph;
+        const nextGraphs = currentGraphs.map((summary) => {
+          if (summary.id !== graph.id) {
+            return summary;
           }
 
           const nextGraph = {
-            ...graph,
-            name: view.name,
-            description: view.description,
-            dimension: view.dimension,
-            revision: view.revision,
-            nodeCount: view.nodes.length,
+            ...summary,
+            name: graph.name,
+            description: graph.description,
+            dimension: graph.dimension,
+            revision: graph.revision,
+            nodeCount: graph.nodes.length,
           };
 
           if (
-            nextGraph.name !== graph.name ||
-            nextGraph.description !== graph.description ||
-            nextGraph.dimension !== graph.dimension ||
-            nextGraph.revision !== graph.revision ||
-            nextGraph.nodeCount !== graph.nodeCount
+            nextGraph.name !== summary.name ||
+            nextGraph.description !== summary.description ||
+            nextGraph.dimension !== summary.dimension ||
+            nextGraph.revision !== summary.revision ||
+            nextGraph.nodeCount !== summary.nodeCount
           ) {
             hasChanges = true;
           }
@@ -1354,12 +1354,12 @@ export default function DependencyViewsPanel({
     setTemplateModalError('');
   }, [isCanvasLocked]);
 
-  // Load selected view when selectedGraphId changes
+  // Load selected graph when selectedGraphId changes
   useEffect(() => {
     if (!projectId || !selectedGraphId) {
       graphViewRequestIdRef.current += 1;
-      loadedViewKeyRef.current = null;
-      setCurrentView(null);
+      loadedGraphKeyRef.current = null;
+      setCurrentGraph(null);
       setSelectedEdgeId(null);
       setIsLoading(false);
       return;
@@ -1369,8 +1369,8 @@ export default function DependencyViewsPanel({
       return;
     }
 
-    const viewKey = `${projectId}:${selectedGraphId}`;
-    const isRefresh = loadedViewKeyRef.current === viewKey;
+    const graphKey = `${projectId}:${selectedGraphId}`;
+    const isRefresh = loadedGraphKeyRef.current === graphKey;
     graphViewRequestIdRef.current += 1;
     const requestId = graphViewRequestIdRef.current;
     if (!isRefresh) {
@@ -1378,8 +1378,8 @@ export default function DependencyViewsPanel({
     }
 
     void (async () => {
-      const res = await fetch(`/api/projects/${projectId}/dependency-views/${selectedGraphId}`);
-      const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+      const res = await fetch(`/api/projects/${projectId}/graphs/${selectedGraphId}`);
+      const payload = (await res.json()) as { success: boolean; data: Graph | GraphMutationResponse };
       if (
         requestId !== graphViewRequestIdRef.current ||
         projectIdRef.current !== projectId ||
@@ -1389,18 +1389,18 @@ export default function DependencyViewsPanel({
       }
 
       if (payload.success) {
-        loadedViewKeyRef.current = viewKey;
-        setCurrentView(normalizeDependencyView(payload.data));
+        loadedGraphKeyRef.current = graphKey;
+        setCurrentGraph(normalizeGraph(payload.data));
       } else if (!res.ok) {
         graphListRequestIdRef.current += 1;
         setSelectedGraphId(null);
-        setCurrentView(null);
+        setCurrentGraph(null);
       } else {
-        setCurrentView(null);
+        setCurrentGraph(null);
       }
       setIsLoading(false);
     })();
-  }, [projectId, selectedGraphId, refreshTick, viewReloadTick]);
+  }, [projectId, selectedGraphId, refreshTick, graphReloadTick]);
 
   const persistNodePositions = useCallback(async (positions: Record<string, { x: number; y: number }>) => {
     const pid = projectIdRef.current;
@@ -1415,24 +1415,24 @@ export default function DependencyViewsPanel({
 
     positionSavePendingRef.current = true;
     try {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+      const res = await fetch(`/api/projects/${pid}/graphs/${gid}/nodes`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nodes: entries }),
       });
       const payload = (await res.json()) as {
         success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
+        data?: Graph | GraphMutationResponse;
       };
-      const nextView = normalizeDependencyView(payload.data);
-      if (res.ok && payload.success && nextView && projectIdRef.current === pid && selectedGraphIdRef.current === gid) {
-        setCurrentView(nextView);
+      const nextGraph = normalizeGraph(payload.data);
+      if (res.ok && payload.success && nextGraph && projectIdRef.current === pid && selectedGraphIdRef.current === gid) {
+        setCurrentGraph(nextGraph);
       }
     } finally {
       positionSavePendingRef.current = false;
       if (pendingRebuildRef.current) {
         pendingRebuildRef.current = false;
-        setViewReloadTick((tick) => tick + 1);
+        setGraphReloadTick((tick) => tick + 1);
       }
     }
   }, []);
@@ -1454,13 +1454,13 @@ export default function DependencyViewsPanel({
       if (position.x === 0 && position.y === 0) {
         position.y = 1;
       }
-      setCurrentView((view) =>
-        view
+      setCurrentGraph((graph) =>
+        graph
           ? {
-              ...view,
-              nodes: view.nodes.map((item) => (item.taskId === node.id ? { ...item, x: position.x, y: position.y } : item)),
+              ...graph,
+              nodes: graph.nodes.map((item) => (item.taskId === node.id ? { ...item, x: position.x, y: position.y } : item)),
             }
-          : view
+          : graph
       );
       void persistNodePositions({ [node.id]: position });
     },
@@ -1469,13 +1469,15 @@ export default function DependencyViewsPanel({
 
   const handleAutoLayout = useCallback(
     async (direction: LayoutDirection = layoutDirection) => {
-      const view = currentView;
-      if (!view || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
+      const graph = currentGraph;
+      if (!graph || isCanvasLockedRef.current || isAutoLayoutingRef.current) {
         return;
       }
 
       const taskIds = new Set(tasks.map((task) => task.id));
-      const nodeIds = view.nodes.filter((node) => taskIds.has(node.taskId) && visibleTaskIdSet.has(node.taskId)).map((node) => node.taskId);
+      const nodeIds = graph.nodes
+        .filter((node) => taskIds.has(node.taskId) && visibleTaskIdSet.has(node.taskId))
+        .map((node) => node.taskId);
       if (nodeIds.length === 0) {
         return;
       }
@@ -1483,10 +1485,10 @@ export default function DependencyViewsPanel({
       isAutoLayoutingRef.current = true;
       setIsAutoLayouting(true);
       try {
-        const positions = await computeAutoLayoutPositions(nodeIds, view.edges, DISPLAY_MODE_CONFIG[displayMode], direction);
-        setCurrentView({
-          ...view,
-          nodes: view.nodes.map((node) => {
+        const positions = await computeAutoLayoutPositions(nodeIds, graph.edges, DISPLAY_MODE_CONFIG[displayMode], direction);
+        setCurrentGraph({
+          ...graph,
+          nodes: graph.nodes.map((node) => {
             const position = positions[node.taskId];
             return position ? { ...node, x: position.x, y: position.y } : node;
           }),
@@ -1501,7 +1503,7 @@ export default function DependencyViewsPanel({
         setIsAutoLayouting(false);
       }
     },
-    [currentView, displayMode, layoutDirection, persistNodePositions, tasks, visibleTaskIdSet]
+    [currentGraph, displayMode, layoutDirection, persistNodePositions, tasks, visibleTaskIdSet]
   );
 
   const handleLayoutDirectionSelect = useCallback(
@@ -1668,14 +1670,14 @@ export default function DependencyViewsPanel({
       }
 
       const taskId = createPayload.data.id;
-      const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+      const addRes = await fetch(`/api/projects/${pid}/graphs/${gid}/nodes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId }),
       });
       const addPayload = (await addRes.json()) as {
         success: boolean;
-        data: DependencyView | DependencyViewMutationResponse;
+        data: Graph | GraphMutationResponse;
         error?: string;
       };
 
@@ -1684,10 +1686,10 @@ export default function DependencyViewsPanel({
         return;
       }
 
-      let updatedView = normalizeDependencyView(addPayload.data);
+      let updatedGraph = normalizeGraph(addPayload.data);
 
       if (addTaskSuccessorId) {
-        const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+        const edgeRes = await fetch(`/api/projects/${pid}/graphs/${gid}/edges`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1698,15 +1700,15 @@ export default function DependencyViewsPanel({
         });
         const edgePayload = (await edgeRes.json()) as {
           success: boolean;
-          data: DependencyView | DependencyViewMutationResponse;
+          data: Graph | GraphMutationResponse;
         };
         if (edgePayload.success) {
-          updatedView = normalizeDependencyView(edgePayload.data);
+          updatedGraph = normalizeGraph(edgePayload.data);
         }
       }
 
-      if (updatedView) {
-        setCurrentView(updatedView);
+      if (updatedGraph) {
+        setCurrentGraph(updatedGraph);
       }
 
       setIsAddTaskOpen(false);
@@ -1740,27 +1742,27 @@ export default function DependencyViewsPanel({
       setTemplateModalError('');
 
       try {
-        const addRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes`, {
+        const addRes = await fetch(`/api/projects/${pid}/graphs/${gid}/nodes`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ taskId }),
         });
         const addPayload = (await addRes.json()) as {
           success?: boolean;
-          data?: DependencyView | DependencyViewMutationResponse;
+          data?: Graph | GraphMutationResponse;
           error?: string;
         };
-        const addedView = normalizeDependencyView(addPayload.data);
+        const addedView = normalizeGraph(addPayload.data);
 
         if (!addRes.ok || !addPayload.success || !addedView) {
           setTemplateModalError(addPayload.error ?? 'Failed to add the task to the graph');
           return;
         }
 
-        let updatedView: DependencyView | null = addedView;
+        let updatedGraph: Graph | null = addedView;
 
         if (addTaskSuccessorId && addTaskSuccessorId !== taskId) {
-          const edgeRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+          const edgeRes = await fetch(`/api/projects/${pid}/graphs/${gid}/edges`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1771,16 +1773,16 @@ export default function DependencyViewsPanel({
           });
           const edgePayload = (await edgeRes.json()) as {
             success?: boolean;
-            data?: DependencyView | DependencyViewMutationResponse;
+            data?: Graph | GraphMutationResponse;
           };
-          const nextView = normalizeDependencyView(edgePayload.data);
-          if (edgeRes.ok && edgePayload.success && nextView) {
-            updatedView = nextView;
+          const nextGraph = normalizeGraph(edgePayload.data);
+          if (edgeRes.ok && edgePayload.success && nextGraph) {
+            updatedGraph = nextGraph;
           }
         }
 
-        if (updatedView) {
-          setCurrentView(updatedView);
+        if (updatedGraph) {
+          setCurrentGraph(updatedGraph);
         }
 
         resetAddTaskState();
@@ -1847,18 +1849,18 @@ export default function DependencyViewsPanel({
 
     setIsSavingGraphEdit(true);
     try {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${editingGraph.id}`, {
+      const res = await fetch(`/api/projects/${pid}/graphs/${editingGraph.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description: editingGraph.description }),
       });
       const payload = (await res.json()) as {
         success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
+        data?: Graph | GraphMutationResponse;
         error?: string;
       };
-      const nextView = normalizeDependencyView(payload.data);
-      if (!res.ok || !payload.success || !nextView) {
+      const nextGraph = normalizeGraph(payload.data);
+      if (!res.ok || !payload.success || !nextGraph) {
         alert(payload.error ?? 'Failed to update graph');
         return;
       }
@@ -1870,7 +1872,7 @@ export default function DependencyViewsPanel({
         return next;
       });
       if (selectedGraphIdRef.current === editingGraph.id) {
-        setCurrentView(nextView);
+        setCurrentGraph(nextGraph);
       }
       setEditingGraph(null);
     } catch (error) {
@@ -1938,20 +1940,20 @@ export default function DependencyViewsPanel({
 
     setIsUpdatingEdge(true);
     try {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edgeId}`, {
+      const res = await fetch(`/api/projects/${pid}/graphs/${gid}/edges/${edgeId}`, {
         method: 'DELETE',
       });
       const payload = (await res.json()) as {
         success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
+        data?: Graph | GraphMutationResponse;
         error?: string;
       };
-      const nextView = normalizeDependencyView(payload.data);
-      if (!res.ok || !payload.success || !nextView) {
+      const nextGraph = normalizeGraph(payload.data);
+      if (!res.ok || !payload.success || !nextGraph) {
         alert(payload.error ?? 'Failed to delete edge');
         return;
       }
-      setCurrentView(nextView);
+      setCurrentGraph(nextGraph);
       setSelectedEdgeId(null);
     } finally {
       setIsUpdatingEdge(false);
@@ -1963,59 +1965,59 @@ export default function DependencyViewsPanel({
       if (isCanvasLockedRef.current) return;
       const pid = projectIdRef.current;
       const gid = selectedGraphIdRef.current;
-      const view = currentView;
-      if (!pid || !gid || !view) return;
+      const graph = currentGraph;
+      if (!pid || !gid || !graph) return;
 
-      const edge = view.edges.find((item) => item.id === edgeId);
+      const edge = graph.edges.find((item) => item.id === edgeId);
       if (!edge) return;
 
       setIsUpdatingEdge(true);
       try {
-        const updateRes = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edgeId}`, {
+        const updateRes = await fetch(`/api/projects/${pid}/graphs/${gid}/edges/${edgeId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fromTaskId: edge.toTaskId, toTaskId: edge.fromTaskId }),
         });
         const updatePayload = (await updateRes.json()) as {
           success?: boolean;
-          data?: DependencyView | DependencyViewMutationResponse;
+          data?: Graph | GraphMutationResponse;
           error?: string;
         };
-        const nextView = normalizeDependencyView(updatePayload.data);
-        if (!updateRes.ok || !updatePayload.success || !nextView) {
+        const nextGraph = normalizeGraph(updatePayload.data);
+        if (!updateRes.ok || !updatePayload.success || !nextGraph) {
           alert(updatePayload.error ?? 'Failed to reverse edge');
           return;
         }
 
-        setCurrentView(nextView);
+        setCurrentGraph(nextGraph);
         setSelectedEdgeId(null);
       } finally {
         setIsUpdatingEdge(false);
       }
     },
-    [currentView]
+    [currentGraph]
   );
 
   useEffect(() => {
-    syncGraphSummary(currentView);
-  }, [currentView, syncGraphSummary]);
+    syncGraphSummary(currentGraph);
+  }, [currentGraph, syncGraphSummary]);
 
   const handleEdgeEditRequest = useCallback(
     (edgeId: string) => {
-      const viewEdge = currentView?.edges.find((item) => item.id === edgeId);
-      if (!viewEdge) {
+      const graphEdge = currentGraph?.edges.find((item) => item.id === edgeId);
+      if (!graphEdge) {
         return;
       }
 
       const titleByTaskId = new Map(tasks.map((item) => [item.id, item.title]));
       setEdgeDescription({
-        id: viewEdge.id,
-        from: titleByTaskId.get(viewEdge.fromTaskId) ?? viewEdge.fromTaskId,
-        to: titleByTaskId.get(viewEdge.toTaskId) ?? viewEdge.toTaskId,
-        description: viewEdge.description ?? '',
+        id: graphEdge.id,
+        from: titleByTaskId.get(graphEdge.fromTaskId) ?? graphEdge.fromTaskId,
+        to: titleByTaskId.get(graphEdge.toTaskId) ?? graphEdge.toTaskId,
+        description: graphEdge.description ?? '',
       });
     },
-    [currentView, tasks]
+    [currentGraph, tasks]
   );
 
   const handleClearSelection = useCallback(() => {
@@ -2050,21 +2052,21 @@ export default function DependencyViewsPanel({
     setIsDeletingNode(true);
     setDeletePromptError('');
     try {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/nodes/${nodeDeletePrompt.taskId}`, {
+      const res = await fetch(`/api/projects/${pid}/graphs/${gid}/nodes/${nodeDeletePrompt.taskId}`, {
         method: 'DELETE',
       });
       const payload = (await res.json()) as {
         success?: boolean;
-        data?: DependencyView | DependencyViewMutationResponse;
+        data?: Graph | GraphMutationResponse;
         error?: string;
       };
-      const nextView = normalizeDependencyView(payload.data);
-      if (!res.ok || !payload.success || !nextView) {
+      const nextGraph = normalizeGraph(payload.data);
+      if (!res.ok || !payload.success || !nextGraph) {
         setDeletePromptError(payload.error ?? 'Failed to remove node from the graph');
         return;
       }
 
-      setCurrentView(nextView);
+      setCurrentGraph(nextGraph);
       setSelectedNodeId(null);
       setNodeDeletePrompt(null);
       setTaskDeletePrompt({ taskId: nodeDeletePrompt.taskId, title: nodeDeletePrompt.title });
@@ -2096,14 +2098,14 @@ export default function DependencyViewsPanel({
     }
   }, [taskDeletePrompt, onDeleteTask]);
 
-  // Rebuild ReactFlow graph whenever the view or task list changes
+  // Rebuild ReactFlow graph whenever the graph or task list changes
   useEffect(() => {
     if (isDraggingNodeRef.current || positionSavePendingRef.current) {
       pendingRebuildRef.current = true;
       return;
     }
 
-    if (!currentView) {
+    if (!currentGraph) {
       setNodes([]);
       setEdges([]);
       setSelectedEdgeId(null);
@@ -2112,7 +2114,7 @@ export default function DependencyViewsPanel({
 
     const taskMap = new Map(tasks.map((t) => [t.id, t]));
     const layoutConfig = DISPLAY_MODE_CONFIG[displayMode];
-    const visibleViewNodes = currentView.nodes.filter((node) => taskMap.has(node.taskId) && visibleTaskIdSet.has(node.taskId));
+    const visibleViewNodes = currentGraph.nodes.filter((node) => taskMap.has(node.taskId) && visibleTaskIdSet.has(node.taskId));
     const visibleViewNodeIds = new Set(visibleViewNodes.map((node) => node.taskId));
 
     // React Flow resets node measurements (and hides the node) when a rebuilt node loses `measured`,
@@ -2125,7 +2127,7 @@ export default function DependencyViewsPanel({
     const buildNodes = (positions: Map<string, { x: number; y: number }>): TaskFlowNode[] =>
       visibleViewNodes.map((n) => {
         const task = taskMap.get(n.taskId) as TaskItem;
-        const blockingTasks = currentView.edges
+        const blockingTasks = currentGraph.edges
           .filter((edge) => edge.toTaskId === n.taskId)
           .map((edge) => taskMap.get(edge.fromTaskId))
           .filter((upstreamTask): upstreamTask is TaskItem => upstreamTask !== undefined)
@@ -2159,7 +2161,7 @@ export default function DependencyViewsPanel({
         };
       });
 
-    const viewEdges: TaskFlowEdge[] = currentView.edges
+    const graphEdges: TaskFlowEdge[] = currentGraph.edges
       .filter((edge) => visibleViewNodeIds.has(edge.fromTaskId) && visibleViewNodeIds.has(edge.toTaskId))
       .map((edge) => {
         const sourceTaskStatus = taskMap.get(edge.fromTaskId)?.status ?? 'todo';
@@ -2202,14 +2204,14 @@ export default function DependencyViewsPanel({
 
     if (!needsAutoLayout) {
       setNodes(buildNodes(storedPositions));
-      setEdges(viewEdges);
+      setEdges(graphEdges);
       return;
     }
 
     let isCancelled = false;
 
     void (async () => {
-      const computed = await computeAutoLayoutPositions([...visibleViewNodeIds], currentView.edges, layoutConfig, layoutDirection);
+      const computed = await computeAutoLayoutPositions([...visibleViewNodeIds], currentGraph.edges, layoutConfig, layoutDirection);
 
       if (isCancelled) {
         return;
@@ -2221,7 +2223,7 @@ export default function DependencyViewsPanel({
       }
 
       setNodes(buildNodes(positions));
-      setEdges(viewEdges);
+      setEdges(graphEdges);
       setLayoutTick((tick) => tick + 1);
       void persistNodePositions(Object.fromEntries(positions));
     })();
@@ -2230,7 +2232,7 @@ export default function DependencyViewsPanel({
       isCancelled = true;
     };
   }, [
-    currentView,
+    currentGraph,
     tasks,
     tagMap,
     handleAddNext,
@@ -2256,14 +2258,14 @@ export default function DependencyViewsPanel({
   ]);
 
   useEffect(() => {
-    if (!currentView || !selectedEdgeId) {
+    if (!currentGraph || !selectedEdgeId) {
       return;
     }
-    const stillExists = currentView.edges.some((edge) => edge.id === selectedEdgeId);
+    const stillExists = currentGraph.edges.some((edge) => edge.id === selectedEdgeId);
     if (!stillExists) {
       setSelectedEdgeId(null);
     }
-  }, [currentView, selectedEdgeId]);
+  }, [currentGraph, selectedEdgeId]);
 
   // Drag connect between handles
   const handleConnect: OnConnect = useCallback((connection) => {
@@ -2272,14 +2274,14 @@ export default function DependencyViewsPanel({
     const gid = selectedGraphIdRef.current;
     if (!pid || !gid || !connection.source || !connection.target) return;
     void (async () => {
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges`, {
+      const res = await fetch(`/api/projects/${pid}/graphs/${gid}/edges`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: connection.source, toTaskId: connection.target }),
       });
-      const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+      const payload = (await res.json()) as { success: boolean; data: Graph | GraphMutationResponse };
       if (payload.success) {
-        setCurrentView(normalizeDependencyView(payload.data));
+        setCurrentGraph(normalizeGraph(payload.data));
       }
     })();
   }, []);
@@ -2292,12 +2294,12 @@ export default function DependencyViewsPanel({
     if (!pid || !gid) return;
     void (async () => {
       for (const edge of deletedEdges) {
-        const res = await fetch(`/api/projects/${pid}/dependency-views/${gid}/edges/${edge.id}`, {
+        const res = await fetch(`/api/projects/${pid}/graphs/${gid}/edges/${edge.id}`, {
           method: 'DELETE',
         });
-        const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+        const payload = (await res.json()) as { success: boolean; data: Graph | GraphMutationResponse };
         if (payload.success) {
-          setCurrentView(normalizeDependencyView(payload.data));
+          setCurrentGraph(normalizeGraph(payload.data));
           if (edge.id === selectedEdgeIdRef.current) {
             setSelectedEdgeId(null);
           }
@@ -2397,11 +2399,11 @@ export default function DependencyViewsPanel({
 
       const downloadLink = document.createElement('a');
       const exportName =
-        (currentView?.name || 'dependency-graph')
+        (currentGraph?.name || 'graph')
           .trim()
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'dependency-graph';
+          .replace(/^-+|-+$/g, '') || 'graph';
       downloadLink.download = `${exportName}.png`;
       downloadLink.href = dataUrl;
       downloadLink.click();
@@ -2411,7 +2413,7 @@ export default function DependencyViewsPanel({
     } finally {
       setIsExportingImage(false);
     }
-  }, [currentView?.name]);
+  }, [currentGraph?.name]);
 
   const handleToggleFullscreen = useCallback(async () => {
     const wrapper = reactFlowWrapperRef.current;
@@ -2434,14 +2436,14 @@ export default function DependencyViewsPanel({
   const handleCreateGraph = useCallback(async () => {
     const pid = projectIdRef.current;
     if (!pid || !newGraphName.trim()) return;
-    const res = await fetch(`/api/projects/${pid}/dependency-views`, {
+    const res = await fetch(`/api/projects/${pid}/graphs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: newGraphName.trim(), description: newGraphDesc }),
     });
-    const payload = (await res.json()) as { success: boolean; data: DependencyView | DependencyViewMutationResponse };
+    const payload = (await res.json()) as { success: boolean; data: Graph | GraphMutationResponse };
     if (payload.success) {
-      const v = normalizeDependencyView(payload.data);
+      const v = normalizeGraph(payload.data);
       if (!v) {
         return;
       }
@@ -2468,7 +2470,7 @@ export default function DependencyViewsPanel({
     async (graphId: string) => {
       const pid = projectIdRef.current;
       if (!pid || !confirm('Delete this dependency graph? This cannot be undone.')) return;
-      const res = await fetch(`/api/projects/${pid}/dependency-views/${graphId}`, { method: 'DELETE' });
+      const res = await fetch(`/api/projects/${pid}/graphs/${graphId}`, { method: 'DELETE' });
       if (res.ok) {
         const updated = graphs.filter((g) => g.id !== graphId);
         setGraphs(updated);
@@ -2553,7 +2555,7 @@ export default function DependencyViewsPanel({
                     <div
                       className={`text-[10px] mt-0.5 font-bold px-2 py-0.5 rounded-full inline-block ${selectedGraphId === graph.id ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}
                     >
-                      {selectedGraphId === graph.id && currentView ? currentView.nodes.length : graph.nodeCount} nodes
+                      {selectedGraphId === graph.id && currentGraph ? currentGraph.nodes.length : graph.nodeCount} nodes
                     </div>
                   </button>
                   <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
@@ -2602,7 +2604,7 @@ export default function DependencyViewsPanel({
             <div className="text-center text-slate-400">
               <div className="text-5xl mb-4">🗺️</div>
               <p className="font-semibold text-slate-500">
-                {graphs.length === 0 ? 'Create a graph to get started' : 'Select a graph to view'}
+                {graphs.length === 0 ? 'Create a graph to get started' : 'Select a graph to graph'}
               </p>
             </div>
           </div>
@@ -2759,7 +2761,7 @@ export default function DependencyViewsPanel({
           <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
               <div className="px-6 py-5 border-b border-slate-100">
-                <h2 className="text-lg font-bold text-slate-900">Edit Dependency Graph</h2>
+                <h2 className="text-lg font-bold text-slate-900">Edit Graph</h2>
                 <p className="text-sm text-slate-500 mt-0.5">Rename the graph or change its description</p>
               </div>
               <div className="p-6 space-y-4">
@@ -2816,7 +2818,7 @@ export default function DependencyViewsPanel({
           <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
               <div className="px-6 py-5 border-b border-slate-100">
-                <h2 className="text-lg font-bold text-slate-900">Create Dependency Graph</h2>
+                <h2 className="text-lg font-bold text-slate-900">Create Graph</h2>
                 <p className="text-sm text-slate-500 mt-0.5">Visualize task dependencies as a directed graph</p>
               </div>
               <div className="p-6 space-y-4">
@@ -3272,7 +3274,7 @@ export default function DependencyViewsPanel({
       {edgeDescription && selectedGraphId && (
         <EdgeDescriptionModal
           projectId={projectId}
-          viewId={selectedGraphId}
+          graphId={selectedGraphId}
           edgeId={edgeDescription.id}
           fromTitle={edgeDescription.from}
           toTitle={edgeDescription.to}
@@ -3280,13 +3282,13 @@ export default function DependencyViewsPanel({
           readOnly={isCanvasLocked}
           onClose={() => setEdgeDescription(null)}
           onSaved={(payload) => {
-            const nextView = normalizeDependencyView(payload as DependencyView | DependencyViewMutationResponse | null);
+            const nextGraph = normalizeGraph(payload as Graph | GraphMutationResponse | null);
             setEdgeDescription(null);
-            if (nextView) {
-              setCurrentView(nextView);
+            if (nextGraph) {
+              setCurrentGraph(nextGraph);
               return;
             }
-            setViewReloadTick((tick) => tick + 1);
+            setGraphReloadTick((tick) => tick + 1);
           }}
         />
       )}

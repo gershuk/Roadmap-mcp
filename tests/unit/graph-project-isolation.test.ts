@@ -7,25 +7,19 @@ import { storage } from '../../src/storage/index.js';
 import { writeJsonFile } from '../../src/utils/file-helpers.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool } from '../../src/tools/task-tools.js';
-import {
-  addDependencyViewEdgeTool,
-  addTaskTool,
-  createDependencyViewTool,
-  getDependencyViewTool,
-  updateDependencyViewNodeTool,
-} from '../../src/tools/dependency-view-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, updateGraphNodeTool } from '../../src/tools/graph-tools.js';
 
-describe('dependency view project isolation', () => {
+describe('graph project isolation', () => {
   let tempDir: string;
   let projectA: string;
   let projectB: string;
   let taskA: string;
   let taskB: string;
-  let viewA: string;
-  let viewB: string;
+  let graphA: string;
+  let graphB: string;
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-view-isolation-test-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'roadmap-mcp-graph-isolation-test-'));
     Object.defineProperty(storage, 'storageDir', {
       value: join(tempDir, 'projects'),
       writable: true,
@@ -59,42 +53,42 @@ describe('dependency view project isolation', () => {
     taskA = taskInA.data.id;
     taskB = taskInB.data.id;
 
-    const viewInA = await createDependencyViewTool.execute({ projectId: projectA, name: 'View A', description: '', verbose: true });
-    const viewInB = await createDependencyViewTool.execute({ projectId: projectB, name: 'View B', description: '', verbose: true });
-    expect(viewInA.success && viewInB.success).toBe(true);
-    if (!viewInA.success || !viewInB.success) return;
-    viewA = viewInA.data.id;
-    viewB = viewInB.data.id;
+    const graphInA = await createGraphTool.execute({ projectId: projectA, name: 'Graph A', description: '', verbose: true });
+    const graphInB = await createGraphTool.execute({ projectId: projectB, name: 'Graph B', description: '', verbose: true });
+    expect(graphInA.success && graphInB.success).toBe(true);
+    if (!graphInA.success || !graphInB.success) return;
+    graphA = graphInA.data.id;
+    graphB = graphInB.data.id;
   });
 
   afterEach(async () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it('rejects adding a task from another project to a view', async () => {
-    const result = await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskB });
+  it('rejects adding a task from another project to a graph', async () => {
+    const result = await addTaskTool.execute({ projectId: projectA, graphId: graphA, taskId: taskB });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.code).toBe('NOT_FOUND');
     expect(result.error).toContain(projectA);
 
-    const view = await getDependencyViewTool.execute({ projectId: projectA, viewId: viewA, verbose: true });
-    expect(view.success).toBe(true);
-    if (!view.success) return;
-    expect((view.data as { nodes: unknown[] }).nodes).toHaveLength(0);
+    const graph = await getGraphTool.execute({ projectId: projectA, graphId: graphA, verbose: true });
+    expect(graph.success).toBe(true);
+    if (!graph.success) return;
+    expect((graph.data as { nodes: unknown[] }).nodes).toHaveLength(0);
 
-    const otherView = await getDependencyViewTool.execute({ projectId: projectB, viewId: viewB, verbose: true });
+    const otherView = await getGraphTool.execute({ projectId: projectB, graphId: graphB, verbose: true });
     expect(otherView.success).toBe(true);
     if (!otherView.success) return;
     expect((otherView.data as { nodes: unknown[] }).nodes).toHaveLength(0);
   });
 
   it('rejects edges that reference tasks of another project', async () => {
-    await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
+    await addTaskTool.execute({ projectId: projectA, graphId: graphA, taskId: taskA });
 
-    const result = await addDependencyViewEdgeTool.execute({
+    const result = await addGraphEdgeTool.execute({
       projectId: projectA,
-      viewId: viewA,
+      graphId: graphA,
       fromTaskId: taskA,
       toTaskId: taskB,
     });
@@ -102,16 +96,16 @@ describe('dependency view project isolation', () => {
     if (result.success) return;
     expect(result.code).toBe('VALIDATION_ERROR');
 
-    const view = await getDependencyViewTool.execute({ projectId: projectA, viewId: viewA, verbose: true });
-    expect(view.success).toBe(true);
-    if (!view.success) return;
-    expect((view.data as { edges: unknown[] }).edges).toHaveLength(0);
+    const graph = await getGraphTool.execute({ projectId: projectA, graphId: graphA, verbose: true });
+    expect(graph.success).toBe(true);
+    if (!graph.success) return;
+    expect((graph.data as { edges: unknown[] }).edges).toHaveLength(0);
   });
 
   it('rejects node updates that target a task of another project', async () => {
-    const result = await updateDependencyViewNodeTool.execute({
+    const result = await updateGraphNodeTool.execute({
       projectId: projectA,
-      viewId: viewA,
+      graphId: graphA,
       taskId: taskB,
       priority: 'high',
     });
@@ -123,18 +117,18 @@ describe('dependency view project isolation', () => {
     expect(projectBData?.tasks.find((task) => task.id === taskB)?.priority).toBe('medium');
   });
 
-  it('does not expose foreign task nodes in the hydrated view', async () => {
-    await addTaskTool.execute({ projectId: projectA, viewId: viewA, taskId: taskA });
+  it('does not expose foreign task nodes in the hydrated graph', async () => {
+    await addTaskTool.execute({ projectId: projectA, graphId: graphA, taskId: taskA });
 
     const data = await storage.readProject(projectA);
     expect(data).not.toBeNull();
     if (!data) return;
-    const view = data.dependencyViews.find((item) => item.id === viewA);
-    expect(view).toBeDefined();
-    if (!view) return;
+    const graph = data.graphs.find((item) => item.id === graphA);
+    expect(graph).toBeDefined();
+    if (!graph) return;
 
-    view.nodes.push({ taskId: taskB, x: 20, y: 20, collapsed: false, note: null });
-    view.edges.push({
+    graph.nodes.push({ taskId: taskB, x: 20, y: 20, collapsed: false, note: null });
+    graph.edges.push({
       id: 'depedge_foreign',
       fromTaskId: taskA,
       toTaskId: taskB,
@@ -144,10 +138,10 @@ describe('dependency view project isolation', () => {
     });
     await writeJsonFile(storage.getFilePath(projectA), data);
 
-    const result = await getDependencyViewTool.execute({ projectId: projectA, viewId: viewA });
+    const result = await getGraphTool.execute({ projectId: projectA, graphId: graphA });
     expect(result.success).toBe(true);
     if (!result.success) return;
-    const agentView = result.data as { nodes: Array<{ taskId: string }> };
-    expect(agentView.nodes.map((node) => node.taskId)).toEqual([taskA]);
+    const agentGraph = result.data as { nodes: Array<{ taskId: string }> };
+    expect(agentGraph.nodes.map((node) => node.taskId)).toEqual([taskA]);
   });
 });

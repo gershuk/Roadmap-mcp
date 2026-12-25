@@ -41,6 +41,6 @@ export interface ProjectSummary {
   status: ProjectStatus;
   targetDate: string;
   taskCount: number;
-  dependencyViewCount?: number;
+  graphCount?: number;
   tags?: Array<{ id: string; name: string; color: string }>;
 }

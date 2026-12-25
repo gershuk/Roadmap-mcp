@@ -35,7 +35,7 @@ const projectResourceTemplates: ResourceTemplate[] = [
     uriTemplate: 'roadmap://project/{projectId}',
     name: 'Project Details',
     mimeType: 'application/json',
-    description: 'Returns detailed information about a specific project including tasks, tags and dependency view summaries',
+    description: 'Returns detailed information about a specific project including tasks, tags and graph summaries',
   },
   {
     uriTemplate: 'roadmap://project/{projectId}/tasks',
@@ -50,10 +50,10 @@ const projectResourceTemplates: ResourceTemplate[] = [
     description: 'Returns progress statistics for a specific project',
   },
   {
-    uriTemplate: 'roadmap://project/{projectId}/dependency-views',
-    name: 'Project Dependency Views',
+    uriTemplate: 'roadmap://project/{projectId}/graphs',
+    name: 'Project Graphs',
     mimeType: 'application/json',
-    description: 'Returns the dependency views (planning graphs) of a project with node and edge counts',
+    description: 'Returns the graphs of a project with node and edge counts',
   },
   {
     uriTemplate: 'roadmap://project/{projectId}/tasks-full',
@@ -74,10 +74,10 @@ const projectResourceTemplates: ResourceTemplate[] = [
     description: 'Returns the full state of a task: status, priority, tags, dates, assignee and the description file path',
   },
   {
-    uriTemplate: 'roadmap://project/{projectId}/dependency-views/{viewId}',
-    name: 'Dependency View Details',
+    uriTemplate: 'roadmap://project/{projectId}/graphs/{graphId}',
+    name: 'Graph Details',
     mimeType: 'application/json',
-    description: 'Returns a single dependency view with its nodes, edges and edge descriptions',
+    description: 'Returns a single graph with its nodes, edges and edge descriptions',
   },
   {
     uriTemplate: 'roadmap://project-templates/{templateName}',
@@ -103,8 +103,8 @@ const RESOURCE_PATTERNS = {
   projectDetails: /^roadmap:\/\/project\/([^/]+)$/,
   projectTasks: /^roadmap:\/\/project\/([^/]+)\/tasks$/,
   projectProgress: /^roadmap:\/\/project\/([^/]+)\/progress$/,
-  projectDependencyViews: /^roadmap:\/\/project\/([^/]+)\/dependency-views$/,
-  projectDependencyView: /^roadmap:\/\/project\/([^/]+)\/dependency-views\/([^/]+)$/,
+  projectGraphs: /^roadmap:\/\/project\/([^/]+)\/graphs$/,
+  projectGraph: /^roadmap:\/\/project\/([^/]+)\/graphs\/([^/]+)$/,
   projectTasksFull: /^roadmap:\/\/project\/([^/]+)\/tasks-full$/,
   projectTaskMeta: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)\/meta$/,
   projectTaskFile: /^roadmap:\/\/project\/([^/]+)\/tasks\/([^/]+)$/,
@@ -166,18 +166,18 @@ export async function handleResourceRequest(uri: string): Promise<TextResourceCo
     return await getTaskFileResource(uri, projectId, taskId);
   }
 
-  // Dependency View Details: roadmap://project/{projectId}/dependency-views/{viewId}
-  const dependencyViewMatch = uri.match(RESOURCE_PATTERNS.projectDependencyView);
-  if (dependencyViewMatch) {
-    const [, projectId, viewId] = dependencyViewMatch;
-    return await getDependencyViewResource(uri, projectId, viewId);
+  // Graph Details: roadmap://project/{projectId}/graphs/{graphId}
+  const graphMatch = uri.match(RESOURCE_PATTERNS.projectGraph);
+  if (graphMatch) {
+    const [, projectId, graphId] = graphMatch;
+    return await getGraphResource(uri, projectId, graphId);
   }
 
-  // Project Dependency Views: roadmap://project/{projectId}/dependency-views
-  const dependencyViewsMatch = uri.match(RESOURCE_PATTERNS.projectDependencyViews);
-  if (dependencyViewsMatch) {
-    const projectId = dependencyViewsMatch[1];
-    return await getDependencyViewsResource(uri, projectId);
+  // Project Graphs: roadmap://project/{projectId}/graphs
+  const graphsMatch = uri.match(RESOURCE_PATTERNS.projectGraphs);
+  if (graphsMatch) {
+    const projectId = graphsMatch[1];
+    return await getGraphsResource(uri, projectId);
   }
 
   // Project Details: roadmap://project/{projectId}
@@ -240,25 +240,25 @@ async function getProjectDetailsResource(uri: string, projectId: string): Promis
     return null;
   }
 
-  const dependencyViews = Array.isArray(projectData.dependencyViews) ? projectData.dependencyViews : [];
+  const graphs = Array.isArray(projectData.graphs) ? projectData.graphs : [];
 
   const data = {
     project: projectData.project,
     tasks: projectData.tasks,
     tags: projectData.tags,
-    dependencyViews: dependencyViews.map((view) => ({
-      id: view.id,
-      name: view.name,
-      description: view.description,
-      dimension: view.dimension,
-      nodeCount: view.nodes.length,
-      edgeCount: view.edges.length,
-      updatedAt: view.updatedAt,
+    graphs: graphs.map((graph) => ({
+      id: graph.id,
+      name: graph.name,
+      description: graph.description,
+      dimension: graph.dimension,
+      nodeCount: graph.nodes.length,
+      edgeCount: graph.edges.length,
+      updatedAt: graph.updatedAt,
     })),
     stats: {
       taskCount: projectData.tasks.length,
       tagCount: projectData.tags.length,
-      dependencyViewCount: dependencyViews.length,
+      graphCount: graphs.length,
       completedTasks: projectData.tasks.filter((t) => t.status === 'done').length,
       inProgressTasks: projectData.tasks.filter((t) => t.status === 'in-progress').length,
     },
@@ -389,20 +389,20 @@ function buildTagNameMap(tags: Array<{ id: string; name: string }>): Map<string,
 }
 
 interface TaskDependencyReference {
-  viewId: string;
-  viewName: string;
+  graphId: string;
+  graphName: string;
   taskId: string;
   title: string;
   description: string | null;
 }
 
 /**
- * Collect incoming and outgoing edges of a task across every dependency view
+ * Collect incoming and outgoing edges of a task across every graph
  */
 function collectTaskDependencies(
   projectData: {
     tasks: Array<{ id: string; title: string }>;
-    dependencyViews?: Array<{
+    graphs?: Array<{
       id: string;
       name: string;
       edges: Array<{ fromTaskId: string; toTaskId: string; description?: string | null }>;
@@ -414,13 +414,13 @@ function collectTaskDependencies(
   const blockedBy: TaskDependencyReference[] = [];
   const blocks: TaskDependencyReference[] = [];
 
-  for (const view of projectData.dependencyViews ?? []) {
-    for (const edge of view.edges) {
+  for (const graph of projectData.graphs ?? []) {
+    for (const edge of graph.edges) {
       const description = edge.description ?? null;
       if (edge.toTaskId === taskId) {
         blockedBy.push({
-          viewId: view.id,
-          viewName: view.name,
+          graphId: graph.id,
+          graphName: graph.name,
           taskId: edge.fromTaskId,
           title: titleByTaskId.get(edge.fromTaskId) ?? edge.fromTaskId,
           description,
@@ -428,8 +428,8 @@ function collectTaskDependencies(
       }
       if (edge.fromTaskId === taskId) {
         blocks.push({
-          viewId: view.id,
-          viewName: view.name,
+          graphId: graph.id,
+          graphName: graph.name,
           taskId: edge.toTaskId,
           title: titleByTaskId.get(edge.toTaskId) ?? edge.toTaskId,
           description,
@@ -445,14 +445,14 @@ function collectTaskDependencies(
  * Collect unique task IDs a task is blocked by and blocks, without descriptions
  */
 function collectTaskDependencyIds(
-  projectData: { dependencyViews?: Array<{ edges: Array<{ fromTaskId: string; toTaskId: string }> }> },
+  projectData: { graphs?: Array<{ edges: Array<{ fromTaskId: string; toTaskId: string }> }> },
   taskId: string
 ): { blockedBy: string[]; blocks: string[] } {
   const blockedBy = new Set<string>();
   const blocks = new Set<string>();
 
-  for (const view of projectData.dependencyViews ?? []) {
-    for (const edge of view.edges) {
+  for (const graph of projectData.graphs ?? []) {
+    for (const edge of graph.edges) {
       if (edge.toTaskId === taskId) {
         blockedBy.add(edge.fromTaskId);
       }
@@ -696,32 +696,32 @@ async function getTaskTemplateResource(uri: string, templateName: string): Promi
 }
 
 /**
- * Get dependency views list resource
+ * Get graphs list resource
  */
-async function getDependencyViewsResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
+async function getGraphsResource(uri: string, projectId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
     return null;
   }
 
-  const views = Array.isArray(projectData.dependencyViews) ? projectData.dependencyViews : [];
+  const graphs = Array.isArray(projectData.graphs) ? projectData.graphs : [];
 
   const data = {
     projectId,
     projectName: projectData.project.name,
-    views: views.map((view) => ({
-      id: view.id,
-      name: view.name,
-      description: view.description,
-      dimension: view.dimension,
-      revision: view.revision,
-      nodeCount: view.nodes.length,
-      edgeCount: view.edges.length,
-      edgesWithDescription: view.edges.filter((edge) => Boolean(edge.description?.trim())).length,
-      updatedAt: view.updatedAt,
+    graphs: graphs.map((graph) => ({
+      id: graph.id,
+      name: graph.name,
+      description: graph.description,
+      dimension: graph.dimension,
+      revision: graph.revision,
+      nodeCount: graph.nodes.length,
+      edgeCount: graph.edges.length,
+      edgesWithDescription: graph.edges.filter((edge) => Boolean(edge.description?.trim())).length,
+      updatedAt: graph.updatedAt,
     })),
-    totalCount: views.length,
+    totalCount: graphs.length,
   };
 
   return {
@@ -732,18 +732,18 @@ async function getDependencyViewsResource(uri: string, projectId: string): Promi
 }
 
 /**
- * Get a single dependency view resource with node positions and edge descriptions
+ * Get a single graph resource with node positions and edge descriptions
  */
-async function getDependencyViewResource(uri: string, projectId: string, viewId: string): Promise<TextResourceContents | null> {
+async function getGraphResource(uri: string, projectId: string, graphId: string): Promise<TextResourceContents | null> {
   const projectData = await storage.readProject(projectId);
 
   if (!projectData) {
     return null;
   }
 
-  const view = (projectData.dependencyViews ?? []).find((item) => item.id === viewId);
+  const graph = (projectData.graphs ?? []).find((item) => item.id === graphId);
 
-  if (!view) {
+  if (!graph) {
     return null;
   }
 
@@ -752,16 +752,16 @@ async function getDependencyViewResource(uri: string, projectId: string, viewId:
   const data = {
     projectId,
     projectName: projectData.project.name,
-    view: {
-      id: view.id,
-      name: view.name,
-      description: view.description,
-      dimension: view.dimension,
-      revision: view.revision,
-      createdAt: view.createdAt,
-      updatedAt: view.updatedAt,
+    graph: {
+      id: graph.id,
+      name: graph.name,
+      description: graph.description,
+      dimension: graph.dimension,
+      revision: graph.revision,
+      createdAt: graph.createdAt,
+      updatedAt: graph.updatedAt,
     },
-    nodes: view.nodes.map((node) => ({
+    nodes: graph.nodes.map((node) => ({
       taskId: node.taskId,
       title: titleByTaskId.get(node.taskId) ?? node.taskId,
       x: node.x,
@@ -769,7 +769,7 @@ async function getDependencyViewResource(uri: string, projectId: string, viewId:
       collapsed: node.collapsed,
       note: node.note,
     })),
-    edges: view.edges.map((edge) => ({
+    edges: graph.edges.map((edge) => ({
       id: edge.id,
       fromTaskId: edge.fromTaskId,
       fromTitle: titleByTaskId.get(edge.fromTaskId) ?? edge.fromTaskId,
@@ -787,7 +787,7 @@ async function getDependencyViewResource(uri: string, projectId: string, viewId:
 }
 
 /**
- * Get all readable resources: static ones plus concrete per-project and per-view resources
+ * Get all readable resources: static ones plus concrete per-project and per-graph resources
  */
 export async function getAllResources(): Promise<Resource[]> {
   const resources: Resource[] = [...staticResources];
@@ -807,7 +807,7 @@ export async function getAllResources(): Promise<Resource[]> {
         uri: `roadmap://project/${id}`,
         name: `Project Details: ${name}`,
         mimeType: 'application/json',
-        description: `Project details, tasks, tags and dependency view summaries for "${name}"`,
+        description: `Project details, tasks, tags and graph summaries for "${name}"`,
       },
       {
         uri: `roadmap://project/${id}/tasks`,
@@ -828,20 +828,20 @@ export async function getAllResources(): Promise<Resource[]> {
         description: `All tasks of "${name}" with metadata and markdown descriptions`,
       },
       {
-        uri: `roadmap://project/${id}/dependency-views`,
-        name: `Dependency Views: ${name}`,
+        uri: `roadmap://project/${id}/graphs`,
+        name: `Graphs: ${name}`,
         mimeType: 'application/json',
-        description: `Dependency views (planning graphs) of "${name}"`,
+        description: `Graphs of "${name}"`,
       }
     );
 
     const projectData = await storage.readProject(id);
-    for (const view of projectData?.dependencyViews ?? []) {
+    for (const graph of projectData?.graphs ?? []) {
       resources.push({
-        uri: `roadmap://project/${id}/dependency-views/${view.id}`,
-        name: `Dependency View: ${name} / ${view.name}`,
+        uri: `roadmap://project/${id}/graphs/${graph.id}`,
+        name: `Graph: ${name} / ${graph.name}`,
         mimeType: 'application/json',
-        description: `Nodes, edges and edge descriptions of the dependency view "${view.name}"`,
+        description: `Nodes, edges and edge descriptions of the graph "${graph.name}"`,
       });
     }
   }

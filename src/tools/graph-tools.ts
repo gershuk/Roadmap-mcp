@@ -1,19 +1,19 @@
 import { z } from 'zod';
 
-import type { DependencyView, Task, TaskSummary } from '../models/index.js';
-import type { DependencyViewMutationChanges, DependencyViewMutationResult } from '../services/types.js';
+import type { Graph, Task, TaskSummary } from '../models/index.js';
+import type { GraphMutationChanges, GraphMutationResult } from '../services/types.js';
 import {
-  DependencyViewService,
+  GraphService,
   TaskService,
-  computeDependencyViewLayout,
-  DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
-  DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION,
+  computeGraphLayout,
+  DEFAULT_GRAPH_LAYOUT_CONFIG,
+  DEFAULT_GRAPH_LAYOUT_DIRECTION,
 } from '../services/index.js';
 import { storage } from '../storage/index.js';
 
-const dependencyViewService = new DependencyViewService(storage);
+const graphService = new GraphService(storage);
 
-function toDependencyViewSummary(view: {
+function toGraphSummary(graph: {
   id: string;
   projectId: string;
   name: string;
@@ -24,14 +24,14 @@ function toDependencyViewSummary(view: {
   edges: Array<{ id: string }>;
 }) {
   return {
-    id: view.id,
-    projectId: view.projectId,
-    name: view.name,
-    description: view.description,
-    dimension: view.dimension,
-    revision: view.revision,
-    nodeCount: view.nodes.length,
-    edgeCount: view.edges.length,
+    id: graph.id,
+    projectId: graph.projectId,
+    name: graph.name,
+    description: graph.description,
+    dimension: graph.dimension,
+    revision: graph.revision,
+    nodeCount: graph.nodes.length,
+    edgeCount: graph.edges.length,
   };
 }
 
@@ -47,8 +47,8 @@ function toTaskSummary(task: Task): TaskSummary {
   };
 }
 
-function toAgentDependencyView(
-  view: DependencyView,
+function toAgentGraph(
+  graph: Graph,
   tasks: Task[]
 ): {
   id: string;
@@ -72,8 +72,8 @@ function toAgentDependencyView(
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
 
   return {
-    ...toDependencyViewSummary(view),
-    nodes: view.nodes.flatMap((node) => {
+    ...toGraphSummary(graph),
+    nodes: graph.nodes.flatMap((node) => {
       const task = tasksById.get(node.taskId);
       if (!task) {
         return [];
@@ -86,7 +86,7 @@ function toAgentDependencyView(
         },
       ];
     }),
-    edges: view.edges.map((edge) => ({
+    edges: graph.edges.map((edge) => ({
       id: edge.id,
       fromTaskId: edge.fromTaskId,
       toTaskId: edge.toTaskId,
@@ -94,7 +94,7 @@ function toAgentDependencyView(
   };
 }
 
-function toDependencyViewMutationResult(mutation: DependencyViewMutationResult): {
+function toGraphMutationResult(mutation: GraphMutationResult): {
   id: string;
   projectId: string;
   name: string;
@@ -103,50 +103,50 @@ function toDependencyViewMutationResult(mutation: DependencyViewMutationResult):
   revision: number;
   nodeCount: number;
   edgeCount: number;
-  changes: DependencyViewMutationChanges;
+  changes: GraphMutationChanges;
 } {
   return {
-    ...toDependencyViewSummary(mutation.view),
+    ...toGraphSummary(mutation.graph),
     changes: mutation.changes,
   };
 }
 
 const NullableString = z.string().nullable();
 
-export const createDependencyViewTool = {
-  name: 'create_dependency_view',
-  description: 'Create a dependency planning view inside a project. Returns summary by default; set verbose=true for full data.',
+export const createGraphTool = {
+  name: 'create_graph',
+  description: 'Create a graph inside a project. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    name: z.string().min(1, 'View name is required'),
+    name: z.string().min(1, 'Graph name is required'),
     description: z.string().default(''),
     dimension: NullableString.optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: { projectId: string; name: string; description: string; dimension?: string | null; verbose?: boolean }) {
-    const result = await dependencyViewService.create(input.projectId, input);
+    const result = await graphService.create(input.projectId, input);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: input.verbose ? result.data : toDependencyViewSummary(result.data),
+      data: input.verbose ? result.data : toGraphSummary(result.data),
     };
   },
 };
 
-export const listDependencyViewsTool = {
-  name: 'list_dependency_views',
+export const listGraphsTool = {
+  name: 'list_graphs',
   description:
-    'List dependency planning views in a project. Returns summaries by default; set includeTasks=true for Agent-friendly task snapshots or verbose=true for raw node and edge data.',
+    'List graphs in a project. Returns summaries by default; set includeTasks=true for Agent-friendly task snapshots or verbose=true for raw node and edge data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
     includeTasks: z.boolean().optional(),
     verbose: z.boolean().optional(),
   }),
   async execute(input: { projectId: string; includeTasks?: boolean; verbose?: boolean }) {
-    const result = await dependencyViewService.list(input.projectId);
+    const result = await graphService.list(input.projectId);
     if (!result.success) {
       return result;
     }
@@ -170,28 +170,28 @@ export const listDependencyViewsTool = {
 
       return {
         success: true,
-        data: result.data.map((view) => toAgentDependencyView(view, projectData.tasks)),
+        data: result.data.map((graph) => toAgentGraph(graph, projectData.tasks)),
       };
     }
 
     return {
       success: true,
-      data: result.data.map(toDependencyViewSummary),
+      data: result.data.map(toGraphSummary),
     };
   },
 };
 
-export const getDependencyViewTool = {
-  name: 'get_dependency_view',
+export const getGraphTool = {
+  name: 'get_graph',
   description:
-    'Get a dependency planning view by project ID and view ID. Returns Agent-friendly task snapshots by default; set verbose=true for raw node and edge data.',
+    'Get a graph by project ID and graph ID. Returns Agent-friendly task snapshots by default; set verbose=true for raw node and edge data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: { projectId: string; viewId: string; verbose?: boolean }) {
-    const result = await dependencyViewService.get(input.projectId, input.viewId);
+  async execute(input: { projectId: string; graphId: string; verbose?: boolean }) {
+    const result = await graphService.get(input.projectId, input.graphId);
     if (!result.success) {
       return result;
     }
@@ -214,17 +214,17 @@ export const getDependencyViewTool = {
 
     return {
       success: true,
-      data: toAgentDependencyView(result.data, projectData.tasks),
+      data: toAgentGraph(result.data, projectData.tasks),
     };
   },
 };
 
-export const updateDependencyViewTool = {
-  name: 'update_dependency_view',
-  description: 'Update dependency planning view metadata. Returns summary by default; set verbose=true for full data.',
+export const updateGraphTool = {
+  name: 'update_graph',
+  description: 'Update graph metadata. Returns summary by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     name: z.string().min(1).optional(),
     description: z.string().optional(),
     dimension: NullableString.optional(),
@@ -232,34 +232,34 @@ export const updateDependencyViewTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     name?: string;
     description?: string;
     dimension?: string | null;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, verbose, ...updateData } = input;
-    const result = await dependencyViewService.update(projectId, viewId, updateData);
+    const { projectId, graphId, verbose, ...updateData } = input;
+    const result = await graphService.update(projectId, graphId, updateData);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: verbose ? result.data : toDependencyViewSummary(result.data),
+      data: verbose ? result.data : toGraphSummary(result.data),
     };
   },
 };
 
-export const deleteDependencyViewTool = {
-  name: 'delete_dependency_view',
-  description: 'Delete a dependency planning view by project ID and view ID',
+export const deleteGraphTool = {
+  name: 'delete_graph',
+  description: 'Delete a graph by project ID and graph ID',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
   }),
-  async execute(input: { projectId: string; viewId: string }) {
-    const result = await dependencyViewService.delete(input.projectId, input.viewId);
+  async execute(input: { projectId: string; graphId: string }) {
+    const result = await graphService.delete(input.projectId, input.graphId);
     if (!result.success) {
       return result;
     }
@@ -273,11 +273,10 @@ export const deleteDependencyViewTool = {
 
 export const addTaskTool = {
   name: 'add_task',
-  description:
-    'Add an existing task into a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Add an existing task into a graph. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
     x: z.number().optional(),
     y: z.number().optional(),
@@ -287,7 +286,7 @@ export const addTaskTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     taskId: string;
     x?: number;
     y?: number;
@@ -295,26 +294,26 @@ export const addTaskTool = {
     note?: string | null;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, verbose, ...nodeData } = input;
-    const result = await dependencyViewService.addNode(projectId, viewId, nodeData);
+    const { projectId, graphId, verbose, ...nodeData } = input;
+    const result = await graphService.addNode(projectId, graphId, nodeData);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
 
-export const updateDependencyViewNodeTool = {
-  name: 'update_dependency_view_node',
+export const updateGraphNodeTool = {
+  name: 'update_graph_node',
   description:
-    'Update a task node inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) that are shown on the node. Pass at least one field. Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Update a task node inside a graph: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) that are shown on the node. Pass at least one field. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
     x: z.number().optional(),
     y: z.number().optional(),
@@ -326,7 +325,7 @@ export const updateDependencyViewNodeTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     taskId: string;
     x?: number;
     y?: number;
@@ -336,7 +335,7 @@ export const updateDependencyViewNodeTool = {
     tags?: string[];
     verbose?: boolean;
   }) {
-    const { projectId, viewId, taskId, verbose, priority, tags, ...nodeData } = input;
+    const { projectId, graphId, taskId, verbose, priority, tags, ...nodeData } = input;
     const hasNodeFields = Object.keys(nodeData).length > 0;
     const hasTaskFields = priority !== undefined || tags !== undefined;
 
@@ -358,30 +357,30 @@ export const updateDependencyViewNodeTool = {
     }
 
     if (!hasNodeFields) {
-      const viewResult = await dependencyViewService.get(projectId, viewId);
-      if (!viewResult.success) {
-        return viewResult;
+      const graphResult = await graphService.get(projectId, graphId);
+      if (!graphResult.success) {
+        return graphResult;
       }
 
       return {
         success: true,
         data: verbose
-          ? viewResult.data
+          ? graphResult.data
           : {
-              id: viewResult.data.id,
-              projectId: viewResult.data.projectId,
+              id: graphResult.data.id,
+              projectId: graphResult.data.projectId,
               taskId,
               task: updatedTask ? toTaskSummary(updatedTask) : null,
             },
       };
     }
 
-    const result = await dependencyViewService.updateNode(projectId, viewId, taskId, nodeData);
+    const result = await graphService.updateNode(projectId, graphId, taskId, nodeData);
     if (!result.success) {
       return result;
     }
 
-    const baseData = verbose ? result.data.view : toDependencyViewMutationResult(result.data);
+    const baseData = verbose ? result.data.graph : toGraphMutationResult(result.data);
     return {
       success: true,
       data: updatedTask && !verbose ? { ...baseData, task: toTaskSummary(updatedTask) } : baseData,
@@ -389,13 +388,13 @@ export const updateDependencyViewNodeTool = {
   },
 };
 
-export const batchUpdateDependencyViewNodesTool = {
-  name: 'batch_update_dependency_view_nodes',
+export const batchUpdateGraphNodesTool = {
+  name: 'batch_update_graph_nodes',
   description:
-    'Update multiple task nodes inside a dependency planning view: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) shown on each node. Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Update multiple task nodes inside a graph: layout (x, y), collapsed, note, and the task fields priority and tags (existing tag IDs from the same project) shown on each node. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     nodes: z
       .array(
         z.object({
@@ -413,7 +412,7 @@ export const batchUpdateDependencyViewNodesTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     nodes: Array<{
       taskId: string;
       x?: number;
@@ -425,7 +424,7 @@ export const batchUpdateDependencyViewNodesTool = {
     }>;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, verbose, nodes } = input;
+    const { projectId, graphId, verbose, nodes } = input;
     const nodeUpdates: Array<{
       taskId: string;
       x?: number;
@@ -450,25 +449,25 @@ export const batchUpdateDependencyViewNodesTool = {
     }
 
     if (nodeUpdates.length === 0) {
-      const viewResult = await dependencyViewService.get(projectId, viewId);
-      if (!viewResult.success) {
-        return viewResult;
+      const graphResult = await graphService.get(projectId, graphId);
+      if (!graphResult.success) {
+        return graphResult;
       }
 
       return {
         success: true,
-        data: verbose ? viewResult.data : toDependencyViewSummary(viewResult.data),
+        data: verbose ? graphResult.data : toGraphSummary(graphResult.data),
       };
     }
 
-    const result = await dependencyViewService.batchUpdateNodes(projectId, viewId, { nodes: nodeUpdates });
+    const result = await graphService.batchUpdateNodes(projectId, graphId, { nodes: nodeUpdates });
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
@@ -476,33 +475,33 @@ export const batchUpdateDependencyViewNodesTool = {
 export const removeTaskTool = {
   name: 'remove_task',
   description:
-    'Remove a task node from a dependency planning view. Connected edges are removed too. Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Remove a task node from a graph. Connected edges are removed too. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     taskId: z.string().min(1, 'Task ID is required'),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: { projectId: string; viewId: string; taskId: string; verbose?: boolean }) {
-    const result = await dependencyViewService.removeNode(input.projectId, input.viewId, input.taskId);
+  async execute(input: { projectId: string; graphId: string; taskId: string; verbose?: boolean }) {
+    const result = await graphService.removeNode(input.projectId, input.graphId, input.taskId);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: input.verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: input.verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
 
-export const addDependencyViewEdgeTool = {
-  name: 'add_dependency_view_edge',
+export const addGraphEdgeTool = {
+  name: 'add_graph_edge',
   description:
-    'Create a dependency edge between two tasks already present in a dependency planning view. The description explains why the dependency exists. Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Create a dependency edge between two tasks already present in a graph. The description explains why the dependency exists. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     fromTaskId: z.string().min(1, 'Source task ID is required'),
     toTaskId: z.string().min(1, 'Target task ID is required'),
     description: z.string().optional(),
@@ -510,55 +509,54 @@ export const addDependencyViewEdgeTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     fromTaskId: string;
     toTaskId: string;
     description?: string;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, verbose, ...edgeData } = input;
-    const result = await dependencyViewService.addEdge(projectId, viewId, edgeData);
+    const { projectId, graphId, verbose, ...edgeData } = input;
+    const result = await graphService.addEdge(projectId, graphId, edgeData);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
 
 export const removeEdgeTool = {
   name: 'remove_edge',
-  description:
-    'Remove a dependency edge from a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+  description: 'Remove a dependency edge from a graph. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     edgeId: z.string().min(1, 'Edge ID is required'),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: { projectId: string; viewId: string; edgeId: string; verbose?: boolean }) {
-    const result = await dependencyViewService.removeEdge(input.projectId, input.viewId, input.edgeId);
+  async execute(input: { projectId: string; graphId: string; edgeId: string; verbose?: boolean }) {
+    const result = await graphService.removeEdge(input.projectId, input.graphId, input.edgeId);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: input.verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: input.verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
 
-export const updateDependencyViewEdgeTool = {
-  name: 'update_dependency_view_edge',
+export const updateGraphEdgeTool = {
+  name: 'update_graph_edge',
   description:
-    'Update the direction or the description of a dependency edge inside a dependency planning view. Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Update the direction or the description of a dependency edge inside a graph. Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     edgeId: z.string().min(1, 'Edge ID is required'),
     fromTaskId: z.string().min(1).optional(),
     toTaskId: z.string().min(1).optional(),
@@ -567,83 +565,82 @@ export const updateDependencyViewEdgeTool = {
   }),
   async execute(input: {
     projectId: string;
-    viewId: string;
+    graphId: string;
     edgeId: string;
     fromTaskId?: string;
     toTaskId?: string;
     description?: string | null;
     verbose?: boolean;
   }) {
-    const { projectId, viewId, edgeId, verbose, ...edgeData } = input;
-    const result = await dependencyViewService.updateEdge(projectId, viewId, edgeId, edgeData);
+    const { projectId, graphId, edgeId, verbose, ...edgeData } = input;
+    const result = await graphService.updateEdge(projectId, graphId, edgeId, edgeData);
     if (!result.success) {
       return result;
     }
 
     return {
       success: true,
-      data: verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+      data: verbose ? result.data.graph : toGraphMutationResult(result.data),
     };
   },
 };
 
-export const layoutDependencyViewTool = {
-  name: 'layout_dependency_view',
+export const layoutGraphTool = {
+  name: 'layout_graph',
   description:
-    'Recompute the automatic node layout (layered) for a dependency planning view and persist the new x/y coordinates of every node. Choose the layered direction (horizontal layers left to right by default, or vertical layers top to bottom). Returns summary plus changed ids by default; set verbose=true for full data.',
+    'Recompute the automatic node layout (layered) for a graph and persist the new x/y coordinates of every node. Choose the layered direction (horizontal layers left to right by default, or vertical layers top to bottom). Returns summary plus changed ids by default; set verbose=true for full data.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
     direction: z.enum(['horizontal', 'vertical']).optional(),
     verbose: z.boolean().optional(),
   }),
-  async execute(input: { projectId: string; viewId: string; direction?: 'horizontal' | 'vertical'; verbose?: boolean }) {
-    const viewResult = await dependencyViewService.get(input.projectId, input.viewId);
-    if (!viewResult.success) {
-      return viewResult;
+  async execute(input: { projectId: string; graphId: string; direction?: 'horizontal' | 'vertical'; verbose?: boolean }) {
+    const graphResult = await graphService.get(input.projectId, input.graphId);
+    if (!graphResult.success) {
+      return graphResult;
     }
 
     try {
-      const view = viewResult.data;
-      const positions = await computeDependencyViewLayout(
-        view.nodes,
-        view.edges,
-        DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
-        input.direction ?? DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION
+      const graph = graphResult.data;
+      const positions = await computeGraphLayout(
+        graph.nodes,
+        graph.edges,
+        DEFAULT_GRAPH_LAYOUT_CONFIG,
+        input.direction ?? DEFAULT_GRAPH_LAYOUT_DIRECTION
       );
-      const nodes = view.nodes.map((node) => ({
+      const nodes = graph.nodes.map((node) => ({
         taskId: node.taskId,
         x: positions[node.taskId]?.x ?? node.x,
         y: positions[node.taskId]?.y ?? node.y,
       }));
 
-      const result = await dependencyViewService.batchUpdateNodes(input.projectId, input.viewId, { nodes });
+      const result = await graphService.batchUpdateNodes(input.projectId, input.graphId, { nodes });
       if (!result.success) {
         return result;
       }
 
       return {
         success: true,
-        data: input.verbose ? result.data.view : toDependencyViewMutationResult(result.data),
+        data: input.verbose ? result.data.graph : toGraphMutationResult(result.data),
       };
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to layout dependency view',
+        error: error instanceof Error ? error.message : 'Failed to layout graph',
       };
     }
   },
 };
 
-export const analyzeDependencyViewTool = {
-  name: 'analyze_dependency_view',
-  description:
-    'Analyze a dependency planning view and return topological layers, ready tasks, blocked tasks, roots, leaves, and isolated tasks.',
+export const analyzeGraphTool = {
+  name: 'analyze_graph',
+  description: 'Analyze a graph and return topological layers, ready tasks, blocked tasks, roots, leaves, and isolated tasks.',
   inputSchema: z.object({
     projectId: z.string().min(1, 'Project ID is required'),
-    viewId: z.string().min(1, 'View ID is required'),
+    graphId: z.string().min(1, 'Graph ID is required'),
   }),
-  async execute(input: { projectId: string; viewId: string }) {
-    return await dependencyViewService.analyze(input.projectId, input.viewId);
+  async execute(input: { projectId: string; graphId: string }) {
+    return await graphService.analyze(input.projectId, input.graphId);
   },
 };

@@ -25,15 +25,15 @@ interface TaskDependencyState {
 }
 
 /**
- * Build a ready/blocked index for the tasks of a project using its dependency views.
+ * Build a ready/blocked index for the tasks of a project using its graphs.
  * A task is blocked when an edge points to it from a task that is not done yet.
  */
 function buildProjectDependencyIndex(projectData: ProjectData): Map<string, TaskDependencyState> {
   const taskById = new Map(projectData.tasks.map((task) => [task.id, task]));
   const blockedByTaskId = new Map<string, string[]>();
 
-  for (const view of projectData.dependencyViews ?? []) {
-    for (const edge of view.edges) {
+  for (const graph of projectData.graphs ?? []) {
+    for (const edge of graph.edges) {
       const blocker = taskById.get(edge.fromTaskId);
       if (!blocker || blocker.status === 'done') {
         continue;
@@ -107,7 +107,7 @@ export const createTaskTool = {
 export const listTasksTool = {
   name: 'list_tasks',
   description:
-    'List tasks with optional filters. By default, completed (done) tasks are excluded. Set includeCompleted=true to include them. Without projectId tasks from all projects are returned. Every task carries ready (not done and nothing blocks it) and blockedBy (IDs of unfinished tasks that block it, computed from the project dependency views); set readyOnly=true to return only ready tasks. Returns summaries by default; set verbose=true for full task data.',
+    'List tasks with optional filters. By default, completed (done) tasks are excluded. Set includeCompleted=true to include them. Without projectId tasks from all projects are returned. Every task carries ready (not done and nothing blocks it) and blockedBy (IDs of unfinished tasks that block it, computed from the project graphs); set readyOnly=true to return only ready tasks. Returns summaries by default; set verbose=true for full task data.',
   inputSchema: z.object({
     projectId: z.string().optional(),
     status: TaskStatusEnum.optional(),

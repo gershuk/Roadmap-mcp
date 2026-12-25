@@ -787,7 +787,7 @@ describe('ProjectStorage', () => {
         },
         tasks: [],
         tags: [],
-        dependencyViews: [],
+        graphs: [],
       };
 
       const result = await secureStorage.importAllData({

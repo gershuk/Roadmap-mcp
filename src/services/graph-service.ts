@@ -1,46 +1,46 @@
 import type { ProjectStorage } from '../storage/index.js';
-import type { DependencyView, DependencyViewAnalysis, DependencyViewEdge, DependencyViewNode, ProjectData } from '../models/index.js';
+import type { Graph, GraphAnalysis, GraphEdge, GraphNode, ProjectData } from '../models/index.js';
 import type {
-  AddDependencyViewEdgeData,
-  AddDependencyViewNodeData,
-  BatchUpdateDependencyViewNodesData,
-  CreateDependencyViewData,
-  DependencyViewMutationChanges,
-  DependencyViewMutationResult,
+  AddGraphEdgeData,
+  AddGraphNodeData,
+  BatchUpdateGraphNodesData,
+  CreateGraphData,
+  GraphMutationChanges,
+  GraphMutationResult,
   ServiceResult,
-  UpdateDependencyViewEdgeData,
-  UpdateDependencyViewData,
-  UpdateDependencyViewNodeData,
+  UpdateGraphEdgeData,
+  UpdateGraphData,
+  UpdateGraphNodeData,
 } from './types.js';
 
-function generateDependencyViewId(): string {
-  return `depview_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+function generateGraphId(): string {
+  return `graph_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
 
-function generateDependencyViewEdgeId(): string {
+function generateGraphEdgeId(): string {
   return `depedge_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
 
-function getDependencyViews(projectData: ProjectData): DependencyView[] {
-  if (!projectData.dependencyViews) {
-    projectData.dependencyViews = [];
+function getGraphs(projectData: ProjectData): Graph[] {
+  if (!projectData.graphs) {
+    projectData.graphs = [];
   }
-  return projectData.dependencyViews;
+  return projectData.graphs;
 }
 
-function findView(projectData: ProjectData, viewId: string): DependencyView | undefined {
-  return getDependencyViews(projectData).find((view) => view.id === viewId);
+function findGraph(projectData: ProjectData, graphId: string): Graph | undefined {
+  return getGraphs(projectData).find((graph) => graph.id === graphId);
 }
 
-function cloneView(view: DependencyView): DependencyView {
+function cloneGraph(graph: Graph): Graph {
   return {
-    ...view,
-    nodes: view.nodes.map((node) => ({ ...node })),
-    edges: view.edges.map((edge) => ({ ...edge })),
+    ...graph,
+    nodes: graph.nodes.map((node) => ({ ...node })),
+    edges: graph.edges.map((edge) => ({ ...edge })),
   };
 }
 
-function applyNodeUpdate(node: DependencyViewNode, data: UpdateDependencyViewNodeData): void {
+function applyNodeUpdate(node: GraphNode, data: UpdateGraphNodeData): void {
   if (data.x !== undefined) {
     node.x = data.x;
   }
@@ -55,7 +55,7 @@ function applyNodeUpdate(node: DependencyViewNode, data: UpdateDependencyViewNod
   }
 }
 
-function createMutationChanges(partial?: Partial<DependencyViewMutationChanges>): DependencyViewMutationChanges {
+function createMutationChanges(partial?: Partial<GraphMutationChanges>): GraphMutationChanges {
   return {
     addedNodeIds: partial?.addedNodeIds ?? [],
     updatedNodeIds: partial?.updatedNodeIds ?? [],
@@ -66,14 +66,14 @@ function createMutationChanges(partial?: Partial<DependencyViewMutationChanges>)
   };
 }
 
-function buildAdjacency(view: DependencyView): Map<string, string[]> {
+function buildAdjacency(graph: Graph): Map<string, string[]> {
   const adjacency = new Map<string, string[]>();
 
-  for (const node of view.nodes) {
+  for (const node of graph.nodes) {
     adjacency.set(node.taskId, []);
   }
 
-  for (const edge of view.edges) {
+  for (const edge of graph.edges) {
     const neighbors = adjacency.get(edge.fromTaskId);
     if (neighbors) {
       neighbors.push(edge.toTaskId);
@@ -112,13 +112,13 @@ function canReach(adjacency: Map<string, string[]>, startId: string, targetId: s
   return false;
 }
 
-function analyzeDependencyView(view: DependencyView): DependencyViewAnalysis {
-  const nodeIds = view.nodes.map((node) => node.taskId);
-  const adjacency = buildAdjacency(view);
+function analyzeGraph(graph: Graph): GraphAnalysis {
+  const nodeIds = graph.nodes.map((node) => node.taskId);
+  const adjacency = buildAdjacency(graph);
   const indegree = new Map<string, number>(nodeIds.map((nodeId) => [nodeId, 0]));
   const outgoing = new Map<string, number>(nodeIds.map((nodeId) => [nodeId, 0]));
 
-  for (const edge of view.edges) {
+  for (const edge of graph.edges) {
     indegree.set(edge.toTaskId, (indegree.get(edge.toTaskId) ?? 0) + 1);
     outgoing.set(edge.fromTaskId, (outgoing.get(edge.fromTaskId) ?? 0) + 1);
   }
@@ -158,8 +158,8 @@ function analyzeDependencyView(view: DependencyView): DependencyViewAnalysis {
   }
 
   return {
-    viewId: view.id,
-    revision: view.revision,
+    graphId: graph.id,
+    revision: graph.revision,
     topologicalOrder,
     layers,
     readyTaskIds: nodeIds.filter((nodeId) => (indegree.get(nodeId) ?? 0) === 0),
@@ -170,23 +170,23 @@ function analyzeDependencyView(view: DependencyView): DependencyViewAnalysis {
   };
 }
 
-export class DependencyViewService {
+export class GraphService {
   private storage: ProjectStorage;
 
   constructor(storage: ProjectStorage) {
     this.storage = storage;
   }
 
-  async create(projectId: string, data: CreateDependencyViewData): Promise<ServiceResult<DependencyView>> {
+  async create(projectId: string, data: CreateGraphData): Promise<ServiceResult<Graph>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyView>>(projectId, async (projectData) => {
-        const views = getDependencyViews(projectData);
+      const result = await this.storage.mutateProject<ServiceResult<Graph>>(projectId, async (projectData) => {
+        const graphs = getGraphs(projectData);
         const name = data.name.trim();
         if (!name) {
           return {
             result: {
               success: false,
-              error: 'Dependency view name is required',
+              error: 'Dependency graph name is required',
               code: 'VALIDATION_ERROR',
             },
             shouldSave: false,
@@ -194,8 +194,8 @@ export class DependencyViewService {
         }
 
         const now = new Date().toISOString();
-        const view: DependencyView = {
-          id: generateDependencyViewId(),
+        const graph: Graph = {
+          id: generateGraphId(),
           projectId,
           name,
           description: data.description,
@@ -207,11 +207,11 @@ export class DependencyViewService {
           edges: [],
         };
 
-        views.push(view);
+        graphs.push(graph);
         projectData.project.updatedAt = now;
 
         return {
-          result: { success: true, data: view },
+          result: { success: true, data: graph },
           shouldSave: true,
         };
       });
@@ -228,13 +228,13 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to create dependency view',
+        error: error instanceof Error ? error.message : 'Failed to create graph',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async list(projectId: string): Promise<ServiceResult<DependencyView[]>> {
+  async list(projectId: string): Promise<ServiceResult<Graph[]>> {
     try {
       const projectData = await this.storage.readProject(projectId);
       if (!projectData) {
@@ -245,17 +245,17 @@ export class DependencyViewService {
         };
       }
 
-      return { success: true, data: getDependencyViews(projectData).map(cloneView) };
+      return { success: true, data: getGraphs(projectData).map(cloneGraph) };
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to list dependency views',
+        error: error instanceof Error ? error.message : 'Failed to list graphs',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async get(projectId: string, viewId: string): Promise<ServiceResult<DependencyView>> {
+  async get(projectId: string, graphId: string): Promise<ServiceResult<Graph>> {
     try {
       const projectData = await this.storage.readProject(projectId);
       if (!projectData) {
@@ -266,28 +266,28 @@ export class DependencyViewService {
         };
       }
 
-      const view = findView(projectData, viewId);
-      if (!view) {
+      const graph = findGraph(projectData, graphId);
+      if (!graph) {
         return {
           success: false,
-          error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+          error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
           code: 'NOT_FOUND',
         };
       }
 
-      return { success: true, data: cloneView(view) };
+      return { success: true, data: cloneGraph(graph) };
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to get dependency view',
+        error: error instanceof Error ? error.message : 'Failed to get graph',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async update(projectId: string, viewId: string, data: UpdateDependencyViewData): Promise<ServiceResult<DependencyView>> {
+  async update(projectId: string, graphId: string, data: UpdateGraphData): Promise<ServiceResult<Graph>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyView>>(projectId, async (projectData) => {
+      const result = await this.storage.mutateProject<ServiceResult<Graph>>(projectId, async (projectData) => {
         if (Object.keys(data).length === 0) {
           return {
             result: {
@@ -299,12 +299,12 @@ export class DependencyViewService {
           };
         }
 
-        const view = findView(projectData, viewId);
-        if (!view) {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -315,7 +315,7 @@ export class DependencyViewService {
           return {
             result: {
               success: false,
-              error: 'Dependency view name cannot be empty',
+              error: 'Dependency graph name cannot be empty',
               code: 'VALIDATION_ERROR',
             },
             shouldSave: false,
@@ -323,19 +323,19 @@ export class DependencyViewService {
         }
 
         const now = new Date().toISOString();
-        view.name = data.name?.trim() ?? view.name;
+        graph.name = data.name?.trim() ?? graph.name;
         if (data.description !== undefined) {
-          view.description = data.description;
+          graph.description = data.description;
         }
         if (data.dimension !== undefined) {
-          view.dimension = data.dimension;
+          graph.dimension = data.dimension;
         }
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
-          result: { success: true, data: cloneView(view) },
+          result: { success: true, data: cloneGraph(graph) },
           shouldSave: true,
         };
       });
@@ -352,29 +352,29 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to update dependency view',
+        error: error instanceof Error ? error.message : 'Failed to update graph',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async delete(projectId: string, viewId: string): Promise<ServiceResult<void>> {
+  async delete(projectId: string, graphId: string): Promise<ServiceResult<void>> {
     try {
       const result = await this.storage.mutateProject<ServiceResult<void>>(projectId, async (projectData) => {
-        const views = getDependencyViews(projectData);
-        const viewIndex = views.findIndex((view) => view.id === viewId);
-        if (viewIndex === -1) {
+        const graphs = getGraphs(projectData);
+        const graphIndex = graphs.findIndex((graph) => graph.id === graphId);
+        if (graphIndex === -1) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        views.splice(viewIndex, 1);
+        graphs.splice(graphIndex, 1);
         projectData.project.updatedAt = new Date().toISOString();
 
         return {
@@ -395,21 +395,21 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete dependency view',
+        error: error instanceof Error ? error.message : 'Failed to delete graph',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async addNode(projectId: string, viewId: string, data: AddDependencyViewNodeData): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async addNode(projectId: string, graphId: string, data: AddGraphNodeData): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
-        const view = findView(projectData, viewId);
-        if (!view) {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -428,18 +428,18 @@ export class DependencyViewService {
           };
         }
 
-        if (view.nodes.some((node) => node.taskId === data.taskId)) {
+        if (graph.nodes.some((node) => node.taskId === data.taskId)) {
           return {
             result: {
               success: false,
-              error: `Task '${data.taskId}' is already in dependency view '${viewId}'`,
+              error: `Task '${data.taskId}' is already in graph '${graphId}'`,
               code: 'DUPLICATE_ERROR',
             },
             shouldSave: false,
           };
         }
 
-        const node: DependencyViewNode = {
+        const node: GraphNode = {
           taskId: data.taskId,
           x: data.x ?? 0,
           y: data.y ?? 0,
@@ -448,16 +448,16 @@ export class DependencyViewService {
         };
 
         const now = new Date().toISOString();
-        view.nodes.push(node);
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.nodes.push(node);
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({ addedNodeIds: [data.taskId] }),
             },
           },
@@ -477,7 +477,7 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to add task to dependency view',
+        error: error instanceof Error ? error.message : 'Failed to add task to graph',
         code: 'INTERNAL_ERROR',
       };
     }
@@ -485,12 +485,12 @@ export class DependencyViewService {
 
   async updateNode(
     projectId: string,
-    viewId: string,
+    graphId: string,
     taskId: string,
-    data: UpdateDependencyViewNodeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>> {
+    data: UpdateGraphNodeData
+  ): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
         if (Object.keys(data).length === 0) {
           return {
             result: {
@@ -502,24 +502,24 @@ export class DependencyViewService {
           };
         }
 
-        const view = findView(projectData, viewId);
-        if (!view) {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        const node = view.nodes.find((item) => item.taskId === taskId);
+        const node = graph.nodes.find((item) => item.taskId === taskId);
         if (!node) {
           return {
             result: {
               success: false,
-              error: `Task '${taskId}' is not present in dependency view '${viewId}'`,
+              error: `Task '${taskId}' is not present in graph '${graphId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -529,15 +529,15 @@ export class DependencyViewService {
         applyNodeUpdate(node, data);
 
         const now = new Date().toISOString();
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({ updatedNodeIds: [taskId] }),
             },
           },
@@ -557,19 +557,15 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to update dependency view node',
+        error: error instanceof Error ? error.message : 'Failed to update graph node',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async batchUpdateNodes(
-    projectId: string,
-    viewId: string,
-    data: BatchUpdateDependencyViewNodesData
-  ): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async batchUpdateNodes(projectId: string, graphId: string, data: BatchUpdateGraphNodesData): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
         if (data.nodes.length === 0) {
           return {
             result: {
@@ -581,12 +577,12 @@ export class DependencyViewService {
           };
         }
 
-        const view = findView(projectData, viewId);
-        if (!view) {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -594,12 +590,12 @@ export class DependencyViewService {
         }
 
         for (const nodeUpdate of data.nodes) {
-          const node = view.nodes.find((item) => item.taskId === nodeUpdate.taskId);
+          const node = graph.nodes.find((item) => item.taskId === nodeUpdate.taskId);
           if (!node) {
             return {
               result: {
                 success: false,
-                error: `Task '${nodeUpdate.taskId}' is not present in dependency view '${viewId}'`,
+                error: `Task '${nodeUpdate.taskId}' is not present in graph '${graphId}'`,
                 code: 'NOT_FOUND',
               },
               shouldSave: false,
@@ -610,15 +606,15 @@ export class DependencyViewService {
         }
 
         const now = new Date().toISOString();
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({
                 updatedNodeIds: [...new Set(data.nodes.map((node) => node.taskId))],
               }),
@@ -640,53 +636,53 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to batch update dependency view nodes',
+        error: error instanceof Error ? error.message : 'Failed to batch update graph nodes',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async removeNode(projectId: string, viewId: string, taskId: string): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async removeNode(projectId: string, graphId: string, taskId: string): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
-        const view = findView(projectData, viewId);
-        if (!view) {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        const nodeIndex = view.nodes.findIndex((node) => node.taskId === taskId);
+        const nodeIndex = graph.nodes.findIndex((node) => node.taskId === taskId);
         if (nodeIndex === -1) {
           return {
             result: {
               success: false,
-              error: `Task '${taskId}' is not present in dependency view '${viewId}'`,
+              error: `Task '${taskId}' is not present in graph '${graphId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        view.nodes.splice(nodeIndex, 1);
-        const removedEdgeIds = view.edges.filter((edge) => edge.fromTaskId === taskId || edge.toTaskId === taskId).map((edge) => edge.id);
-        view.edges = view.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
+        graph.nodes.splice(nodeIndex, 1);
+        const removedEdgeIds = graph.edges.filter((edge) => edge.fromTaskId === taskId || edge.toTaskId === taskId).map((edge) => edge.id);
+        graph.edges = graph.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
 
         const now = new Date().toISOString();
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({
                 removedNodeIds: [taskId],
                 removedEdgeIds,
@@ -709,21 +705,21 @@ export class DependencyViewService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to remove task from dependency view',
+        error: error instanceof Error ? error.message : 'Failed to remove task from graph',
         code: 'INTERNAL_ERROR',
       };
     }
   }
 
-  async addEdge(projectId: string, viewId: string, data: AddDependencyViewEdgeData): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async addEdge(projectId: string, graphId: string, data: AddGraphEdgeData): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
-        const view = findView(projectData, viewId);
-        if (!view) {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -741,31 +737,31 @@ export class DependencyViewService {
           };
         }
 
-        const nodeIds = new Set(view.nodes.map((node) => node.taskId));
+        const nodeIds = new Set(graph.nodes.map((node) => node.taskId));
         if (!nodeIds.has(data.fromTaskId) || !nodeIds.has(data.toTaskId)) {
           return {
             result: {
               success: false,
-              error: 'Both tasks must be present in the dependency view before connecting them',
+              error: 'Both tasks must be present in the graph before connecting them',
               code: 'VALIDATION_ERROR',
             },
             shouldSave: false,
           };
         }
 
-        const duplicateEdge = view.edges.find((edge) => edge.fromTaskId === data.fromTaskId && edge.toTaskId === data.toTaskId);
+        const duplicateEdge = graph.edges.find((edge) => edge.fromTaskId === data.fromTaskId && edge.toTaskId === data.toTaskId);
         if (duplicateEdge) {
           return {
             result: {
               success: false,
-              error: 'That dependency already exists in the view',
+              error: 'That dependency already exists in the graph',
               code: 'DUPLICATE_ERROR',
             },
             shouldSave: false,
           };
         }
 
-        const adjacency = buildAdjacency(view);
+        const adjacency = buildAdjacency(graph);
         if (canReach(adjacency, data.toTaskId, data.fromTaskId)) {
           return {
             result: {
@@ -778,8 +774,8 @@ export class DependencyViewService {
         }
 
         const now = new Date().toISOString();
-        const edge: DependencyViewEdge = {
-          id: generateDependencyViewEdgeId(),
+        const edge: GraphEdge = {
+          id: generateGraphEdgeId(),
           fromTaskId: data.fromTaskId,
           toTaskId: data.toTaskId,
           kind: 'hard',
@@ -787,16 +783,16 @@ export class DependencyViewService {
           createdAt: now,
         };
 
-        view.edges.push(edge);
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.edges.push(edge);
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({ addedEdgeIds: [edge.id] }),
             },
           },
@@ -824,12 +820,12 @@ export class DependencyViewService {
 
   async updateEdge(
     projectId: string,
-    viewId: string,
+    graphId: string,
     edgeId: string,
-    data: UpdateDependencyViewEdgeData
-  ): Promise<ServiceResult<DependencyViewMutationResult>> {
+    data: UpdateGraphEdgeData
+  ): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
         if (Object.keys(data).length === 0) {
           return {
             result: {
@@ -841,24 +837,24 @@ export class DependencyViewService {
           };
         }
 
-        const view = findView(projectData, viewId);
-        if (!view) {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        const edge = view.edges.find((item) => item.id === edgeId);
+        const edge = graph.edges.find((item) => item.id === edgeId);
         if (!edge) {
           return {
             result: {
               success: false,
-              error: `Dependency edge with ID '${edgeId}' not found in view '${viewId}'`,
+              error: `Dependency edge with ID '${edgeId}' not found in graph '${graphId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
@@ -879,26 +875,26 @@ export class DependencyViewService {
           };
         }
 
-        const nodeIds = new Set(view.nodes.map((node) => node.taskId));
+        const nodeIds = new Set(graph.nodes.map((node) => node.taskId));
         if (!nodeIds.has(nextFromTaskId) || !nodeIds.has(nextToTaskId)) {
           return {
             result: {
               success: false,
-              error: 'Both tasks must be present in the dependency view before updating an edge',
+              error: 'Both tasks must be present in the graph before updating an edge',
               code: 'VALIDATION_ERROR',
             },
             shouldSave: false,
           };
         }
 
-        const duplicateEdge = view.edges.find(
+        const duplicateEdge = graph.edges.find(
           (item) => item.id !== edgeId && item.fromTaskId === nextFromTaskId && item.toTaskId === nextToTaskId
         );
         if (duplicateEdge) {
           return {
             result: {
               success: false,
-              error: 'That dependency already exists in the view',
+              error: 'That dependency already exists in the graph',
               code: 'DUPLICATE_ERROR',
             },
             shouldSave: false,
@@ -906,8 +902,8 @@ export class DependencyViewService {
         }
 
         const adjacency = buildAdjacency({
-          ...view,
-          edges: view.edges.filter((item) => item.id !== edgeId).map((item) => ({ ...item })),
+          ...graph,
+          edges: graph.edges.filter((item) => item.id !== edgeId).map((item) => ({ ...item })),
         });
         if (canReach(adjacency, nextToTaskId, nextFromTaskId)) {
           return {
@@ -927,15 +923,15 @@ export class DependencyViewService {
         }
 
         const now = new Date().toISOString();
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({ updatedEdgeIds: [edgeId] }),
             },
           },
@@ -961,44 +957,44 @@ export class DependencyViewService {
     }
   }
 
-  async removeEdge(projectId: string, viewId: string, edgeId: string): Promise<ServiceResult<DependencyViewMutationResult>> {
+  async removeEdge(projectId: string, graphId: string, edgeId: string): Promise<ServiceResult<GraphMutationResult>> {
     try {
-      const result = await this.storage.mutateProject<ServiceResult<DependencyViewMutationResult>>(projectId, async (projectData) => {
-        const view = findView(projectData, viewId);
-        if (!view) {
+      const result = await this.storage.mutateProject<ServiceResult<GraphMutationResult>>(projectId, async (projectData) => {
+        const graph = findGraph(projectData, graphId);
+        if (!graph) {
           return {
             result: {
               success: false,
-              error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+              error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        const edgeIndex = view.edges.findIndex((edge) => edge.id === edgeId);
+        const edgeIndex = graph.edges.findIndex((edge) => edge.id === edgeId);
         if (edgeIndex === -1) {
           return {
             result: {
               success: false,
-              error: `Dependency edge with ID '${edgeId}' not found in view '${viewId}'`,
+              error: `Dependency edge with ID '${edgeId}' not found in graph '${graphId}'`,
               code: 'NOT_FOUND',
             },
             shouldSave: false,
           };
         }
 
-        view.edges.splice(edgeIndex, 1);
+        graph.edges.splice(edgeIndex, 1);
         const now = new Date().toISOString();
-        view.updatedAt = now;
-        view.revision += 1;
+        graph.updatedAt = now;
+        graph.revision += 1;
         projectData.project.updatedAt = now;
 
         return {
           result: {
             success: true,
             data: {
-              view: cloneView(view),
+              graph: cloneGraph(graph),
               changes: createMutationChanges({ removedEdgeIds: [edgeId] }),
             },
           },
@@ -1024,7 +1020,7 @@ export class DependencyViewService {
     }
   }
 
-  async analyze(projectId: string, viewId: string): Promise<ServiceResult<DependencyViewAnalysis>> {
+  async analyze(projectId: string, graphId: string): Promise<ServiceResult<GraphAnalysis>> {
     try {
       const projectData = await this.storage.readProject(projectId);
       if (!projectData) {
@@ -1035,23 +1031,23 @@ export class DependencyViewService {
         };
       }
 
-      const view = findView(projectData, viewId);
-      if (!view) {
+      const graph = findGraph(projectData, graphId);
+      if (!graph) {
         return {
           success: false,
-          error: `Dependency view with ID '${viewId}' not found in project '${projectId}'`,
+          error: `Dependency graph with ID '${graphId}' not found in project '${projectId}'`,
           code: 'NOT_FOUND',
         };
       }
 
       return {
         success: true,
-        data: analyzeDependencyView(view),
+        data: analyzeGraph(graph),
       };
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to analyze dependency view',
+        error: error instanceof Error ? error.message : 'Failed to analyze graph',
         code: 'INTERNAL_ERROR',
       };
     }

@@ -44,7 +44,7 @@ describe('Web Server API', () => {
       },
       tasks: [],
       tags: [],
-      dependencyViews: [],
+      graphs: [],
     };
     await ensureDir(tempDir);
     await writeJsonFile(path.join(tempDir, `${projectId}.json`), projectData);
@@ -245,8 +245,8 @@ describe('Web Server API', () => {
     });
   });
 
-  describe('Dependency View API', () => {
-    it('should create, connect, analyze, and delete dependency views', async () => {
+  describe('Graph API', () => {
+    it('should create, connect, analyze, and delete graphs', async () => {
       const createTaskA = await fetch(api('/api/tasks'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -261,40 +261,40 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Release Graph', description: 'Release ordering', dimension: 'release' }),
       });
-      expect(createViewRes.status).toBe(200);
-      const createViewData = (await createViewRes.json()) as any;
-      const viewId = createViewData.data.id;
+      expect(createGraphRes.status).toBe(200);
+      const createViewData = (await createGraphRes.json()) as any;
+      const graphId = createViewData.data.id;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graphId}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graphId}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
 
-      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/edges`), {
+      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graphId}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
       });
       expect(addEdgeRes.status).toBe(200);
 
-      const analyzeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}/analyze`));
+      const analyzeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graphId}/analyze`));
       expect(analyzeRes.status).toBe(200);
       const analyzeData = (await analyzeRes.json()) as any;
       expect(analyzeData.data.topologicalOrder).toEqual([taskA.id, taskB.id]);
       expect(analyzeData.data.readyTaskIds).toEqual([taskA.id]);
 
-      const deleteViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${viewId}`), {
+      const deleteViewRes = await fetch(api(`/api/projects/${projectId}/graphs/${graphId}`), {
         method: 'DELETE',
       });
       expect(deleteViewRes.status).toBe(200);
@@ -315,31 +315,31 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Cycle Guard', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
       });
 
-      const cycleRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      const cycleRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskB.id, toTaskId: taskA.id }),
@@ -365,25 +365,25 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Delete Edge Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
 
-      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
@@ -391,7 +391,7 @@ describe('Web Server API', () => {
       const addEdgeData = (await addEdgeRes.json()) as any;
       const edgeId = addEdgeData.data.edges[0].id;
 
-      const deleteEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges/${edgeId}`), {
+      const deleteEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges/${edgeId}`), {
         method: 'DELETE',
       });
 
@@ -417,25 +417,25 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Reverse Edge Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
 
-      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
@@ -443,7 +443,7 @@ describe('Web Server API', () => {
       const addEdgeData = (await addEdgeRes.json()) as any;
       const edgeId = addEdgeData.data.edges[0].id;
 
-      const updateEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges/${edgeId}`), {
+      const updateEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges/${edgeId}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskB.id, toTaskId: taskA.id }),
@@ -472,22 +472,22 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Edge Description Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
       for (const taskId of [taskA.id, taskB.id]) {
-        await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+        await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ taskId }),
         });
       }
 
-      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      const addEdgeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id, description: 'A lands before B' }),
@@ -496,7 +496,7 @@ describe('Web Server API', () => {
       expect(addEdgeData.data.edges[0].description).toBe('A lands before B');
 
       const edgeId = addEdgeData.data.edges[0].id;
-      const updateRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges/${edgeId}`), {
+      const updateRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges/${edgeId}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description: 'Updated reason' }),
@@ -506,7 +506,7 @@ describe('Web Server API', () => {
       expect(updateData.data.edges[0].description).toBe('Updated reason');
     });
 
-    it('should remove the task node and its edges from dependency views when the task is deleted', async () => {
+    it('should remove the task node and its edges from graphs when the task is deleted', async () => {
       const createTaskA = await fetch(api('/api/tasks'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -521,22 +521,22 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Cleanup Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
       for (const taskId of [taskA.id, taskB.id]) {
-        await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+        await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ taskId }),
         });
       }
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
@@ -545,13 +545,13 @@ describe('Web Server API', () => {
       const deleteRes = await fetch(api(`/api/tasks?projectId=${projectId}&taskId=${taskA.id}`), { method: 'DELETE' });
       expect(deleteRes.status).toBe(200);
 
-      const viewRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}`));
-      const viewData = (await viewRes.json()) as any;
-      expect(viewData.data.nodes.map((node: any) => node.taskId)).toEqual([taskB.id]);
-      expect(viewData.data.edges).toHaveLength(0);
+      const graphRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}`));
+      const graphData = (await graphRes.json()) as any;
+      expect(graphData.data.nodes.map((node: any) => node.taskId)).toEqual([taskB.id]);
+      expect(graphData.data.edges).toHaveLength(0);
     });
 
-    it('should return a full dependency view after removing a node', async () => {
+    it('should return a full graph after removing a node', async () => {
       const createTaskA = await fetch(api('/api/tasks'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -566,30 +566,30 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Delete Node Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromTaskId: taskA.id, toTaskId: taskB.id }),
       });
 
-      const removeNodeRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes/${taskA.id}`), {
+      const removeNodeRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes/${taskA.id}`), {
         method: 'DELETE',
       });
 
@@ -618,16 +618,16 @@ describe('Web Server API', () => {
         )
       );
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Concurrent Graph', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as { data: { id: string } };
+      const { data: graph } = (await createGraphRes.json()) as { data: { id: string } };
 
       await Promise.all(
         createdTasks.map((task) =>
-          fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+          fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ taskId: task.data.id }),
@@ -638,7 +638,7 @@ describe('Web Server API', () => {
       const sourceTaskId = createdTasks[0].data.id;
       const edgeResponses = await Promise.all(
         createdTasks.slice(1).map((task) =>
-          fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/edges`), {
+          fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/edges`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fromTaskId: sourceTaskId, toTaskId: task.data.id }),
@@ -651,8 +651,8 @@ describe('Web Server API', () => {
       });
 
       const savedProject = await readJsonFile<ProjectData>(path.join(tempDir, `${projectId}.json`));
-      expect(savedProject.dependencyViews).toHaveLength(1);
-      expect(savedProject.dependencyViews[0].edges).toHaveLength(5);
+      expect(savedProject.graphs).toHaveLength(1);
+      expect(savedProject.graphs[0].edges).toHaveLength(5);
     });
 
     it('should batch update node positions in a single request', async () => {
@@ -670,25 +670,25 @@ describe('Web Server API', () => {
       const { data: taskA } = (await createTaskA.json()) as any;
       const { data: taskB } = (await createTaskB.json()) as any;
 
-      const createViewRes = await fetch(api(`/api/projects/${projectId}/dependency-views`), {
+      const createGraphRes = await fetch(api(`/api/projects/${projectId}/graphs`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Batch Layout', description: '' }),
       });
-      const { data: view } = (await createViewRes.json()) as any;
+      const { data: graph } = (await createGraphRes.json()) as any;
 
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskA.id }),
       });
-      await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId: taskB.id }),
       });
 
-      const batchRes = await fetch(api(`/api/projects/${projectId}/dependency-views/${view.id}/nodes`), {
+      const batchRes = await fetch(api(`/api/projects/${projectId}/graphs/${graph.id}/nodes`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -704,7 +704,7 @@ describe('Web Server API', () => {
       expect(batchData.success).toBe(true);
 
       const savedProject = await readJsonFile<ProjectData>(path.join(tempDir, `${projectId}.json`));
-      const savedView = savedProject.dependencyViews.find((item) => item.id === view.id);
+      const savedView = savedProject.graphs.find((item) => item.id === graph.id);
       expect(savedView?.nodes.find((node) => node.taskId === taskA.id)?.x).toBe(320);
       expect(savedView?.nodes.find((node) => node.taskId === taskB.id)?.y).toBe(240);
     });
@@ -756,7 +756,7 @@ describe('Web Server API', () => {
               },
               tasks: [],
               tags: [],
-              dependencyViews: [],
+              graphs: [],
             },
           ],
         }),

@@ -144,7 +144,7 @@ export class ProjectStorage {
       project,
       tasks: [],
       tags: [],
-      dependencyViews: [],
+      graphs: [],
     };
 
     const filePath = this.getFilePath(projectId);
@@ -164,7 +164,7 @@ export class ProjectStorage {
       const projectData = await readJsonFile<ProjectData>(filePath);
       return {
         ...projectData,
-        dependencyViews: projectData.dependencyViews ?? [],
+        graphs: projectData.graphs ?? [],
       };
     } catch (error) {
       if (error instanceof Error && error.message.includes('ENOENT')) {

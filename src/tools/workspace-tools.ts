@@ -125,7 +125,7 @@ export const resolveProjectTool = {
             targetDate: projectData.project.targetDate,
           },
           taskCount: projectData.tasks.length,
-          dependencyViewCount: Array.isArray(projectData.dependencyViews) ? projectData.dependencyViews.length : 0,
+          graphCount: Array.isArray(projectData.graphs) ? projectData.graphs.length : 0,
         },
       };
     } catch (error) {

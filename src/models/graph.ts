@@ -1,8 +1,8 @@
 /**
- * Dependency view (planning graph) entities and analysis result
+ * Graph entities and analysis result
  */
 
-export interface DependencyViewNode {
+export interface GraphNode {
   taskId: string;
   x: number;
   y: number;
@@ -10,7 +10,7 @@ export interface DependencyViewNode {
   note: string | null;
 }
 
-export interface DependencyViewEdge {
+export interface GraphEdge {
   id: string;
   fromTaskId: string;
   toTaskId: string;
@@ -19,7 +19,7 @@ export interface DependencyViewEdge {
   createdAt: string; // ISO 8601 datetime string
 }
 
-export interface DependencyView {
+export interface Graph {
   id: string;
   projectId: string;
   name: string;
@@ -28,12 +28,12 @@ export interface DependencyView {
   createdAt: string; // ISO 8601 datetime string
   updatedAt: string; // ISO 8601 datetime string
   revision: number;
-  nodes: DependencyViewNode[];
-  edges: DependencyViewEdge[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
 }
 
-export interface DependencyViewAnalysis {
-  viewId: string;
+export interface GraphAnalysis {
+  graphId: string;
   revision: number;
   topologicalOrder: string[];
   layers: string[][];

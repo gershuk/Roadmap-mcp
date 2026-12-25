@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { existsSync, realpathSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
-import { DependencyViewService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
+import { GraphService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
 import { ProjectTemplateService } from '../services/project-template-service.js';
 import { ProjectChangeFeed } from './change-feed.js';
 
@@ -50,14 +50,14 @@ function resolveAppPath(): string {
 }
 
 const tagService = new TagService(storage);
-const dependencyViewService = new DependencyViewService(storage);
+const graphService = new GraphService(storage);
 
-function unwrapDependencyViewMutation(data: unknown): unknown {
-  if (typeof data !== 'object' || data === null || !('view' in data)) {
+function unwrapGraphMutation(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('graph' in data)) {
     return data;
   }
 
-  return (data as { view: unknown }).view;
+  return (data as { graph: unknown }).graph;
 }
 
 function normalizeRepositoryUrl(repository: string | undefined): string | null {
@@ -152,65 +152,65 @@ export function createServer(port: number = 7860): Promise<Server> {
       }
     });
 
-    app.get('/api/projects/:projectId/dependency-views', async (req, res) => {
+    app.get('/api/projects/:projectId/graphs', async (req, res) => {
       try {
-        const result = await dependencyViewService.list(req.params.projectId);
+        const result = await graphService.list(req.params.projectId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.post('/api/projects/:projectId/dependency-views', async (req, res) => {
+    app.post('/api/projects/:projectId/graphs', async (req, res) => {
       try {
-        const result = await dependencyViewService.create(req.params.projectId, req.body);
+        const result = await graphService.create(req.params.projectId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.get('/api/projects/:projectId/dependency-views/:viewId', async (req, res) => {
+    app.get('/api/projects/:projectId/graphs/:graphId', async (req, res) => {
       try {
-        const result = await dependencyViewService.get(req.params.projectId, req.params.viewId);
+        const result = await graphService.get(req.params.projectId, req.params.graphId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.put('/api/projects/:projectId/dependency-views/:viewId', async (req, res) => {
+    app.put('/api/projects/:projectId/graphs/:graphId', async (req, res) => {
       try {
-        const result = await dependencyViewService.update(req.params.projectId, req.params.viewId, req.body);
+        const result = await graphService.update(req.params.projectId, req.params.graphId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.delete('/api/projects/:projectId/dependency-views/:viewId', async (req, res) => {
+    app.delete('/api/projects/:projectId/graphs/:graphId', async (req, res) => {
       try {
-        const result = await dependencyViewService.delete(req.params.projectId, req.params.viewId);
+        const result = await graphService.delete(req.params.projectId, req.params.graphId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
@@ -222,107 +222,107 @@ export function createServer(port: number = 7860): Promise<Server> {
       }
     });
 
-    app.post('/api/projects/:projectId/dependency-views/:viewId/nodes', async (req, res) => {
+    app.post('/api/projects/:projectId/graphs/:graphId/nodes', async (req, res) => {
       try {
-        const result = await dependencyViewService.addNode(req.params.projectId, req.params.viewId, req.body);
+        const result = await graphService.addNode(req.params.projectId, req.params.graphId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.put('/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId', async (req, res) => {
+    app.put('/api/projects/:projectId/graphs/:graphId/nodes/:taskId', async (req, res) => {
       try {
-        const result = await dependencyViewService.updateNode(req.params.projectId, req.params.viewId, req.params.taskId, req.body);
+        const result = await graphService.updateNode(req.params.projectId, req.params.graphId, req.params.taskId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.put('/api/projects/:projectId/dependency-views/:viewId/nodes', async (req, res) => {
+    app.put('/api/projects/:projectId/graphs/:graphId/nodes', async (req, res) => {
       try {
-        const result = await dependencyViewService.batchUpdateNodes(req.params.projectId, req.params.viewId, req.body);
+        const result = await graphService.batchUpdateNodes(req.params.projectId, req.params.graphId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.delete('/api/projects/:projectId/dependency-views/:viewId/nodes/:taskId', async (req, res) => {
+    app.delete('/api/projects/:projectId/graphs/:graphId/nodes/:taskId', async (req, res) => {
       try {
-        const result = await dependencyViewService.removeNode(req.params.projectId, req.params.viewId, req.params.taskId);
+        const result = await graphService.removeNode(req.params.projectId, req.params.graphId, req.params.taskId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.post('/api/projects/:projectId/dependency-views/:viewId/edges', async (req, res) => {
+    app.post('/api/projects/:projectId/graphs/:graphId/edges', async (req, res) => {
       try {
-        const result = await dependencyViewService.addEdge(req.params.projectId, req.params.viewId, req.body);
+        const result = await graphService.addEdge(req.params.projectId, req.params.graphId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.put('/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId', async (req, res) => {
+    app.put('/api/projects/:projectId/graphs/:graphId/edges/:edgeId', async (req, res) => {
       try {
-        const result = await dependencyViewService.updateEdge(req.params.projectId, req.params.viewId, req.params.edgeId, req.body);
+        const result = await graphService.updateEdge(req.params.projectId, req.params.graphId, req.params.edgeId, req.body);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.delete('/api/projects/:projectId/dependency-views/:viewId/edges/:edgeId', async (req, res) => {
+    app.delete('/api/projects/:projectId/graphs/:graphId/edges/:edgeId', async (req, res) => {
       try {
-        const result = await dependencyViewService.removeEdge(req.params.projectId, req.params.viewId, req.params.edgeId);
+        const result = await graphService.removeEdge(req.params.projectId, req.params.graphId, req.params.edgeId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });
           return;
         }
-        res.json({ success: true, data: unwrapDependencyViewMutation(result.data) });
+        res.json({ success: true, data: unwrapGraphMutation(result.data) });
       } catch (error) {
         res.status(500).json({ error: (error as Error).message });
       }
     });
 
-    app.get('/api/projects/:projectId/dependency-views/:viewId/analyze', async (req, res) => {
+    app.get('/api/projects/:projectId/graphs/:graphId/analyze', async (req, res) => {
       try {
-        const result = await dependencyViewService.analyze(req.params.projectId, req.params.viewId);
+        const result = await graphService.analyze(req.params.projectId, req.params.graphId);
         if (!result.success) {
           const statusCode = result.code === 'NOT_FOUND' ? 404 : 400;
           res.status(statusCode).json({ error: result.error });

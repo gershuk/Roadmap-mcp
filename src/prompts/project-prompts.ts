@@ -73,7 +73,7 @@ const projectPrompts: Prompt[] = [
   {
     name: 'build-planning-view',
     description:
-      'Build a focused planning view (dependency graph) from a subset of tasks, with described edges, an automatic layout and an execution analysis',
+      'Build a focused planning graph from a subset of tasks, with described edges, an automatic layout and an execution analysis',
     arguments: [
       {
         name: 'projectId',
@@ -90,7 +90,7 @@ const projectPrompts: Prompt[] = [
   {
     name: 'refine-planning-view',
     description:
-      'Audit an existing planning view: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph',
+      'Audit an existing planning graph: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph',
     arguments: [
       {
         name: 'projectId',
@@ -98,8 +98,8 @@ const projectPrompts: Prompt[] = [
         required: false,
       },
       {
-        name: 'viewId',
-        description: 'Specific dependency view ID (optional; if not provided, pick the most relevant view of the project)',
+        name: 'graphId',
+        description: 'Specific graph ID (optional; if not provided, pick the most relevant graph of the project)',
         required: false,
       },
     ],
@@ -166,7 +166,7 @@ function getRecommendNextTasksPrompt(projectId?: string, limit?: string): GetPro
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 - If limit is provided and valid, return that many recommendations.
 - If limit is not provided or invalid, default to 3 recommendations.
 
@@ -192,7 +192,7 @@ function getRecommendNextTasksPrompt(projectId?: string, limit?: string): GetPro
 
 1. **Resolve the project**: call list_projects when the project is not clear yet; ask one short question only when several projects are equally plausible.
 2. **Start from ready work**: call get_next_tasks for the project. It skips blocked tasks and ranks the ready ones by priority and due date. Use list_tasks with readyOnly=true as a fallback, or list_tasks without filters when you need the full backlog.
-3. **Never recommend a blocked task**: a task is blocked when an unfinished task points to it in a dependency view. Every listed task carries ready and blockedBy. When the project has planning views, analyze_dependency_view returns the execution layers and confirms ready versus blocked work.
+3. **Never recommend a blocked task**: a task is blocked when an unfinished task points to it in a graph. Every listed task carries ready and blockedBy. When the project has planning graphs, analyze_graph returns the execution layers and confirms ready versus blocked work.
 4. **Check due dates**: Identify tasks due soon or overdue among the ready tasks.
 5. **Generate recommendation list**: Provide the requested number of ready tasks to prioritize with reasons, and list blocked tasks separately with what blocks them.
 
@@ -249,7 +249,7 @@ function getAutoPrioritizePrompt(projectId?: string): GetPromptResult {
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## Priority Adjustment Rules:
 
@@ -398,7 +398,7 @@ function getQuickCapturePrompt(idea: string, projectId?: string): GetPromptResul
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## [Non-intrusive task] Pause your current work briefly to complete this quick capture, then let the user know it's done and resume what you were doing.
 
@@ -521,7 +521,7 @@ Launch the Roadmap-mcp web visualization interface now.`,
 }
 
 /**
- * Build Planning View
+ * Build Planning Graph
  * Turn a subset of tasks into a focused dependency graph with described edges
  */
 function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetPromptResult {
@@ -529,13 +529,13 @@ function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetProm
   const requestedFocus = formatOptionalArgument(focus);
 
   return {
-    description: 'Planning View Builder',
+    description: 'Planning Graph Builder',
     messages: [
       {
         role: 'user',
         content: {
           type: 'text',
-          text: `Please build a focused planning view (dependency graph) from a subset of tasks.
+          text: `Please build a focused planning graph from a subset of tasks.
 
 ## Provided Arguments
 - projectId: ${requestedProjectId}
@@ -543,23 +543,23 @@ function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetProm
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 - If focus is provided, use it as the slice to visualize (for example "release 1.0", "auth work", "near-term work").
-- If focus is not provided, derive the slice from the conversation; if it is still unclear, ask one short question before creating the view.
+- If focus is not provided, derive the slice from the conversation; if it is still unclear, ask one short question before creating the graph.
 
 ## Please perform the following steps
 
 1. **Read the project state**: use get_project and list_tasks (set includeCompleted when finished work belongs to the slice).
 2. **Pick the task subset**: include only tasks that need dependency clarity together. Keep every node atomic; if a task is too large, split it with create_task first and connect the pieces with edges instead of nesting subtasks.
-3. **Create the view**: use create_dependency_view with a clear name and a description that explains the purpose of this slice (optional dimension).
-4. **Add nodes**: add the selected tasks with add_task, or batch_update_dependency_view_nodes when several nodes need coordinates, collapsed or note values.
-5. **Describe relationships**: add edges with add_dependency_view_edge only where the order really matters and always pass a description that explains why the dependency exists. Never add an edge without a reason.
-6. **Arrange and analyze**: run layout_dependency_view (choose the direction that reads better: horizontal or vertical), then analyze_dependency_view to see topological layers, ready, blocked, root, leaf and isolated tasks.
-7. **Report the result**: view name and purpose, included tasks, edges with their reasons, and what is ready versus blocked right now.
+3. **Create the graph**: use create_graph with a clear name and a description that explains the purpose of this slice (optional dimension).
+4. **Add nodes**: add the selected tasks with add_task, or batch_update_graph_nodes when several nodes need coordinates, collapsed or note values.
+5. **Describe relationships**: add edges with add_graph_edge only where the order really matters and always pass a description that explains why the dependency exists. Never add an edge without a reason.
+6. **Arrange and analyze**: run layout_graph (choose the direction that reads better: horizontal or vertical), then analyze_graph to see topological layers, ready, blocked, root, leaf and isolated tasks.
+7. **Report the result**: graph name and purpose, included tasks, edges with their reasons, and what is ready versus blocked right now.
 
 ## Output Format
 
-### Planning View
+### Planning Graph
 - Name:
 - Purpose / slice:
 
@@ -575,7 +575,7 @@ function getBuildPlanningViewPrompt(projectId?: string, focus?: string): GetProm
 
 ## Important Reminder
 
-Planning views are focused workspaces, not full project dumps. When the user later wants a different horizon or theme, create a separate view instead of growing this one.`,
+Planning graphs are focused workspaces, not full project dumps. When the user later wants a different horizon or theme, create a separate graph instead of growing this one.`,
         },
       },
     ],
@@ -583,41 +583,41 @@ Planning views are focused workspaces, not full project dumps. When the user lat
 }
 
 /**
- * Refine Planning View
- * Audit an existing planning view: descriptions, directions, node set and layout
+ * Refine Planning Graph
+ * Audit an existing planning graph: descriptions, directions, node set and layout
  */
-function getRefinePlanningViewPrompt(projectId?: string, viewId?: string): GetPromptResult {
+function getRefinePlanningViewPrompt(projectId?: string, graphId?: string): GetPromptResult {
   const requestedProjectId = formatOptionalArgument(projectId);
-  const requestedViewId = formatOptionalArgument(viewId);
+  const requestedViewId = formatOptionalArgument(graphId);
 
   return {
-    description: 'Planning View Review Assistant',
+    description: 'Planning Graph Review Assistant',
     messages: [
       {
         role: 'user',
         content: {
           type: 'text',
-          text: `Please review and improve an existing planning view.
+          text: `Please review and improve an existing planning graph.
 
 ## Provided Arguments
 - projectId: ${requestedProjectId}
-- viewId: ${requestedViewId}
+- graphId: ${requestedViewId}
 
 ## Argument Handling Rules
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
-- If viewId is provided, use that view if it exists; if it does not exist, tell the user clearly.
-- If viewId is not provided, list the project views with list_dependency_views and pick the most relevant one. If the project has no views yet, say so and suggest creating one.
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If graphId is provided, use that graph if it exists; if it does not exist, tell the user clearly.
+- If graphId is not provided, list the project graphs with list_graphs and pick the most relevant one. If the project has no graphs yet, say so and suggest creating one.
 
 ## Please perform the following steps
 
-1. **Read the view**: use get_dependency_view (add verbose=true when raw node coordinates or edge internals are needed).
-2. **Analyze structure**: run analyze_dependency_view to get topological layers plus ready, blocked, root, leaf and isolated tasks.
-3. **Audit edge descriptions**: every edge must explain why the dependency exists. Fill missing or vague descriptions with update_dependency_view_edge.
-4. **Fix relationships**: add missing implied dependencies with add_dependency_view_edge, reverse edges that contradict the real order with update_dependency_view_edge, and remove obsolete or duplicated edges with remove_edge.
+1. **Read the graph**: use get_graph (add verbose=true when raw node coordinates or edge internals are needed).
+2. **Analyze structure**: run analyze_graph to get topological layers plus ready, blocked, root, leaf and isolated tasks.
+3. **Audit edge descriptions**: every edge must explain why the dependency exists. Fill missing or vague descriptions with update_graph_edge.
+4. **Fix relationships**: add missing implied dependencies with add_graph_edge, reverse edges that contradict the real order with update_graph_edge, and remove obsolete or duplicated edges with remove_edge.
 5. **Check the node set**: remove tasks that do not belong in this slice with remove_task and add missing tasks with add_task.
-6. **Check node fields**: priority and tags live on the task, so update them through update_dependency_view_node (or update_task) when the plan changed.
-7. **Re-layout**: run layout_dependency_view when the structure changed so the graph stays readable.
+6. **Check node fields**: priority and tags live on the task, so update them through update_graph_node (or update_task) when the plan changed.
+7. **Re-layout**: run layout_graph when the structure changed so the graph stays readable.
 8. **Report the result**: what changed and what is ready versus blocked now.
 
 ## Output Format
@@ -670,7 +670,7 @@ function getStartFromTemplatePrompt(templateName?: string, projectName?: string)
 2. **Create the project**: call apply_template with templateName, projectName, description, startDate and targetDate.
 3. **Review the result**: use get_project to confirm the created tasks and tags.
 4. **Adapt to the user**: adjust task titles, priorities, statuses, due dates and assignees with update_task when the conversation implies different values.
-5. **Sequence the work**: when execution order matters, create a planning view from the template tasks (see the build-planning-view workflow) and connect the tasks with described dependency edges.
+5. **Sequence the work**: when execution order matters, create a planning graph from the template tasks (see the build-planning-view workflow) and connect the tasks with described dependency edges.
 6. **Report the result**: project id and name, number of tasks, tags, and the date range.
 
 ## Output Format
@@ -714,7 +714,7 @@ function getSplitTaskPrompt(projectId?: string, taskId?: string): GetPromptResul
 ## Argument Handling Rules
 - If taskId is missing or the task does not exist, tell the user clearly.
 - If projectId is provided, use that project if it exists; if it does not exist, tell the user clearly.
-- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and views unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
+- If projectId is not provided, call resolve_project with your working directory first: it walks up the folder tree and reads the nearest .roadmap-mcp.json marker. Use that project as the working scope: work only with its tasks and graphs unless the user explicitly asks to work across projects. If no marker is found, stop: do not call any Roadmap-mcp tool or prompt and tell the user this folder is not linked to a roadmap project (they can link it with link_workspace when they want).
 
 ## When to split
 
@@ -726,8 +726,8 @@ Split only when the task carries more than one responsibility, more than one ver
 2. **Identify outcomes**: list the independent, verifiable outcomes hidden inside the task. Each outcome becomes one atomic task with one responsibility and one reason to change.
 3. **Create the new tasks**: for each outcome call create_task with a complete task file body using the template (Goal, Context, Scope in/out, Acceptance criteria, Implementation notes, Risks and open questions, Verification). Tags must be existing tag IDs, so list_tags first and create_tag for missing ones.
 4. **Narrow the original task**: keep exactly one outcome in the original task and rewrite its description with update_task, so no work is duplicated between the original and the new tasks.
-5. **Express the order**: dependencies live in planning views. Reuse an existing view with list_dependency_views or create one with create_dependency_view, add the tasks with add_task, and connect them with add_dependency_view_edge. Every edge needs a description that explains why the dependency exists.
-6. **Arrange and analyze**: run layout_dependency_view (horizontal or vertical) and analyze_dependency_view to confirm the order and find ready versus blocked work.
+5. **Express the order**: dependencies live in planning graphs. Reuse an existing graph with list_graphs or create one with create_graph, add the tasks with add_task, and connect them with add_graph_edge. Every edge needs a description that explains why the dependency exists.
+6. **Arrange and analyze**: run layout_graph (horizontal or vertical) and analyze_graph to confirm the order and find ready versus blocked work.
 7. **Report the split**: the tasks that were created, how the original task was narrowed, and the edges with their reasons.
 
 ## Output Format
@@ -741,7 +741,7 @@ Split only when the task carries more than one responsibility, more than one ver
 ### Dependency Edges
 - From → To — reason
 
-### Planning View
+### Planning Graph
 - Name and what is ready now`,
         },
       },
@@ -767,7 +767,7 @@ export function getPromptByName(name: string, args?: Record<string, string>): Ge
     case 'build-planning-view':
       return getBuildPlanningViewPrompt(args?.projectId, args?.focus);
     case 'refine-planning-view':
-      return getRefinePlanningViewPrompt(args?.projectId, args?.viewId);
+      return getRefinePlanningViewPrompt(args?.projectId, args?.graphId);
     case 'start-from-template':
       return getStartFromTemplatePrompt(args?.templateName, args?.projectName);
     case 'split-task':

@@ -7,21 +7,21 @@ export { getNextTasksTool } from './next-task-tools.js';
 export { createTagTool, listTagsTool, updateTagTool, deleteTagTool, getTasksByTagTool } from './tag-tools.js';
 
 export {
-  createDependencyViewTool,
-  listDependencyViewsTool,
-  getDependencyViewTool,
-  updateDependencyViewTool,
-  deleteDependencyViewTool,
+  createGraphTool,
+  listGraphsTool,
+  getGraphTool,
+  updateGraphTool,
+  deleteGraphTool,
   addTaskTool,
-  updateDependencyViewNodeTool,
-  batchUpdateDependencyViewNodesTool,
+  updateGraphNodeTool,
+  batchUpdateGraphNodesTool,
   removeTaskTool,
-  addDependencyViewEdgeTool,
-  updateDependencyViewEdgeTool,
+  addGraphEdgeTool,
+  updateGraphEdgeTool,
   removeEdgeTool,
-  layoutDependencyViewTool,
-  analyzeDependencyViewTool,
-} from './dependency-view-tools.js';
+  layoutGraphTool,
+  analyzeGraphTool,
+} from './graph-tools.js';
 
 export { openWebInterfaceTool, closeWebInterfaceTool } from './web-tools.js';
 

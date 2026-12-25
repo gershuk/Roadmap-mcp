@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 interface EdgeDescriptionModalProps {
   projectId: string | null;
-  viewId: string;
+  graphId: string;
   edgeId: string;
   fromTitle: string;
   toTitle: string;
@@ -15,7 +15,7 @@ interface EdgeDescriptionModalProps {
 
 const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
   projectId,
-  viewId,
+  graphId,
   edgeId,
   fromTitle,
   toTitle,
@@ -52,7 +52,7 @@ const EdgeDescriptionModal: React.FC<EdgeDescriptionModalProps> = ({
     setError('');
 
     try {
-      const res = await fetch(`/api/projects/${projectId}/dependency-views/${viewId}/edges/${edgeId}`, {
+      const res = await fetch(`/api/projects/${projectId}/graphs/${graphId}/edges/${edgeId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description }),

@@ -305,15 +305,15 @@ export const TaskService = {
         const now = new Date().toISOString();
         projectData.tasks.splice(taskIndex, 1);
 
-        for (const view of projectData.dependencyViews ?? []) {
-          const nextNodes = view.nodes.filter((node) => node.taskId !== taskId);
-          const nextEdges = view.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
+        for (const graph of projectData.graphs ?? []) {
+          const nextNodes = graph.nodes.filter((node) => node.taskId !== taskId);
+          const nextEdges = graph.edges.filter((edge) => edge.fromTaskId !== taskId && edge.toTaskId !== taskId);
 
-          if (nextNodes.length !== view.nodes.length || nextEdges.length !== view.edges.length) {
-            view.nodes = nextNodes;
-            view.edges = nextEdges;
-            view.updatedAt = now;
-            view.revision += 1;
+          if (nextNodes.length !== graph.nodes.length || nextEdges.length !== graph.edges.length) {
+            graph.nodes = nextNodes;
+            graph.edges = nextEdges;
+            graph.updatedAt = now;
+            graph.revision += 1;
           }
         }
 

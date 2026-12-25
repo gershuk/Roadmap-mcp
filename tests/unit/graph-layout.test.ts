@@ -6,17 +6,11 @@ import { join } from 'path';
 import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool } from '../../src/tools/task-tools.js';
-import {
-  addDependencyViewEdgeTool,
-  addTaskTool,
-  createDependencyViewTool,
-  getDependencyViewTool,
-  layoutDependencyViewTool,
-} from '../../src/tools/dependency-view-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool, getGraphTool, layoutGraphTool } from '../../src/tools/graph-tools.js';
 import { createTaskTemplateTool, deleteTaskTemplateTool } from '../../src/tools/task-template-tools.js';
 import { deleteTemplateTool, saveProjectAsTemplateTool } from '../../src/tools/template-tools.js';
 
-describe('dependency view layout tool and read-only built-in templates', () => {
+describe('graph layout tool and read-only built-in templates', () => {
   let tempDir: string;
 
   beforeEach(async () => {
@@ -33,7 +27,7 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it('lays out the nodes of a dependency view and persists the coordinates', async () => {
+  it('lays out the nodes of a graph and persists the coordinates', async () => {
     const projectResult = await createProjectTool.execute({
       name: 'Layout project',
       description: '',
@@ -49,41 +43,41 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     expect(taskA.success && taskB.success).toBe(true);
     if (!taskA.success || !taskB.success) return;
 
-    const viewResult = await createDependencyViewTool.execute({
+    const graphResult = await createGraphTool.execute({
       projectId,
       name: 'Plan',
       description: '',
       verbose: true,
     });
-    expect(viewResult.success).toBe(true);
-    const viewId = viewResult.data.id;
+    expect(graphResult.success).toBe(true);
+    const graphId = graphResult.data.id;
 
-    await addTaskTool.execute({ projectId, viewId, taskId: taskA.data.id });
-    await addTaskTool.execute({ projectId, viewId, taskId: taskB.data.id });
-    await addDependencyViewEdgeTool.execute({
+    await addTaskTool.execute({ projectId, graphId, taskId: taskA.data.id });
+    await addTaskTool.execute({ projectId, graphId, taskId: taskB.data.id });
+    await addGraphEdgeTool.execute({
       projectId,
-      viewId,
+      graphId,
       fromTaskId: taskA.data.id,
       toTaskId: taskB.data.id,
     });
 
-    const layoutResult = await layoutDependencyViewTool.execute({ projectId, viewId, verbose: true });
+    const layoutResult = await layoutGraphTool.execute({ projectId, graphId, verbose: true });
     expect(layoutResult.success).toBe(true);
     if (!layoutResult.success) return;
 
-    const view = layoutResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };
-    const first = view.nodes.find((node) => node.taskId === taskA.data.id);
-    const second = view.nodes.find((node) => node.taskId === taskB.data.id);
+    const graph = layoutResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };
+    const first = graph.nodes.find((node) => node.taskId === taskA.data.id);
+    const second = graph.nodes.find((node) => node.taskId === taskB.data.id);
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(first!.x).toBeGreaterThan(0);
     expect(second!.x).toBeGreaterThan(first!.x);
 
-    const reloaded = await getDependencyViewTool.execute({ projectId, viewId });
+    const reloaded = await getGraphTool.execute({ projectId, graphId });
     expect(reloaded.success).toBe(true);
 
     const projectData = await storage.readProject(projectId);
-    const persistedView = projectData?.dependencyViews.find((item) => item.id === viewId);
+    const persistedView = projectData?.graphs.find((item) => item.id === graphId);
     const persistedSecond = persistedView?.nodes.find((node) => node.taskId === taskB.data.id);
     expect(persistedSecond?.x).toBe(second!.x);
   });
@@ -104,25 +98,25 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     expect(taskA.success && taskB.success).toBe(true);
     if (!taskA.success || !taskB.success) return;
 
-    const viewResult = await createDependencyViewTool.execute({
+    const graphResult = await createGraphTool.execute({
       projectId,
       name: 'Plan',
       description: '',
       verbose: true,
     });
-    expect(viewResult.success).toBe(true);
-    const viewId = viewResult.data.id;
+    expect(graphResult.success).toBe(true);
+    const graphId = graphResult.data.id;
 
-    await addTaskTool.execute({ projectId, viewId, taskId: taskA.data.id });
-    await addTaskTool.execute({ projectId, viewId, taskId: taskB.data.id });
-    await addDependencyViewEdgeTool.execute({
+    await addTaskTool.execute({ projectId, graphId, taskId: taskA.data.id });
+    await addTaskTool.execute({ projectId, graphId, taskId: taskB.data.id });
+    await addGraphEdgeTool.execute({
       projectId,
-      viewId,
+      graphId,
       fromTaskId: taskA.data.id,
       toTaskId: taskB.data.id,
     });
 
-    const horizontalResult = await layoutDependencyViewTool.execute({ projectId, viewId, direction: 'horizontal', verbose: true });
+    const horizontalResult = await layoutGraphTool.execute({ projectId, graphId, direction: 'horizontal', verbose: true });
     expect(horizontalResult.success).toBe(true);
     if (!horizontalResult.success) return;
     const horizontalView = horizontalResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };
@@ -130,7 +124,7 @@ describe('dependency view layout tool and read-only built-in templates', () => {
     const horizontalSecond = horizontalView.nodes.find((node) => node.taskId === taskB.data.id)!;
     expect(horizontalSecond.x).toBeGreaterThan(horizontalFirst.x);
 
-    const verticalResult = await layoutDependencyViewTool.execute({ projectId, viewId, direction: 'vertical', verbose: true });
+    const verticalResult = await layoutGraphTool.execute({ projectId, graphId, direction: 'vertical', verbose: true });
     expect(verticalResult.success).toBe(true);
     if (!verticalResult.success) return;
     const verticalView = verticalResult.data as { nodes: Array<{ taskId: string; x: number; y: number }> };

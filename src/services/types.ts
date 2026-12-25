@@ -3,7 +3,7 @@
  * Provides unified result types and data shapes
  */
 
-import type { Task, Tag, TaskStatus, TaskPriority, DependencyView } from '../models/index.js';
+import type { Task, Tag, TaskStatus, TaskPriority, Graph } from '../models/index.js';
 
 // ============================================================================
 // Result Types
@@ -56,19 +56,19 @@ export interface BatchUpdateResult {
   notFoundIds?: string[];
 }
 
-export interface CreateDependencyViewData {
+export interface CreateGraphData {
   name: string;
   description: string;
   dimension?: string | null;
 }
 
-export interface UpdateDependencyViewData {
+export interface UpdateGraphData {
   name?: string;
   description?: string;
   dimension?: string | null;
 }
 
-export interface AddDependencyViewNodeData {
+export interface AddGraphNodeData {
   taskId: string;
   x?: number;
   y?: number;
@@ -76,14 +76,14 @@ export interface AddDependencyViewNodeData {
   note?: string | null;
 }
 
-export interface UpdateDependencyViewNodeData {
+export interface UpdateGraphNodeData {
   x?: number;
   y?: number;
   collapsed?: boolean;
   note?: string | null;
 }
 
-export interface BatchUpdateDependencyViewNodesData {
+export interface BatchUpdateGraphNodesData {
   nodes: Array<{
     taskId: string;
     x?: number;
@@ -93,19 +93,19 @@ export interface BatchUpdateDependencyViewNodesData {
   }>;
 }
 
-export interface AddDependencyViewEdgeData {
+export interface AddGraphEdgeData {
   fromTaskId: string;
   toTaskId: string;
   description?: string | null;
 }
 
-export interface UpdateDependencyViewEdgeData {
+export interface UpdateGraphEdgeData {
   fromTaskId?: string;
   toTaskId?: string;
   description?: string | null;
 }
 
-export interface DependencyViewMutationChanges {
+export interface GraphMutationChanges {
   addedNodeIds: string[];
   updatedNodeIds: string[];
   removedNodeIds: string[];
@@ -114,9 +114,9 @@ export interface DependencyViewMutationChanges {
   removedEdgeIds: string[];
 }
 
-export interface DependencyViewMutationResult {
-  view: DependencyView;
-  changes: DependencyViewMutationChanges;
+export interface GraphMutationResult {
+  graph: Graph;
+  changes: GraphMutationChanges;
 }
 
 // ============================================================================

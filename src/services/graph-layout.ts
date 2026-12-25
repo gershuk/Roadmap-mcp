@@ -1,28 +1,28 @@
 import ELK, { type ElkExtendedEdge, type ElkNode, type LayoutOptions } from 'elkjs/lib/elk.bundled.js';
 
-import type { DependencyViewEdge, DependencyViewNode } from '../models/index.js';
+import type { GraphEdge, GraphNode } from '../models/index.js';
 
-type DependencyViewLayoutDirection = 'horizontal' | 'vertical';
+type GraphLayoutDirection = 'horizontal' | 'vertical';
 
-interface DependencyViewLayoutConfig {
+interface GraphLayoutConfig {
   nodeWidth: number;
   nodeHeight: number;
   layerXGap: number;
   nodeGap: number;
 }
 
-export const DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG: DependencyViewLayoutConfig = {
+export const DEFAULT_GRAPH_LAYOUT_CONFIG: GraphLayoutConfig = {
   nodeWidth: 276,
   nodeHeight: 144,
   layerXGap: 88,
   nodeGap: 48,
 };
 
-export const DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION: DependencyViewLayoutDirection = 'horizontal';
+export const DEFAULT_GRAPH_LAYOUT_DIRECTION: GraphLayoutDirection = 'horizontal';
 
 const elk = new ELK();
 
-function buildLayoutOptions(config: DependencyViewLayoutConfig, direction: DependencyViewLayoutDirection): LayoutOptions {
+function buildLayoutOptions(config: GraphLayoutConfig, direction: GraphLayoutDirection): LayoutOptions {
   const nodeGap = Math.max(config.nodeGap, 32);
 
   return {
@@ -47,14 +47,14 @@ function buildLayoutOptions(config: DependencyViewLayoutConfig, direction: Depen
 }
 
 /**
- * Compute the automatic layout for the nodes of a dependency view.
+ * Compute the automatic layout for the nodes of a graph.
  * Mirrors the layout used by the web workspace so agent and UI produce the same graph.
  */
-export async function computeDependencyViewLayout(
-  nodes: DependencyViewNode[],
-  edges: DependencyViewEdge[],
-  config: DependencyViewLayoutConfig = DEFAULT_DEPENDENCY_VIEW_LAYOUT_CONFIG,
-  direction: DependencyViewLayoutDirection = DEFAULT_DEPENDENCY_VIEW_LAYOUT_DIRECTION
+export async function computeGraphLayout(
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+  config: GraphLayoutConfig = DEFAULT_GRAPH_LAYOUT_CONFIG,
+  direction: GraphLayoutDirection = DEFAULT_GRAPH_LAYOUT_DIRECTION
 ): Promise<Record<string, { x: number; y: number }>> {
   if (nodes.length === 0) {
     return {};
@@ -75,7 +75,7 @@ export async function computeDependencyViewLayout(
     }));
 
   const layoutedGraph = await elk.layout({
-    id: 'dependency-view-root',
+    id: 'graph-root',
     layoutOptions: buildLayoutOptions(config, direction),
     children: elkNodes,
     edges: elkEdges,

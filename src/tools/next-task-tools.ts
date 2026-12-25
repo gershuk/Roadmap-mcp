@@ -14,8 +14,8 @@ interface BlockerInfo {
   id: string;
   title: string;
   status: Task['status'];
-  viewId: string;
-  viewName: string;
+  graphId: string;
+  graphName: string;
   description: string | null;
 }
 
@@ -35,15 +35,15 @@ interface NextTaskEntry {
 }
 
 /**
- * Collect unfinished tasks that block the given task across every dependency view of its project
+ * Collect unfinished tasks that block the given task across every graph of its project
  */
 function collectBlockers(projectData: ProjectData, taskId: string): BlockerInfo[] {
   const taskById = new Map(projectData.tasks.map((task) => [task.id, task]));
   const blockers: BlockerInfo[] = [];
   const seen = new Set<string>();
 
-  for (const view of projectData.dependencyViews ?? []) {
-    for (const edge of view.edges) {
+  for (const graph of projectData.graphs ?? []) {
+    for (const edge of graph.edges) {
       if (edge.toTaskId !== taskId) {
         continue;
       }
@@ -53,7 +53,7 @@ function collectBlockers(projectData: ProjectData, taskId: string): BlockerInfo[
         continue;
       }
 
-      const key = `${view.id}:${edge.fromTaskId}`;
+      const key = `${graph.id}:${edge.fromTaskId}`;
       if (seen.has(key)) {
         continue;
       }
@@ -63,8 +63,8 @@ function collectBlockers(projectData: ProjectData, taskId: string): BlockerInfo[
         id: blocker.id,
         title: blocker.title,
         status: blocker.status,
-        viewId: view.id,
-        viewName: view.name,
+        graphId: graph.id,
+        graphName: graph.name,
         description: edge.description ?? null,
       });
     }
@@ -95,7 +95,7 @@ function compareCandidates(a: NextTaskEntry, b: NextTaskEntry): number {
 export const getNextTasksTool = {
   name: 'get_next_tasks',
   description:
-    'Recommend the next tasks to work on, taking dependencies into account. A task is ready when no unfinished task blocks it in the project dependency views; blocked tasks are skipped unless includeBlocked=true. Todo and in-progress tasks are considered and ready tasks are ranked by priority, then due date. Without projectId the active projects are analyzed.',
+    'Recommend the next tasks to work on, taking dependencies into account. A task is ready when no unfinished task blocks it in the project graphs; blocked tasks are skipped unless includeBlocked=true. Todo and in-progress tasks are considered and ready tasks are ranked by priority, then due date. Without projectId the active projects are analyzed.',
   inputSchema: z.object({
     projectId: z.string().min(1).optional(),
     limit: z.number().int().min(1).max(20).default(3),

@@ -22,16 +22,16 @@ import {
 } from '../../src/tools/task-tools.js';
 import { createTagTool, listTagsTool, updateTagTool, deleteTagTool, getTasksByTagTool } from '../../src/tools/tag-tools.js';
 import {
-  addDependencyViewEdgeTool,
+  addGraphEdgeTool,
   addTaskTool,
-  analyzeDependencyViewTool,
-  createDependencyViewTool,
-  deleteDependencyViewTool,
-  listDependencyViewsTool,
+  analyzeGraphTool,
+  createGraphTool,
+  deleteGraphTool,
+  listGraphsTool,
   removeEdgeTool,
   removeTaskTool,
-  updateDependencyViewEdgeTool,
-} from '../../src/tools/dependency-view-tools.js';
+  updateGraphEdgeTool,
+} from '../../src/tools/graph-tools.js';
 
 class TestableStorage {
   private storageDir: string;
@@ -98,7 +98,7 @@ describe('Tools', () => {
       },
       tasks: [],
       tags: [],
-      dependencyViews: [],
+      graphs: [],
     };
 
     await testStorage.createProjectData(projectData);
@@ -850,11 +850,11 @@ describe('Tools', () => {
     });
   });
 
-  describe('Dependency View Tools', () => {
-    it('should create and list dependency views for a project', async () => {
+  describe('Graph Tools', () => {
+    it('should create and list graphs for a project', async () => {
       const project = await createTestProject('Dependency Project');
 
-      const createResult = await createDependencyViewTool.execute({
+      const createResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Release Order',
         description: 'Tracks release sequencing',
@@ -863,7 +863,7 @@ describe('Tools', () => {
 
       expect(createResult.success).toBe(true);
 
-      const listResult = await listDependencyViewsTool.execute({
+      const listResult = await listGraphsTool.execute({
         projectId: project.project.id,
         verbose: true,
       });
@@ -878,18 +878,18 @@ describe('Tools', () => {
       expect(listResult.data[0].dimension).toBe('release');
     });
 
-    it('should remove task nodes and edges from every dependency view when the task is deleted', async () => {
+    it('should remove task nodes and edges from every graph when the task is deleted', async () => {
       const project = await createTestProject('Multi Graph Project');
       const taskA = await createScopedTestTask(project.project.id, 'Task A');
       const taskB = await createScopedTestTask(project.project.id, 'Task B');
 
-      const firstViewResult = await createDependencyViewTool.execute({
+      const firstViewResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'First graph',
         description: '',
         verbose: true,
       });
-      const secondViewResult = await createDependencyViewTool.execute({
+      const secondViewResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Second graph',
         description: '',
@@ -899,21 +899,21 @@ describe('Tools', () => {
       expect(firstViewResult.success).toBe(true);
       expect(secondViewResult.success).toBe(true);
       if (!firstViewResult.success || !secondViewResult.success) {
-        throw new Error('Failed to create dependency views');
+        throw new Error('Failed to create graphs');
       }
 
-      for (const viewId of [firstViewResult.data.id, secondViewResult.data.id]) {
-        await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskA.id });
-        await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskB.id });
-        await addDependencyViewEdgeTool.execute({
+      for (const graphId of [firstViewResult.data.id, secondViewResult.data.id]) {
+        await addTaskTool.execute({ projectId: project.project.id, graphId, taskId: taskA.id });
+        await addTaskTool.execute({ projectId: project.project.id, graphId, taskId: taskB.id });
+        await addGraphEdgeTool.execute({
           projectId: project.project.id,
-          viewId,
+          graphId,
           fromTaskId: taskA.id,
           toTaskId: taskB.id,
         });
       }
 
-      const beforeResult = await listDependencyViewsTool.execute({
+      const beforeResult = await listGraphsTool.execute({
         projectId: project.project.id,
         verbose: true,
       });
@@ -923,7 +923,7 @@ describe('Tools', () => {
         throw new Error(beforeResult.error);
       }
 
-      const revisionsBefore = new Map(beforeResult.data.map((view) => [view.id, view.revision]));
+      const revisionsBefore = new Map(beforeResult.data.map((graph) => [graph.id, graph.revision]));
 
       const deleteResult = await deleteTaskTool.execute({
         projectId: project.project.id,
@@ -932,7 +932,7 @@ describe('Tools', () => {
 
       expect(deleteResult.success).toBe(true);
 
-      const afterResult = await listDependencyViewsTool.execute({
+      const afterResult = await listGraphsTool.execute({
         projectId: project.project.id,
         verbose: true,
       });
@@ -943,10 +943,10 @@ describe('Tools', () => {
       }
 
       expect(afterResult.data).toHaveLength(2);
-      for (const view of afterResult.data) {
-        expect(view.nodes.map((node) => node.taskId)).toEqual([taskB.id]);
-        expect(view.edges).toHaveLength(0);
-        expect(view.revision).toBe((revisionsBefore.get(view.id) ?? 0) + 1);
+      for (const graph of afterResult.data) {
+        expect(graph.nodes.map((node) => node.taskId)).toEqual([taskB.id]);
+        expect(graph.edges).toHaveLength(0);
+        expect(graph.revision).toBe((revisionsBefore.get(graph.id) ?? 0) + 1);
       }
     });
 
@@ -955,34 +955,34 @@ describe('Tools', () => {
       const taskA = await createScopedTestTask(project.project.id, 'Design API');
       const taskB = await createScopedTestTask(project.project.id, 'Ship UI');
 
-      const createViewResult = await createDependencyViewTool.execute({
+      const createGraphResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Delivery Plan',
         description: '',
         verbose: true,
       });
 
-      expect(createViewResult.success).toBe(true);
-      if (!createViewResult.success) {
-        throw new Error(createViewResult.error);
+      expect(createGraphResult.success).toBe(true);
+      if (!createGraphResult.success) {
+        throw new Error(createGraphResult.error);
       }
 
-      const viewId = createViewResult.data.id;
+      const graphId = createGraphResult.data.id;
 
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         taskId: taskA.id,
       });
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         taskId: taskB.id,
       });
 
-      const addEdgeResult = await addDependencyViewEdgeTool.execute({
+      const addEdgeResult = await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
         verbose: true,
@@ -996,9 +996,9 @@ describe('Tools', () => {
       expect(addEdgeResult.data.edges).toHaveLength(1);
       const edgeId = addEdgeResult.data.edges[0].id;
 
-      const analysisResult = await analyzeDependencyViewTool.execute({
+      const analysisResult = await analyzeGraphTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
       });
 
       expect(analysisResult.success).toBe(true);
@@ -1012,7 +1012,7 @@ describe('Tools', () => {
 
       const removeEdgeResult = await removeEdgeTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         edgeId,
         verbose: true,
       });
@@ -1026,7 +1026,7 @@ describe('Tools', () => {
 
       const removeNodeResult = await removeTaskTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         taskId: taskA.id,
         verbose: true,
       });
@@ -1038,9 +1038,9 @@ describe('Tools', () => {
 
       expect(removeNodeResult.data.nodes).toHaveLength(1);
 
-      const deleteViewResult = await deleteDependencyViewTool.execute({
+      const deleteViewResult = await deleteGraphTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
       });
 
       expect(deleteViewResult.success).toBe(true);
@@ -1051,32 +1051,32 @@ describe('Tools', () => {
       const taskA = await createScopedTestTask(project.project.id, 'Task A');
       const taskB = await createScopedTestTask(project.project.id, 'Task B');
 
-      const createViewResult = await createDependencyViewTool.execute({
+      const createGraphResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Atomic Reverse',
         description: '',
         verbose: true,
       });
 
-      expect(createViewResult.success).toBe(true);
-      if (!createViewResult.success) {
-        throw new Error(createViewResult.error);
+      expect(createGraphResult.success).toBe(true);
+      if (!createGraphResult.success) {
+        throw new Error(createGraphResult.error);
       }
 
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: createViewResult.data.id,
+        graphId: createGraphResult.data.id,
         taskId: taskA.id,
       });
       await addTaskTool.execute({
         projectId: project.project.id,
-        viewId: createViewResult.data.id,
+        graphId: createGraphResult.data.id,
         taskId: taskB.id,
       });
 
-      const addEdgeResult = await addDependencyViewEdgeTool.execute({
+      const addEdgeResult = await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: createViewResult.data.id,
+        graphId: createGraphResult.data.id,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
         verbose: true,
@@ -1087,9 +1087,9 @@ describe('Tools', () => {
         throw new Error(addEdgeResult.error);
       }
 
-      const updatedEdgeResult = await updateDependencyViewEdgeTool.execute({
+      const updatedEdgeResult = await updateGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId: createViewResult.data.id,
+        graphId: createGraphResult.data.id,
         edgeId: addEdgeResult.data.edges[0].id,
         fromTaskId: taskB.id,
         toTaskId: taskA.id,
@@ -1106,36 +1106,36 @@ describe('Tools', () => {
       expect(updatedEdgeResult.data.edges[0].toTaskId).toBe(taskA.id);
     });
 
-    it('should reject cyclic edges in dependency views', async () => {
+    it('should reject cyclic edges in graphs', async () => {
       const project = await createTestProject('Dependency Project');
       const taskA = await createScopedTestTask(project.project.id, 'Task A');
       const taskB = await createScopedTestTask(project.project.id, 'Task B');
 
-      const createViewResult = await createDependencyViewTool.execute({
+      const createGraphResult = await createGraphTool.execute({
         projectId: project.project.id,
         name: 'Cycle Guard',
         description: '',
         verbose: true,
       });
 
-      expect(createViewResult.success).toBe(true);
-      if (!createViewResult.success) {
-        throw new Error(createViewResult.error);
+      expect(createGraphResult.success).toBe(true);
+      if (!createGraphResult.success) {
+        throw new Error(createGraphResult.error);
       }
 
-      const viewId = createViewResult.data.id;
-      await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskA.id });
-      await addTaskTool.execute({ projectId: project.project.id, viewId, taskId: taskB.id });
-      await addDependencyViewEdgeTool.execute({
+      const graphId = createGraphResult.data.id;
+      await addTaskTool.execute({ projectId: project.project.id, graphId, taskId: taskA.id });
+      await addTaskTool.execute({ projectId: project.project.id, graphId, taskId: taskB.id });
+      await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         fromTaskId: taskA.id,
         toTaskId: taskB.id,
       });
 
-      const cycleResult = await addDependencyViewEdgeTool.execute({
+      const cycleResult = await addGraphEdgeTool.execute({
         projectId: project.project.id,
-        viewId,
+        graphId,
         fromTaskId: taskB.id,
         toTaskId: taskA.id,
       });

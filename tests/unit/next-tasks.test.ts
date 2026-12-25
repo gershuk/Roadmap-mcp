@@ -7,12 +7,12 @@ import { storage } from '../../src/storage/index.js';
 import { createProjectTool } from '../../src/tools/project-tools.js';
 import { createTaskTool, listTasksTool, updateTaskTool } from '../../src/tools/task-tools.js';
 import { getNextTasksTool } from '../../src/tools/next-task-tools.js';
-import { addDependencyViewEdgeTool, addTaskTool, createDependencyViewTool } from '../../src/tools/dependency-view-tools.js';
+import { addGraphEdgeTool, addTaskTool, createGraphTool } from '../../src/tools/graph-tools.js';
 
 describe('task readiness and next task recommendations', () => {
   let tempDir: string;
   let projectId: string;
-  let viewId: string;
+  let graphId: string;
   let taskA: string;
   let taskB: string;
   let taskC: string;
@@ -45,28 +45,28 @@ describe('task readiness and next task recommendations', () => {
     taskB = b.data.id;
     taskC = c.data.id;
 
-    const viewResult = await createDependencyViewTool.execute({
+    const graphResult = await createGraphTool.execute({
       projectId,
       name: 'Main graph',
       description: '',
       verbose: true,
     });
-    expect(viewResult.success).toBe(true);
-    viewId = viewResult.data.id;
+    expect(graphResult.success).toBe(true);
+    graphId = graphResult.data.id;
 
     for (const taskId of [taskA, taskB, taskC]) {
-      await addTaskTool.execute({ projectId, viewId, taskId });
+      await addTaskTool.execute({ projectId, graphId, taskId });
     }
-    await addDependencyViewEdgeTool.execute({
+    await addGraphEdgeTool.execute({
       projectId,
-      viewId,
+      graphId,
       fromTaskId: taskA,
       toTaskId: taskB,
       description: 'Beta needs Alpha first',
     });
-    await addDependencyViewEdgeTool.execute({
+    await addGraphEdgeTool.execute({
       projectId,
-      viewId,
+      graphId,
       fromTaskId: taskB,
       toTaskId: taskC,
       description: 'Gamma needs Beta first',
@@ -125,7 +125,7 @@ describe('task readiness and next task recommendations', () => {
     const entries = result.data.tasks as Array<{
       title: string;
       ready: boolean;
-      blockedBy: Array<{ title: string; viewId: string; viewName: string; description: string | null }>;
+      blockedBy: Array<{ title: string; graphId: string; graphName: string; description: string | null }>;
     }>;
     expect(entries[0].title).toBe('Alpha');
     expect(entries[0].ready).toBe(true);
@@ -137,8 +137,8 @@ describe('task readiness and next task recommendations', () => {
         id: taskA,
         title: 'Alpha',
         status: 'todo',
-        viewId,
-        viewName: 'Main graph',
+        graphId,
+        graphName: 'Main graph',
         description: 'Beta needs Alpha first',
       },
     ]);
