@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer as SdkMcpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   CallToolRequestSchema,
@@ -57,7 +57,7 @@ export class McpServer {
   private readonly version: string;
   private readonly tools: readonly McpTool[];
   private readonly toolsByName: Map<string, McpTool>;
-  private server: Server | null = null;
+  private server: SdkMcpServer | null = null;
 
   constructor(options: McpServerOptions = {}) {
     this.name = options.name ?? 'roadmap-mcp';
@@ -69,12 +69,12 @@ export class McpServer {
   /**
    * Build the SDK server with the MCP handlers registered
    */
-  create(): Server {
+  create(): SdkMcpServer {
     if (this.server) {
       return this.server;
     }
 
-    const server = new Server(
+    const sdkServer = new SdkMcpServer(
       {
         name: this.name,
         version: this.version,
@@ -87,6 +87,7 @@ export class McpServer {
         },
       }
     );
+    const server = sdkServer.server;
 
     server.setRequestHandler(ListToolsRequestSchema, async (_request: ListToolsRequest) => {
       return { tools: this.tools.map(toToolDescriptor) };
@@ -161,8 +162,8 @@ export class McpServer {
       return promptResult;
     });
 
-    this.server = server;
-    return server;
+    this.server = sdkServer;
+    return sdkServer;
   }
 
   /**
