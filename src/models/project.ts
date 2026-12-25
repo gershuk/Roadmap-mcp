@@ -73,7 +73,7 @@ export interface ProjectTemplateTask {
 export interface ProjectTemplateMetadata {
   name: string;
   description: string;
-  projectType: ProjectType;
+  projectType: string;
   tasks: ProjectTemplateTask[];
   tags: Array<Pick<Tag, 'name' | 'color'>>;
 }
