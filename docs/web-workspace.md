@@ -4,7 +4,7 @@ The web workspace is the local browser surface of Roadmap-mcp. It reads and edit
 
 Implementation:
 
-- application: `src/app/roadmap-app.ts` (`RoadmapApp`: owns the HTTP server and mounts `/mcp`)
+- application: `src/index.ts` (`RoadmapApp`: owns the HTTP server and mounts `/mcp`)
 - server entity: `src/web/web-server.ts` (`WebServer`)
 - express app and routes: `src/web/server.ts`
 - MCP endpoint: `src/mcp/mcp-http.ts`

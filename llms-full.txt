@@ -114,7 +114,7 @@ Important boundary:
 
 ### MCP Server
 
-- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `stop()`), HTTP router `src/mcp/mcp-http.ts` (`/mcp`, stateless Streamable HTTP), `src/mcp/tools/tool-registry.ts` (`allTools`); application: `src/app/roadmap-app.ts` (`RoadmapApp`); process entry: `src/index.ts`
+- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `stop()`), HTTP router `src/mcp/mcp-http.ts` (`/mcp`, stateless Streamable HTTP), `src/mcp/tools/tool-registry.ts` (`allTools`); application and process entry: `src/index.ts` (`RoadmapApp`)
 - tool definitions and exports: `src/mcp/tools/`
 - resources: `src/mcp/resources/` (definitions in `src/mcp/defaults/resources/*.json`, payload builders in `src/mcp/resources/project-resources.ts`)
 - prompts: `src/mcp/prompts/prompt-loader.ts` (JSON prompt templates in `src/mcp/defaults/prompts/*.json`, discovered at runtime)
@@ -178,7 +178,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 ### Web Server and Web App
 
-- `src/app/roadmap-app.ts`: `RoadmapApp` owns the HTTP server, mounts `/mcp` and starts/stops the app (`PORT` default `7860`, `HOST` default `127.0.0.1`, `0.0.0.0` in the image)
+- `src/index.ts`: `RoadmapApp` owns the HTTP server, mounts `/mcp` and starts/stops the app (the file also runs `main()` when executed directly) (`PORT` default `7860`, `HOST` default `127.0.0.1`, `0.0.0.0` in the image)
 - `src/web/web-server.ts`: `WebServer` entity owning the `http.Server` instance (`start()` / `stop()`)
 - `src/mcp/mcp-http.ts`: Express router for `/mcp` (`POST`, `GET`, `DELETE`), one `McpServer` and `StreamableHTTPServerTransport` per request
 - `src/web/server.ts`: Express app factory: REST API under `/api`, SSE endpoint `/api/events`, extra routes via `configure`, static web app from `dist/web/app` resolved lazily on the first UI request

@@ -24,9 +24,7 @@ This document is the reference for the system architecture, data model, storage 
 ```
 Roadmap-mcp/
 ├── src/
-│   ├── index.ts                       # process entry: signals and new RoadmapApp().start()
-│   ├── app/
-│   │   └── roadmap-app.ts             # RoadmapApp: owns the HTTP server with UI, REST and /mcp
+│   ├── index.ts                       # RoadmapApp (owns the HTTP server with UI, REST and /mcp) and the process entry
 │   ├── mcp/                           # MCP server abstraction
 │   │   ├── mcp-server.ts              # McpServer: protocol handlers and capabilities
 │   │   ├── mcp-http.ts                # Streamable HTTP router for /mcp (stateless, per-request server)
@@ -57,8 +55,7 @@ Roadmap-mcp/
 
 ### Application
 
-- `src/app/roadmap-app.ts`: `RoadmapApp` owns a `WebServer` and mounts the MCP router on `/mcp`; `start()` migrates task descriptions and starts listening, `stop()` closes the server.
-- `src/index.ts` only wires process signals and calls `new RoadmapApp().start()`; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`, `0.0.0.0` in the container) configure the listener.
+- `src/index.ts`: `RoadmapApp` owns a `WebServer` and mounts the MCP router on `/mcp`; `start()` migrates task descriptions and starts listening, `stop()` closes the server. The same file wires process signals and runs `main()` only when executed directly (`isDirectRun()`), so tests can import the class without starting a server; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`, `0.0.0.0` in the container) configure the listener.
 - `src/web/web-server.ts`: `WebServer` is the server entity: constructor takes `{ port, host, configure }`, `start()` resolves with the bound port, `stop()` closes connections. It wraps `createServer()` from `src/web/server.ts`.
 
 ### MCP server
