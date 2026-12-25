@@ -332,7 +332,7 @@ Before releasing a new version, ensure:
    git push origin --tags
    ```
 
-3. **CI verifies the release**: GitHub Actions runs formatting, type checking, unit tests, E2E tests and the build on Node.js 20.x and 22.x, then builds the Docker image.
+3. **CI verifies and publishes the release**: GitHub Actions runs formatting, type checking, unit tests, E2E tests and the build on Node.js 20.x and 22.x; the `v<version>` tag triggers the `docker` job, which rebuilds the `node:22-alpine` image and pushes `blitz9/roadmap-mcp:<version>` and `blitz9/roadmap-mcp:latest` to Docker Hub.
 
 ### How to Hotfix
 
@@ -340,12 +340,21 @@ Before releasing a new version, ensure:
 2. Fix the issue, run checks and commit on the hotfix branch
 3. Finish with `git flow hotfix finish -m "Hotfix 0.5.1" 0.5.1` (merges into `main` and `develop`, creates the tag) and push `main`, `develop` and tags
 
+### Docker Hub Publishing
+
+- Images are published to Docker Hub by `.github/workflows/main-ci.yml` when a new release tag `v*` is pushed (tags are created on `main` by `git flow release finish` / `git flow hotfix finish`).
+- Version rule: the git tag `v<version>`, the `package.json` version and the Docker image tag `<version>` must match; the workflow verifies both the version and that the tagged commit is on `main`. `:latest` points to the latest released image.
+- Image names: `blitz9/roadmap-mcp:<version>` and `blitz9/roadmap-mcp:latest`; the runtime image is based on `node:22-alpine`.
+- Required GitHub repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (Docker Hub access token with Read & Write permissions). The published Docker Hub repository is `blitz9/roadmap-mcp`.
+
 ### CI/CD Flow
 
-- On every push and pull request to `main`/`master`/`develop`, GitHub Actions:
-  1. Runs `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node.js 20.x and 22.x, plus a frontend E2E job with Playwright Chromium (`npm run test:e2e`) on Node.js 22.x
-  2. Builds the Docker image (`docker build -t roadmap-mcp:ci .`) after the unit and E2E jobs pass
-- Nothing is published to npm; users run the container (`docker compose up -d --build`).
+- Workflow `.github/workflows/main-ci.yml` is triggered only by new release tag pushes (`v*`), not by branch pushes or pull requests:
+  1. `verify` checks that the tag commit is on `main` and that `v<version>` matches `package.json`
+  2. `test` (`npm run format:check`, `npm run typecheck`, `npm run test:unit`, `npm run build` on Node.js 20.x and 22.x) and `e2e` (Playwright Chromium, `npm run test:e2e` on Node.js 22.x) run against the verified tag
+  3. `docker` pushes `blitz9/roadmap-mcp:<version>` and `:latest` with `docker/build-push-action` after both checks pass
+- Run checks locally before merging branches: branch pushes and pull requests are not tested automatically.
+- Nothing is published to npm; users run the container from source (`docker compose up -d --build`) or pull the published Docker Hub image (`docker pull blitz9/roadmap-mcp:<version>` or `blitz9/roadmap-mcp:latest`).
 
 ### Development Commands
 

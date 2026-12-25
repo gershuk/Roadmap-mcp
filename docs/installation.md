@@ -26,10 +26,21 @@ Data is stored in the named volume `roadmap-data`, mounted at `/home/node/.roadm
 
 ## Run with docker run
 
+Build locally:
+
 ```bash
 docker build -t roadmap-mcp .
 docker run -d --name roadmap-mcp -p 7860:7860 -v roadmap-data:/home/node/.roadmap-mcp roadmap-mcp
 ```
+
+Or pull a published image from Docker Hub (images are published by CI only on new `v*` release tags on `main`; the image tag matches `package.json` and the git tag, with `latest` as an alias; `0.5.1` is the current release):
+
+```bash
+docker pull blitz9/roadmap-mcp:0.5.1
+docker run -d --name roadmap-mcp -p 7860:7860 -v roadmap-data:/home/node/.roadmap-mcp blitz9/roadmap-mcp:0.5.1
+```
+
+The runtime image is based on `node:22-alpine`.
 
 ## Configuration
 

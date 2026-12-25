@@ -85,6 +85,15 @@ Then open:
 
 Data lives in the named volume `roadmap-data` (mounted at `/home/node/.roadmap-mcp`), so it survives container restarts.
 
+The Docker image is published to Docker Hub on release tags as `blitz9/roadmap-mcp:<version>` and `blitz9/roadmap-mcp:latest` (currently `0.5.1` / `latest`; the image tag matches `package.json` and the git tag). Download and use it directly:
+
+```bash
+docker pull blitz9/roadmap-mcp:0.5.1
+docker run -d --name roadmap-mcp -p 7860:7860 -v roadmap-data:/home/node/.roadmap-mcp blitz9/roadmap-mcp:0.5.1
+```
+
+See [`docs/installation.md`](./docs/installation.md#run-with-docker-run) for details.
+
 Generic MCP client configuration (Streamable HTTP):
 
 ```json
@@ -108,14 +117,14 @@ The port and bind host are configured with the `PORT` and `HOST` environment var
 - [`docs/mcp-surface.md`](./docs/mcp-surface.md) — complete MCP surface: tools, resources, resource templates, prompts
 - [`docs/tool-interface-standard.md`](./docs/tool-interface-standard.md) — tool invocation rules and result contracts
 - [`docs/web-workspace.md`](./docs/web-workspace.md) — HTTP API, MCP endpoint and web UI features
-- [`docs/installation.md`](./docs/installation.md) — Docker setup and per-client configuration
+- [`docs/installation.md`](./docs/installation.md) — Docker setup, published images and per-client configuration
 - [`docs/future-features.md`](./docs/future-features.md) — parked ideas that are not implemented yet
 - [`AGENTS.md`](./AGENTS.md) — development conventions, git flow workflow, commands
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history
 
 ## Development
 
-The repository follows the git flow branch model: `main` is production, `develop` is the integration branch, and work is done in `feature/`, `bugfix/`, `release/` and `hotfix/` branches created with the `git flow` utility. Commit messages follow Conventional Commits in English. See [`AGENTS.md`](./AGENTS.md) for the workflow, checks and release process, and [`docs/installation.md`](./docs/installation.md#development) for local commands.
+The repository follows the git flow branch model: `main` is production, `develop` is the integration branch, and work is done in `feature/`, `bugfix/`, `release/` and `hotfix/` branches created with the `git flow` utility. Commit messages follow Conventional Commits in English. CI lives in [`.github/workflows/main-ci.yml`](./.github/workflows/main-ci.yml) and runs only on new `v*` release tags created on `main`: it verifies the tag against `package.json`, runs checks and E2E, and publishes the `node:22-alpine` Docker image as `blitz9/roadmap-mcp:<version>` and `blitz9/roadmap-mcp:latest` on Docker Hub. See [`AGENTS.md`](./AGENTS.md) for the workflow, checks and release process, and [`docs/installation.md`](./docs/installation.md#development) for local commands.
 
 ## Data Storage
 

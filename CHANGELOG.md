@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **CI triggers**: `.github/workflows/main-ci.yml` now runs only on new release tag pushes (`v*`) created on `main`; a `verify` job requires the tagged commit to be on `main` and the tag version to match `package.json` before `test`, `e2e` and Docker Hub publishing run; branch pushes and pull requests no longer trigger CI
+
+## [0.5.1] - 2026-12-25
+
 ### Added
 
-- **Git flow**: Initialized git flow in the repository (`main` as production branch, `develop` as integration branch, standard `feature/`, `bugfix/`, `release/`, `hotfix/` and `support/` prefixes) and documented the branch workflow in `AGENTS.md`, `README.md`, `docs/installation.md` and `docs/architecture.md`; CI now also runs on pushes and pull requests targeting `develop`
+- **Docker Hub publishing**: `.github/workflows/main-ci.yml` now publishes the Docker Hub image on release tag pushes (`v*`): the `docker` job runs after `test` and `e2e`, verifies that the git tag matches `package.json` (`v<version>` ↔ `<version>`) and pushes `blitz9/roadmap-mcp:<version>` and `blitz9/roadmap-mcp:latest`; requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
+- **Git flow**: Initialized git flow in the repository (`main` as production branch, `develop` as integration branch, standard `feature/`, `bugfix/`, `release/`, `hotfix/` and `support/` prefixes) and documented the branch workflow in `AGENTS.md`, `README.md`, `docs/installation.md` and `docs/architecture.md`; CI workflow is `.github/workflows/main-ci.yml`
 
 ## [0.5.0] - 2026-12-25
 
