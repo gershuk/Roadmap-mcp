@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { RoadmapApp } from '../../src/index.js';
+import { RoadmapApp } from '../../src/app.js';
 import { storage } from '../../src/storage/index.js';
 
 describe('RoadmapApp', () => {

@@ -24,7 +24,7 @@ This document is the reference for the system architecture, data model, storage 
 ```
 Roadmap-mcp/
 ├── src/
-│   ├── index.ts                       # RoadmapApp (owns the HTTP server with UI, REST and /mcp) and the process entry
+│   ├── app.ts                         # RoadmapApp (owns the HTTP server with UI, REST and /mcp) and the process entry
 │   ├── mcp/                           # MCP server abstraction
 │   │   ├── mcp-server.ts              # McpServer: protocol handlers and capabilities
 │   │   ├── mcp-http.ts                # Streamable HTTP router for /mcp (stateless, per-request server)
@@ -55,7 +55,7 @@ Roadmap-mcp/
 
 ### Application
 
-- `src/index.ts`: `RoadmapApp` owns a `WebServer` and mounts the MCP router on `/mcp`; `start()` migrates task descriptions and starts listening, `stop()` closes the server. The same file wires process signals and runs `main()` only when executed directly (`isDirectRun()`), so tests can import the class without starting a server; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`, `0.0.0.0` in the container) configure the listener.
+- `src/app.ts`: `RoadmapApp` owns a `WebServer` and mounts the MCP router on `/mcp`; `start()` migrates task descriptions and starts listening, `stop()` closes the server. The same file wires process signals and runs `main()` only when executed directly (`isDirectRun()`), so tests can import the class without starting a server; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`, `0.0.0.0` in the container) configure the listener.
 - `src/web/web-server.ts`: `WebServer` is the server entity: constructor takes `{ port, host, configure }`, `start()` resolves with the bound port, `stop()` closes connections. It wraps `createServer()` from `src/web/server.ts`.
 
 ### MCP server
@@ -191,7 +191,7 @@ Resources and prompts follow the same HTTP path: the router creates a server per
 
 ### Startup and shutdown
 
-1. `src/index.ts` creates `RoadmapApp` and handles `SIGINT` / `SIGTERM` by calling `stop()`.
+1. `src/app.ts` creates `RoadmapApp` and handles `SIGINT` / `SIGTERM` by calling `stop()`.
 2. `RoadmapApp.start()` migrates legacy inline task descriptions to markdown files and starts the HTTP server (`/mcp` was mounted at construction).
 3. `RoadmapApp.stop()` closes the server and its connections.
 
@@ -207,10 +207,10 @@ Internal implementation: storage internals under `src/storage/`, domain logic un
 
 ## Build and Deployment
 
-- `npm run build` runs `tsup` (one bundle: `src/index.ts` → `dist/index.js`, ESM, `es2022`, sourcemaps) and `vite build` (web app → `dist/web/app`).
+- `npm run build` runs `tsup` (one bundle: `src/app.ts` → `dist/app.js`, ESM, `es2022`, sourcemaps) and `vite build` (web app → `dist/web/app`).
 - Runtime files needed by the server: `dist/`, `templates/` (built-in project and task templates) and `src/mcp/defaults/` (prompt and resource definitions); `package.json` for the reported version.
 - The package is private: it is not published to npm.
-- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/services/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/index.js`.
+- `Dockerfile`: multi-stage build on `node:22-alpine`; the runtime stage installs production dependencies (`npm ci --omit=dev`), copies `dist`, `src/services/builtin-templates`, `src/mcp/defaults` and `package.json`, prepares the owned `/home/node/.roadmap-mcp` directory, runs as the `node` user, sets `HOST=0.0.0.0` and `PORT=7860`, and starts `node dist/app.js`.
 - `docker-compose.yml`: builds the image, publishes `7860:7860` and mounts the named volume `roadmap-data` at `/home/node/.roadmap-mcp`.
 - CI (`.github/workflows/ci.yml`): `npm run format:check`, `npm run typecheck`, `npm run test:unit` and `npm run build` on Node 20.x and 22.x, followed by a `docker build` job.
 

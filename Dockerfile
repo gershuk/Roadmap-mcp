@@ -31,4 +31,4 @@ USER node
 
 EXPOSE 7860
 
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/app.js"]

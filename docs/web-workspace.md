@@ -4,7 +4,7 @@ The web workspace is the local browser surface of Roadmap-mcp. It reads and edit
 
 Implementation:
 
-- application: `src/index.ts` (`RoadmapApp`: owns the HTTP server and mounts `/mcp`)
+- application: `src/app.ts` (`RoadmapApp`: owns the HTTP server and mounts `/mcp`)
 - server entity: `src/web/web-server.ts` (`WebServer`)
 - express app and routes: `src/web/server.ts`
 - MCP endpoint: `src/mcp/mcp-http.ts`
@@ -19,7 +19,7 @@ The HTTP server is started and owned by the application (`RoadmapApp`), together
 | Entry point          | Notes                                                                                   |
 | -------------------- | --------------------------------------------------------------------------------------- |
 | `docker compose up`  | the normal way to run it: port `7860` on the host, data in the `roadmap-data` volume    |
-| `node dist/index.js` | run the built server directly; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`) |
+| `node dist/app.js`   | run the built server directly; `PORT` (default `7860`) and `HOST` (default `127.0.0.1`) |
 | `npm run dev:server` | development backend on port `7863`                                                      |
 | `npm run dev:web`    | Vite dev server for the UI on port `7861`, proxying `/api` to `7863`                    |
 
