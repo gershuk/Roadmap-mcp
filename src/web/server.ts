@@ -2,7 +2,7 @@ import express from 'express';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import type { Server } from 'http';
 import { storage } from '../storage/index.js';
 import { DependencyViewService, TaskService, TaskTemplateService, TagService } from '../services/index.js';
@@ -730,8 +730,26 @@ export function createServer(port: number = 7860): Promise<Server> {
   });
 }
 
+function isDirectRun(): boolean {
+  const entry = process.argv[1];
+
+  if (!entry) {
+    return false;
+  }
+
+  if (entry.endsWith('server.js')) {
+    return true;
+  }
+
+  try {
+    return realpathSync(entry).endsWith('server.js');
+  } catch {
+    return false;
+  }
+}
+
 // Start server if run directly
-if (process.argv[1]?.endsWith('server.js')) {
+if (isDirectRun()) {
   const port = parseInt(process.argv[2] || '7860', 10);
   createServer(port).catch(err => {
     console.error('Failed to start server:', err);
