@@ -4,7 +4,7 @@ This document describes the public MCP tool contract exposed by Roadmap-mcp.
 
 Scope:
 
-- public tools registered in `src/mcp/tool-registry.ts` (48 tools)
+- public tools registered in `src/mcp/tools/tool-registry.ts` (48 tools)
 - shared input and output conventions
 - category-level guidance for common tool calls
 
@@ -16,7 +16,7 @@ The MCP server exposes tools through the standard `list_tools` and `call_tool` r
 
 Relevant implementation:
 
-- tool registry: `src/mcp/tool-registry.ts`
+- tool registry: `src/mcp/tools/tool-registry.ts`
 - tool definitions: `src/mcp/tools/`
 
 At runtime:
@@ -325,7 +325,7 @@ Use these tools when a human or agent wants to inspect the local workspace visua
 
 ## Canonical References
 
-- public registration: `src/mcp/tool-registry.ts` (`allTools`)
+- public registration: `src/mcp/tools/tool-registry.ts` (`allTools`)
 - tool exports: `src/mcp/tools/index.ts`
 - MCP resources, resource templates and prompts: `docs/mcp-surface.md`
 - data model: `src/models/` (re-exported from `src/models/index.ts`)

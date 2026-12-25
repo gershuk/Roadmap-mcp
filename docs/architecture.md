@@ -24,8 +24,8 @@ Roadmap-mcp/
 │   ├── index.ts                       # process entry: signals and new McpServer().start()
 │   ├── mcp/                           # MCP server abstraction
 │   │   ├── mcp-server.ts              # McpServer: protocol handlers, lifecycle, transports
-│   │   ├── tool-registry.ts           # allTools (48), input schema conversion, tool execution
 │   │   ├── tools/                     # public MCP tool definitions (9 categories, 48 tools)
+│   │   │   └── tool-registry.ts       # allTools (48), input schema conversion, tool execution
 │   │   ├── resources/                 # resource registry and payload builders (definitions live in mcp/surface/resources)
 │   │   └── prompts/                   # MCP prompt loader (prompt JSON templates live in mcp/surface/prompts)
 │   ├── models/                        # public entities, enums and input types (project, task, tag, graph, project-data)
@@ -51,7 +51,7 @@ Roadmap-mcp/
 - Abstraction: `src/mcp/mcp-server.ts` (`McpServer` class) with `create()` (SDK server + handlers), `connect(transport)`, `start()` (create + startup hook + stdio transport) and `stop()`; `src/index.ts` only handles process signals and calls `new McpServer().start()`.
 - Dependencies are overridable through `McpServerOptions`: `name`, `version`, `tools` (defaults to `allTools`) and `onStartup` (defaults to `storage.migrateTaskDescriptions()`).
 - Capabilities registered: `tools`, `resources`, `prompts`.
-- `src/mcp/tool-registry.ts` holds `allTools` (48 entries), converts input schemas and executes a tool for `tools/call`.
+- `src/mcp/tools/tool-registry.ts` holds `allTools` (48 entries), converts input schemas and executes a tool for `tools/call`.
 - Tool input schemas are Zod objects in most modules and plain JSON schema objects in the web-tools module; `toToolDescriptor()` normalizes both with `zod-to-json-schema` so every client sees plain JSON schema.
 - `tools/call` looks the tool up by name (unknown name throws `Unknown tool: <name>`) and serializes each result with `JSON.stringify(result, null, 2)` into a single text content block; an exception becomes `isError: true` with `Tool execution failed: <message>`.
 - `resources/list` is computed per request from the resource definitions in `mcp/surface/resources/`: the static resources plus concrete entries for every existing project, graph, project template and task template (rendered from the `list` block of each definition). `resources/templates/list` returns the URI templates declared by those definitions, and `resources/read` matches the URI against them to pick the payload builder in `src/mcp/resources/project-resources.ts`.
@@ -250,7 +250,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 
 ## Extending
 
-- **New tool:** add a module in `src/mcp/tools/`, export it from `src/mcp/tools/index.ts`, add it to `allTools` in `src/mcp/tool-registry.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
+- **New tool:** add a module in `src/mcp/tools/`, export it from `src/mcp/tools/index.ts`, add it to `allTools` in `src/mcp/tools/tool-registry.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
 - **New resource:** add a JSON file to `mcp/surface/resources/` for the definition (including the optional `list` block when it should be enumerated) and a payload builder plus a `case` for its `id` in `src/mcp/resources/project-resources.ts`; document it in `docs/mcp-surface.md`.
 - **New prompt:** add a JSON file to `mcp/surface/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.

@@ -6,7 +6,7 @@ Related documents: [`architecture.md`](./architecture.md) for system structure a
 
 Implementation:
 
-- MCP server abstraction: `src/mcp/mcp-server.ts` (`McpServer`: handlers, capabilities, lifecycle) and `src/mcp/tool-registry.ts` (`allTools`, schema conversion, tool execution)
+- MCP server abstraction: `src/mcp/mcp-server.ts` (`McpServer`: handlers, capabilities, lifecycle) and `src/mcp/tools/tool-registry.ts` (`allTools`, schema conversion, tool execution)
 - tool definitions: `src/mcp/tools/*.ts`
 - resources: `src/mcp/resources/resource-registry.ts` (definitions in `mcp/surface/resources/*.json`) and `src/mcp/resources/project-resources.ts` (payload builders)
 - prompts: `src/mcp/prompts/prompt-loader.ts` (prompt templates in `mcp/surface/prompts/*.json`)

@@ -113,7 +113,7 @@ Important boundary:
 
 ### MCP Server
 
-- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `start()`, `stop()`) and `src/mcp/tool-registry.ts` (`allTools`); process entry: `src/index.ts`
+- MCP server abstraction: `src/mcp/mcp-server.ts` (class `McpServer`: `create()`, `connect()`, `start()`, `stop()`) and `src/mcp/tools/tool-registry.ts` (`allTools`); process entry: `src/index.ts`
 - tool definitions and exports: `src/mcp/tools/`
 - resources: `src/mcp/resources/` (definitions in `mcp/surface/resources/*.json`, payload builders in `src/mcp/resources/project-resources.ts`)
 - prompts: `src/mcp/prompts/prompt-loader.ts` (JSON prompt templates in `mcp/surface/prompts/*.json`, discovered at runtime)
@@ -240,7 +240,7 @@ Plain text without `##` headings is wrapped into a file with a `Goal` section. T
 
 ## Public MCP Tool Surface
 
-The public tool surface is the set of tools in `allTools` in `src/mcp/tool-registry.ts`.
+The public tool surface is the set of tools in `allTools` in `src/mcp/tools/tool-registry.ts`.
 
 ### Project Tools
 

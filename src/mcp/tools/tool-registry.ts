@@ -50,7 +50,7 @@ import {
   saveTaskAsTemplateTool,
   deleteTaskTemplateTool,
   createTaskFromTemplateTool,
-} from './tools/index.js';
+} from './index.js';
 
 /**
  * A tool as exposed through MCP: name, description, input schema (Zod or plain JSON schema) and execute

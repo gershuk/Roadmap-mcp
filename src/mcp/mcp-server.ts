@@ -24,7 +24,7 @@ import { storage } from '../storage/index.js';
 
 import { getAllPrompts, getPromptByName } from './prompts/index.js';
 import { getAllResources, getAllResourceTemplates, handleResourceRequest } from './resources/index.js';
-import { allTools, executeTool, toToolDescriptor, type McpTool } from './tool-registry.js';
+import { allTools, executeTool, toToolDescriptor, type McpTool } from './tools/tool-registry.js';
 
 /**
  * Options of the MCP server abstraction; every dependency can be overridden for tests
