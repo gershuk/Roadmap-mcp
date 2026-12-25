@@ -13,6 +13,7 @@ import { resolveBuiltinTemplatesDirs } from '../utils/path-helpers.js';
 const PROMPTS_SUBDIR = 'prompts';
 const PROMPTS_EXTENSION = '.json';
 const MISSING_ARGUMENT = '[not provided]';
+const DEFAULT_PROMPT_ORDER = Number.MAX_SAFE_INTEGER;
 const PLACEHOLDER_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 
 const promptArgumentSchema = z.object({
@@ -23,6 +24,7 @@ const promptArgumentSchema = z.object({
 
 const promptFileSchema = z.object({
   name: z.string().min(1),
+  order: z.number().int().optional(),
   description: z.string().min(1),
   resultDescription: z.string().min(1).optional(),
   arguments: z.array(promptArgumentSchema).default([]),
@@ -31,6 +33,7 @@ const promptFileSchema = z.object({
 
 interface LoadedPrompt {
   prompt: Prompt;
+  order: number;
   resultDescription: string;
   template: string;
 }
@@ -75,6 +78,7 @@ function parsePromptFile(filePath: string): LoadedPrompt {
       description: file.description,
       arguments: argumentsList,
     },
+    order: file.order ?? DEFAULT_PROMPT_ORDER,
     resultDescription: file.resultDescription ?? file.description,
     template: file.template,
   };
@@ -108,8 +112,9 @@ function loadPrompts(): Map<string, LoadedPrompt> {
     }
   }
 
-  cache = loaded;
-  return loaded;
+  const ordered = Array.from(loaded.values()).sort((a, b) => a.order - b.order || a.prompt.name.localeCompare(b.prompt.name));
+  cache = new Map(ordered.map((entry) => [entry.prompt.name, entry]));
+  return cache;
 }
 
 function formatArgumentValue(value?: string): string {

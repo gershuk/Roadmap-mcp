@@ -107,7 +107,7 @@ The server binds `127.0.0.1` only. `ProjectChangeFeed` watches the storage direc
 
 - Built-in project templates: `templates/ai-project.json`, `templates/mobile-app.json`, `templates/web-app.json`.
 - Built-in task templates: `templates/task-templates/blank.json`, `bugfix.json`, `docs.json`, `feature.json`, `refactor.json`.
-- Built-in prompts: `templates/prompts/<name>.json`, one file per prompt with `name`, `description`, `resultDescription`, `arguments` and the `template` text.
+- Built-in prompts: `templates/prompts/<name>.json`, one file per prompt with `name`, `order` (sort position in `prompts/list`), `description`, `resultDescription`, `arguments` and the `template` text.
 - User templates live in the storage tree and never override built-in names.
 
 ### Skills
@@ -246,7 +246,7 @@ Vitest unit tests live in `tests/unit/` and cover storage, task files, tags, gra
 
 - **New tool:** add a module in `src/tools/`, export it from `src/tools/index.ts`, register it in `allTools` in `src/server.ts`, document it in `docs/mcp-surface.md` and `docs/tool-interface-standard.md`, add unit tests.
 - **New resource:** add the URI template and handler in `src/resources/project-resources.ts`, include it in `getAllResources` when it is enumerable, document it in `docs/mcp-surface.md`.
-- **New prompt:** add a JSON file to `templates/prompts/` (`name`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed.
+- **New prompt:** add a JSON file to `templates/prompts/` (`name`, `order?`, `description`, `resultDescription?`, `arguments`, `template` with `{{arg}}` placeholders) and document it in `docs/mcp-surface.md`; no code changes are needed. Prompts are listed by `order`, then by name.
 - **New web endpoint:** add it in `src/web/server.ts`, only if the UI needs it; agent-facing operations belong in MCP tools.
 - **New built-in template:** add a JSON file under `templates/` or `templates/task-templates/`; built-in names stay reserved.
 

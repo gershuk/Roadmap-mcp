@@ -186,7 +186,7 @@ The storage directory is `~/.roadmap-mcp` and the workspace marker is `.roadmap-
 
 - built-in project templates: `ai-project`, `mobile-app`, `web-app` (`templates/*.json`)
 - built-in task templates: `blank`, `bugfix`, `docs`, `feature`, `refactor` (`templates/task-templates/*.json`)
-- built-in prompt templates: `templates/prompts/<name>.json` (one file per MCP prompt)
+- built-in prompt templates: `templates/prompts/<name>.json` (one file per MCP prompt with `name`, `order`, `description`, `resultDescription`, `arguments`, `template`)
 - user project templates: `~/.roadmap-mcp/templates/`; user task templates: `~/.roadmap-mcp/task-templates/`
 - built-in template names are reserved and cannot be overwritten or deleted
 

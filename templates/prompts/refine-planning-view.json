@@ -1,5 +1,6 @@
 {
   "name": "refine-planning-view",
+  "order": 7,
   "description": "Audit an existing planning graph: describe missing edges, fix wrong directions, remove stale nodes and re-layout the graph",
   "resultDescription": "Planning Graph Review Assistant",
   "arguments": [

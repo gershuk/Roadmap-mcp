@@ -15,15 +15,17 @@ describe('Prompt files', () => {
     const prompts = getAllPrompts();
     const names = prompts.map((prompt) => prompt.name);
 
-    expect(names).toContain('suggest-tasks');
-    expect(names).toContain('auto-prioritize');
-    expect(names).toContain('add-task-details');
-    expect(names).toContain('quick-capture');
-    expect(names).toContain('open-web-ui');
-    expect(names).toContain('build-planning-view');
-    expect(names).toContain('refine-planning-view');
-    expect(names).toContain('start-from-template');
-    expect(names).toContain('split-task');
+    expect(names).toEqual([
+      'suggest-tasks',
+      'auto-prioritize',
+      'add-task-details',
+      'quick-capture',
+      'open-web-ui',
+      'build-planning-view',
+      'refine-planning-view',
+      'start-from-template',
+      'split-task',
+    ]);
 
     const quickCapture = prompts.find((prompt) => prompt.name === 'quick-capture');
     expect(quickCapture?.description).toContain('Quickly capture');

@@ -1,5 +1,6 @@
 {
   "name": "suggest-tasks",
+  "order": 1,
   "description": "Intelligently recommend the next priority tasks based on urgency, due dates, and project status",
   "resultDescription": "Intelligent Task Recommendation Assistant",
   "arguments": [

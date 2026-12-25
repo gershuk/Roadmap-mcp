@@ -1,5 +1,6 @@
 {
   "name": "start-from-template",
+  "order": 8,
   "description": "Start a new project from a reusable project template, review the created tasks and dates, and report the result",
   "resultDescription": "Project Template Starter",
   "arguments": [
