@@ -17,11 +17,17 @@ export type {
   TaskDependencyState,
   TaskReadinessEntry,
   TaskDependencyReference,
+  TaskTemplate,
+  TaskTemplatePriority,
+  SaveTaskTemplateInput,
+  NextTaskBlocker,
+  NextTaskEntry,
+  NextTaskCounts,
+  NextTaskResult,
 } from './task.js';
 export type { Tag } from './tag.js';
 export type { Graph, GraphAnalysis, GraphEdge, GraphNode } from './graph.js';
 export type { ProjectData } from './project-data.js';
-export type { TaskTemplate, TaskTemplatePriority, SaveTaskTemplateInput } from './task-template.js';
 export type {
   ProjectTemplatePriority,
   ProjectTemplateTask,
@@ -38,6 +44,5 @@ export type {
   BackupExportData,
   BackupImportData,
 } from './backup.js';
-export type { NextTaskBlocker, NextTaskEntry, NextTaskCounts, NextTaskResult } from './next-task.js';
 export type { ProjectMarker, WorkspaceResolution, WorkspaceLinkResult } from './workspace.js';
 export type { TaskStatusCounts, ProjectDetailsStats, ProjectProgressStats } from './project-stats.js';

@@ -1,5 +1,5 @@
 /**
- * Task entity, search filters and summary types
+ * Task entity, search filters, summaries, task templates and next-task types
  */
 
 import type { Project } from './project.js';
@@ -85,4 +85,58 @@ export interface TaskDependencyReference {
   taskId: string;
   title: string;
   description: string | null;
+}
+
+export type TaskTemplatePriority = 'low' | 'medium' | 'high' | 'critical';
+
+export interface TaskTemplate {
+  name: string;
+  title: string;
+  description: string;
+  priority: TaskTemplatePriority;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveTaskTemplateInput {
+  name: string;
+  description: string;
+  title?: string;
+  priority?: TaskTemplatePriority;
+}
+
+export interface NextTaskBlocker {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  graphId: string;
+  graphName: string;
+  description: string | null;
+}
+
+export interface NextTaskEntry {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  summary?: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  assignee: string | null;
+  tags: string[];
+  ready: boolean;
+  blockedBy: NextTaskBlocker[];
+}
+
+export interface NextTaskCounts {
+  ready: number;
+  blocked: number;
+  considered: number;
+}
+
+export interface NextTaskResult {
+  tasks: NextTaskEntry[];
+  counts: NextTaskCounts;
+  analyzedProjects: number;
 }
